@@ -69,8 +69,10 @@ interface SaveOptions {
   /** Gets the photos the submission now holds, or null when the response left them out */
   onSaved: (savedPhotos: SellConditionPhoto[] | null) => void
   /** Gets the photos the submission holds, after a failed save that changed photos */
-  onPhotosReloaded: (savedPhotos: SellConditionPhoto[]) => void
+  onPhotosReloaded?: (savedPhotos: SellConditionPhoto[]) => void
 }
+
+const NO_PHOTO_CHANGES: ConditionPhotoChanges = { removedPhotoIDs: [], newPhotoPaths: [] }
 
 /**
  * Deletes removed saved photos, uploads new ones, saves a step’s answers with the new URLs, then
@@ -102,14 +104,14 @@ export const useSaveResaleSubmission = ({ onSaved, onPhotosReloaded }: SaveOptio
         if (!submission) {
           throw new Error("Resale submission not found")
         }
-        onPhotosReloaded(toSavedConditionPhotos(submission))
+        onPhotosReloaded?.(toSavedConditionPhotos(submission))
         photosStale.current = false
       })
 
   /** `getPhotoChanges` is read once any pending reload is done, so it sees the latest photos */
   const save = (
     input: UpdateResaleSubmissionInput,
-    getPhotoChanges: () => ConditionPhotoChanges
+    getPhotoChanges: () => ConditionPhotoChanges = () => NO_PHOTO_CHANGES
   ) => {
     const attempt = {}
     currentAttempt.current = attempt
