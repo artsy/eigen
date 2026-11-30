@@ -2,6 +2,7 @@ import {
   useUpdateArtworkListsForArtworkMutation,
   useUpdateArtworkListsForArtworkMutation$data,
 } from "__generated__/useUpdateArtworkListsForArtworkMutation.graphql"
+import { SORT_OPTIONS } from "app/Components/ArtworkLists/artworkListSortOptions"
 import { ConnectionHandler, UseMutationConfig, graphql, useMutation } from "react-relay"
 import { Disposable, RecordSourceSelectorProxy } from "relay-runtime"
 
@@ -138,9 +139,6 @@ export const moveUpdatedListsToFront = (
   })
 }
 
-// The sorts the artwork list screen can request; each one is a separate `ArtworkList_artworks` connection
-const ARTWORK_LIST_SORTS = ["SAVED_AT_DESC", "SAVED_AT_ASC"]
-
 /**
  * Removes the artwork from the `ArtworkList_artworks` connections of the lists it was removed from,
  * so an open list (e.g. "Saved Artworks") updates immediately instead of after a refresh.
@@ -170,7 +168,7 @@ export const removeArtworkFromArtworkListConnections = (
       return
     }
 
-    ARTWORK_LIST_SORTS.forEach((sort) => {
+    SORT_OPTIONS.forEach(({ value: sort }) => {
       const connection = ConnectionHandler.getConnection(collection, "ArtworkList_artworks", {
         sort,
       })
