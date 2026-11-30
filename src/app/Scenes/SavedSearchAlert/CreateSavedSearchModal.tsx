@@ -31,6 +31,8 @@ export const CreateSavedSearchModal: React.FC<CreateSavedSearchModalProps> = (pr
   // straight away, while the modal that presented it (e.g. the artwork filter) is dismissed in the
   // same render, leaves an invisible native layer that swallows every touch on the screen below.
   // So keep it mounted until iOS confirms the dismissal, and only then close the presenting modal.
+  // This relies on iOS firing Modal `onDismiss`, as ArtworkFilterNavigator already does. If an RN
+  // upgrade stops firing it, the X leaves the filter open and the next open reuses the old stack.
   const [isPresented, setIsPresented] = useState(visible)
   const shouldCompleteOnDismiss = useRef(false)
 
