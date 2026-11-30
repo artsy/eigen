@@ -22,9 +22,7 @@ import { useShareSheet } from "app/Components/ShareSheet/ShareSheetContext"
 import { CustomShareSheetItem } from "app/Components/ShareSheet/ShareSheetItem"
 import { getShareImages, shareContent } from "app/Components/ShareSheet/helpers"
 import { useToast } from "app/Components/Toast/toastHook"
-import { internal_navigationRef } from "app/Navigation/Navigation"
-import { isModalScreen } from "app/Navigation/utils/isModalScreen"
-import { modules } from "app/Navigation/utils/modules"
+import { isCurrentRouteModal } from "app/Navigation/utils/isCurrentRouteModal"
 import { InstagramStoryViewShot } from "app/Scenes/Artwork/Components/InstagramStoryViewShot"
 import { SNAP_POINTS } from "app/Scenes/MyCollection/Components/MyCollectionBottomSheetModals/MyCollectionBottomSheetModalArtistsPrompt"
 import { GlobalStore } from "app/store/GlobalStore"
@@ -38,7 +36,7 @@ import Share, { Social } from "react-native-share"
 import { ViewShotRef } from "react-native-view-shot"
 import { useTracking } from "react-tracking"
 
-const ModalScreenOverlay: React.FC<PropsWithChildren> = ({ children }) => (
+export const ModalScreenOverlay: React.FC<PropsWithChildren> = ({ children }) => (
   <FullWindowOverlay>{children}</FullWindowOverlay>
 )
 
@@ -49,11 +47,7 @@ export const getContainerComponent = () => {
     return undefined
   }
 
-  const moduleName = internal_navigationRef?.current?.getCurrentRoute()
-    ?.name as keyof typeof modules
-  const module = modules[moduleName]
-
-  return module && isModalScreen(module) ? ModalScreenOverlay : undefined
+  return isCurrentRouteModal() ? ModalScreenOverlay : undefined
 }
 
 export const ShareSheet = () => {
@@ -195,6 +189,11 @@ export const ShareSheet = () => {
     const shareOptions = {
       title: details.title ?? "",
       message: details.message + "\n" + details.url,
+    }
+
+    // The native share sheet opens under the full window overlay, so close this sheet first
+    if (containerComponent) {
+      hideShareSheet()
     }
 
     try {

@@ -1,17 +1,27 @@
-import { screen } from "@testing-library/react-native"
-import { getContainerComponent, ShareSheet } from "app/Components/ShareSheet/ShareSheet"
+import { fireEvent, screen } from "@testing-library/react-native"
+import {
+  getContainerComponent,
+  ModalScreenOverlay,
+  ShareSheet,
+} from "app/Components/ShareSheet/ShareSheet"
 import { ShareSheetItem } from "app/Components/ShareSheet/types"
-import { internal_navigationRef } from "app/Navigation/Navigation"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
 import { Platform } from "react-native"
+import Share from "react-native-share"
+
+let mockIsCurrentRouteModal = false
+jest.mock("app/Navigation/utils/isCurrentRouteModal", () => ({
+  isCurrentRouteModal: () => mockIsCurrentRouteModal,
+}))
 
 let mockItem: ShareSheetItem | null = null
+const mockHideShareSheet = jest.fn()
 jest.mock("app/Components/ShareSheet/ShareSheetContext", () => ({
   useShareSheet: () => ({
     isVisible: true,
     item: mockItem,
     showShareSheet: jest.fn(),
-    hideShareSheet: jest.fn(),
+    hideShareSheet: mockHideShareSheet,
   }),
 }))
 
@@ -59,35 +69,83 @@ describe("ShareSheet", () => {
   })
 })
 
-describe("getContainerComponent", () => {
+describe("More", () => {
   const originalOS = Platform.OS
+  const mockShareOpen = Share.open as jest.Mock
 
-  const setCurrentRoute = (name: string) => {
-    // @ts-expect-error only the method the helper reads
-    internal_navigationRef.current = { getCurrentRoute: () => ({ name }) }
-  }
+  beforeEach(() => {
+    mockItem = {
+      type: "artist",
+      href: "/artist/kaws",
+      internalID: "artist-id",
+      slug: "kaws",
+      title: "KAWS",
+      artists: [{ name: "KAWS" }],
+      currentImageUrl: "https://example.com/kaws.jpg",
+    }
+    mockShareOpen.mockResolvedValue({ message: "shared" })
+  })
 
   afterEach(() => {
     Platform.OS = originalOS
+    mockIsCurrentRouteModal = false
+    mockHideShareSheet.mockClear()
+    mockShareOpen.mockReset()
+  })
+
+  it("closes the sheet before opening the native share sheet on an iOS modal screen", async () => {
+    Platform.OS = "ios"
+    mockIsCurrentRouteModal = true
+
+    await renderWithWrappers(<ShareSheet />)
+    await fireEvent.press(screen.getByText("More"))
+
+    expect(mockShareOpen).toHaveBeenCalled()
+    expect(mockHideShareSheet.mock.invocationCallOrder[0]).toBeLessThan(
+      mockShareOpen.mock.invocationCallOrder[0]
+    )
+  })
+
+  it("keeps the sheet open under the native share sheet on a screen that isn't a modal", async () => {
+    Platform.OS = "ios"
+    mockIsCurrentRouteModal = false
+
+    await renderWithWrappers(<ShareSheet />)
+    await fireEvent.press(screen.getByText("More"))
+
+    expect(mockShareOpen).toHaveBeenCalled()
+    expect(mockHideShareSheet).toHaveBeenCalledTimes(1)
+    expect(mockHideShareSheet.mock.invocationCallOrder[0]).toBeGreaterThan(
+      mockShareOpen.mock.invocationCallOrder[0]
+    )
+  })
+})
+
+describe("getContainerComponent", () => {
+  const originalOS = Platform.OS
+
+  afterEach(() => {
+    Platform.OS = originalOS
+    mockIsCurrentRouteModal = false
   })
 
   it("puts the sheet in a full window overlay on an iOS modal screen", () => {
     Platform.OS = "ios"
-    setCurrentRoute("MyCollectionArtworkAdd")
+    mockIsCurrentRouteModal = true
 
-    expect(getContainerComponent()).toBeDefined()
+    expect(getContainerComponent()).toBe(ModalScreenOverlay)
   })
 
   it("leaves the sheet in the app on a screen that isn't a modal", () => {
     Platform.OS = "ios"
-    setCurrentRoute("Artwork")
+    mockIsCurrentRouteModal = false
 
     expect(getContainerComponent()).toBeUndefined()
   })
 
   it("leaves the sheet in the app on Android", () => {
     Platform.OS = "android"
-    setCurrentRoute("MyCollectionArtworkAdd")
+    mockIsCurrentRouteModal = true
 
     expect(getContainerComponent()).toBeUndefined()
   })
