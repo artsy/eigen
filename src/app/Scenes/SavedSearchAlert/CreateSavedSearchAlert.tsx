@@ -39,11 +39,15 @@ export const CreateSavedSearchAlert: React.FC<CreateSavedSearchAlertProps> = (pr
   // Android back button/gesture: go back within the alert flow, or close the modal from its first screen.
   // Without this the Modal swallows the back press and nothing happens.
   const handleRequestClose = () => {
-    // The alert is already saved on the confirmation screen, so back closes the modal like its X does
-    const isOnConfirmationScreen =
-      navigationRef.isReady() && navigationRef.getCurrentRoute()?.name === "ConfirmationScreen"
+    if (!navigationRef.isReady()) {
+      params.onClosePress()
+      return
+    }
 
-    if (!isOnConfirmationScreen && navigationRef.isReady() && navigationRef.canGoBack()) {
+    // The alert is already saved on the confirmation screen, so back closes the modal like its X does
+    const isOnConfirmationScreen = navigationRef.getCurrentRoute()?.name === "ConfirmationScreen"
+
+    if (!isOnConfirmationScreen && navigationRef.canGoBack()) {
       navigationRef.goBack()
       return
     }

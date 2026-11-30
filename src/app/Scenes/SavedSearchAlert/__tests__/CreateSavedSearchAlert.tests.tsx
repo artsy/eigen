@@ -65,6 +65,13 @@ const defaultParams: CreateSavedSearchAlertParams = {
   onClosePress: jest.fn(),
 }
 
+// Use the real useNavigation so the alert flow's own stack navigates between screens
+jest.mock("@react-navigation/native", () => ({
+  ...jest.requireActual("@react-navigation/native"),
+  useFocusEffect: require("react").useEffect,
+  useIsFocused: () => true,
+}))
+
 jest.mock("app/Scenes/SavedSearchAlert/useSavedSearchPills", () => {
   return {
     useSavedSearchPills: () => [
@@ -142,6 +149,50 @@ describe("CreateSavedSearchAlert", () => {
       await fireEvent(screen.getByTestId("create-alert-modal"), "requestClose")
 
       expect(onClosePressMock).toHaveBeenCalledTimes(1)
+    })
+
+    it("goes back to the previous screen from a nested screen", async () => {
+      const onClosePressMock = jest.fn()
+      await renderWithWrappers(<TestRenderer onClosePress={onClosePressMock} />)
+
+      await waitForPendingOperation()
+      await resolveMostRecentRelayOperation(mockEnvironment)
+
+      await fireEvent.press(await screen.findByText("Add Filters"))
+      expect(await screen.findByText("Filters")).toBeOnTheScreen()
+
+      await fireEvent(screen.getByTestId("create-alert-modal"), "requestClose")
+
+      await waitFor(() => expect(screen.queryByText("Filters")).not.toBeOnTheScreen())
+      expect(onClosePressMock).not.toHaveBeenCalled()
+    })
+
+    it("closes the modal from the confirmation screen", async () => {
+      const onClosePressMock = jest.fn()
+      setStatusForPushNotifications(PushAuthorizationStatus.Authorized)
+      await renderWithWrappers(<TestRenderer onClosePress={onClosePressMock} />)
+
+      await waitForPendingOperation()
+      await resolveMostRecentRelayOperation(mockEnvironment)
+      await waitForPendingOperation()
+      await resolveMostRecentRelayOperation(mockEnvironment)
+
+      await fireEvent.changeText(screen.getByTestId("alert-input-details"), "something new")
+      await fireEvent.press(screen.getByTestId("save-alert-button"))
+
+      await mockOperationByName("getAlertByCriteriaQuery", {
+        Alert: () => ({ internalID: null }),
+      })
+      await mockOperationByName("createSavedSearchAlertMutation", {
+        Alert: () => ({ internalID: "internalID", searchCriteriaID: "searchCriteriaID" }),
+      })
+
+      expect(await screen.findByText("Your alert has been saved")).toBeOnTheScreen()
+
+      await fireEvent(screen.getByTestId("create-alert-modal"), "requestClose")
+
+      expect(onClosePressMock).toHaveBeenCalledTimes(1)
+      expect(screen.getByText("Your alert has been saved")).toBeOnTheScreen()
     })
   })
 
