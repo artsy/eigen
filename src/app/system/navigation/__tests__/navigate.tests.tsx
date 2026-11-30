@@ -206,6 +206,31 @@ describe(navigate, () => {
         type: "NAVIGATE",
       })
     })
+
+    it("doesn't pop when the tab hasn't been opened yet", async () => {
+      // A tab that was never visited has no stack state of its own
+      // @ts-expect-error
+      internal_navigationRef.current.getRootState = jest.fn().mockReturnValue({
+        type: "stack",
+        routes: [
+          {
+            name: "AppTabs",
+            state: { type: "tab", routes: [{ name: "home" }, { name: "favorites" }] },
+          },
+        ],
+      })
+
+      await navigate("/favorites/saves")
+      jest.advanceTimersByTime(200)
+
+      expect(internal_navigationRef.current?.dispatch).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: "POP_TO_TOP" })
+      )
+      expect(internal_navigationRef.current?.dispatch).toHaveBeenLastCalledWith({
+        payload: { name: "saves" },
+        type: "NAVIGATE",
+      })
+    })
   })
 
   it("switches tab before pushing in cases where that's required", async () => {

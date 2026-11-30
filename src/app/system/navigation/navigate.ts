@@ -30,8 +30,6 @@ export interface NavigateOptions {
   }
   replaceActiveModal?: boolean
   replaceActiveScreen?: boolean
-  // Only when onlyShowInTabName specified
-  popToRootTabView?: boolean
   ignoreDebounce?: boolean
   showInTabName?: BottomTabType
 }
