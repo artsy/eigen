@@ -21,15 +21,27 @@ import {
 import { mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
+import { useState } from "react"
+import { Platform } from "react-native"
 
 // Wrap the real component to record the params it receives
 let mockCreateSavedSearchAlertParams: CreateSavedSearchAlertParams | undefined
+let mockCreateSavedSearchAlertOnDismiss: (() => void) | undefined
+let mockIsCreateSavedSearchAlertMounted = false
 jest.mock("app/Scenes/SavedSearchAlert/CreateSavedSearchAlert", () => {
   const actual = jest.requireActual("app/Scenes/SavedSearchAlert/CreateSavedSearchAlert")
+  const { useEffect } = jest.requireActual("react")
   return {
     ...actual,
     CreateSavedSearchAlert: (props: any) => {
       mockCreateSavedSearchAlertParams = props.params
+      mockCreateSavedSearchAlertOnDismiss = props.onDismiss
+      useEffect(() => {
+        mockIsCreateSavedSearchAlertMounted = true
+        return () => {
+          mockIsCreateSavedSearchAlertMounted = false
+        }
+      }, [])
       return <actual.CreateSavedSearchAlert {...props} />
     },
   }
@@ -160,5 +172,76 @@ describe("CreateSavedSearchModal", () => {
         searchCriteriaID: "criteria-id",
       })
     )
+  })
+
+  describe("closing the alert", () => {
+    const originalPlatform = Platform.OS
+
+    afterEach(() => {
+      Platform.OS = originalPlatform
+    })
+
+    // Owns `visible` like the real parents do, so closing the alert hides it in the same instance
+    const StatefulTestRenderer: React.FC<{ closeModal: () => void; onComplete: () => void }> = ({
+      closeModal,
+      onComplete,
+    }) => {
+      const [visible, setVisible] = useState(true)
+
+      return (
+        <CreateSavedSearchModal
+          {...defaultProps}
+          visible={visible}
+          closeModal={() => {
+            closeModal()
+            setVisible(false)
+          }}
+          onComplete={onComplete}
+        />
+      )
+    }
+
+    const renderAndClose = async () => {
+      const closeModal = jest.fn()
+      const onComplete = jest.fn()
+      mockCreateSavedSearchAlertParams = undefined
+      mockCreateSavedSearchAlertOnDismiss = undefined
+
+      await renderWithWrappers(
+        <StatefulTestRenderer closeModal={closeModal} onComplete={onComplete} />
+      )
+      await waitFor(() => expect(mockCreateSavedSearchAlertParams).toBeDefined())
+
+      // Clear the captured callback so it can only come from the render with `visible={false}`
+      mockCreateSavedSearchAlertOnDismiss = undefined
+      await act(() => mockCreateSavedSearchAlertParams!.onClosePress?.())
+
+      return { closeModal, onComplete }
+    }
+
+    it("on iOS, closes the presenting modal only once the alert modal has dismissed", async () => {
+      Platform.OS = "ios"
+      const { closeModal, onComplete } = await renderAndClose()
+
+      expect(closeModal).toHaveBeenCalledTimes(1)
+      expect(onComplete).not.toHaveBeenCalled()
+      // Hidden, but still mounted until iOS reports the dismissal
+      expect(mockIsCreateSavedSearchAlertMounted).toBe(true)
+      expect(mockCreateSavedSearchAlertOnDismiss).toBeDefined()
+
+      await act(() => mockCreateSavedSearchAlertOnDismiss!())
+
+      expect(onComplete).toHaveBeenCalledTimes(1)
+      // Unmounted once dismissed, so the next open starts from a fresh navigation stack
+      expect(mockIsCreateSavedSearchAlertMounted).toBe(false)
+    })
+
+    it("on Android, closes both modals straight away", async () => {
+      Platform.OS = "android"
+      const { closeModal, onComplete } = await renderAndClose()
+
+      expect(onComplete).toHaveBeenCalledTimes(1)
+      expect(closeModal).toHaveBeenCalledTimes(1)
+    })
   })
 })
