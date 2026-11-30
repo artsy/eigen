@@ -21,15 +21,18 @@ import {
 import { mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
+import { Platform } from "react-native"
 
 // Wrap the real component to record the params it receives
 let mockCreateSavedSearchAlertParams: CreateSavedSearchAlertParams | undefined
+let mockCreateSavedSearchAlertOnDismiss: (() => void) | undefined
 jest.mock("app/Scenes/SavedSearchAlert/CreateSavedSearchAlert", () => {
   const actual = jest.requireActual("app/Scenes/SavedSearchAlert/CreateSavedSearchAlert")
   return {
     ...actual,
     CreateSavedSearchAlert: (props: any) => {
       mockCreateSavedSearchAlertParams = props.params
+      mockCreateSavedSearchAlertOnDismiss = props.onDismiss
       return <actual.CreateSavedSearchAlert {...props} />
     },
   }
@@ -160,5 +163,55 @@ describe("CreateSavedSearchModal", () => {
         searchCriteriaID: "criteria-id",
       })
     )
+  })
+
+  describe("closing the alert", () => {
+    const originalPlatform = Platform.OS
+
+    afterEach(() => {
+      Platform.OS = originalPlatform
+    })
+
+    const renderAndClose = async () => {
+      const closeModal = jest.fn()
+      const onComplete = jest.fn()
+      mockCreateSavedSearchAlertParams = undefined
+      mockCreateSavedSearchAlertOnDismiss = undefined
+
+      const view = await renderWithWrappers(
+        <TestRenderer closeModal={closeModal} onComplete={onComplete} />
+      )
+      await waitFor(() => expect(mockCreateSavedSearchAlertParams).toBeDefined())
+      await act(() => mockCreateSavedSearchAlertParams!.onClosePress?.())
+
+      return { ...view, closeModal, onComplete }
+    }
+
+    it("on iOS, closes the presenting modal only once the alert modal has dismissed", async () => {
+      Platform.OS = "ios"
+      const { closeModal, onComplete, rerender } = await renderAndClose()
+
+      expect(closeModal).toHaveBeenCalledTimes(1)
+      expect(onComplete).not.toHaveBeenCalled()
+
+      // The parent hides the alert, which must stay mounted until iOS reports the dismissal
+      await rerender(
+        <TestRenderer visible={false} closeModal={closeModal} onComplete={onComplete} />
+      )
+      expect(onComplete).not.toHaveBeenCalled()
+      expect(mockCreateSavedSearchAlertOnDismiss).toBeDefined()
+
+      await act(() => mockCreateSavedSearchAlertOnDismiss!())
+
+      expect(onComplete).toHaveBeenCalledTimes(1)
+    })
+
+    it("on Android, closes both modals straight away", async () => {
+      Platform.OS = "android"
+      const { closeModal, onComplete } = await renderAndClose()
+
+      expect(onComplete).toHaveBeenCalledTimes(1)
+      expect(closeModal).toHaveBeenCalledTimes(1)
+    })
   })
 })

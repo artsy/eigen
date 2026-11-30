@@ -27,7 +27,7 @@ export const CreateSavedSearchAlert: React.FC<CreateSavedSearchAlertProps> = (pr
   const color = useColor()
   const { top: topInset } = useSafeAreaInsets()
 
-  const { visible, params } = props
+  const { visible, params, onDismiss } = props
   const { attributes, entity, currentArtworkID, sizeMetric } = params
   const { localizedUnit } = useLocalizedUnit()
 
@@ -49,6 +49,7 @@ export const CreateSavedSearchAlert: React.FC<CreateSavedSearchAlertProps> = (pr
         <NavigationContainer theme={theme}>
           <Modal
             visible={visible}
+            onDismiss={onDismiss}
             presentationStyle="overFullScreen"
             statusBarTranslucent
             animationType="slide"

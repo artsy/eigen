@@ -8,6 +8,8 @@ import {
   CreateSavedSearchAlertParams,
   SavedSearchAlertMutationResult,
 } from "app/Scenes/SavedSearchAlert/SavedSearchAlertModel"
+import { useEffect, useRef, useState } from "react"
+import { Platform } from "react-native"
 import { useTracking } from "react-tracking"
 
 export interface CreateSavedSearchModalProps {
@@ -24,6 +26,31 @@ export const CreateSavedSearchModal: React.FC<CreateSavedSearchModalProps> = (pr
   const { attributes, closeModal, currentArtworkID, entity, onComplete, sizeMetric, visible } =
     props
   const tracking = useTracking()
+
+  // On iOS a RN Modal only finishes dismissing if it stays mounted until `onDismiss`. Unmounting it
+  // straight away, while the modal that presented it (e.g. the artwork filter) is dismissed in the
+  // same render, leaves an invisible native layer that swallows every touch on the screen below.
+  // So keep it mounted until iOS confirms the dismissal, and only then close the presenting modal.
+  const [isPresented, setIsPresented] = useState(visible)
+  const shouldCompleteOnDismiss = useRef(false)
+
+  useEffect(() => {
+    if (visible) {
+      setIsPresented(true)
+    } else if (Platform.OS !== "ios") {
+      // onDismiss is iOS only
+      setIsPresented(false)
+    }
+  }, [visible])
+
+  const handleDismiss = () => {
+    setIsPresented(false)
+
+    if (shouldCompleteOnDismiss.current) {
+      shouldCompleteOnDismiss.current = false
+      onComplete?.() // close the filter modal stack (if coming from artist artwork grid)
+    }
+  }
 
   const handleComplete = (result: SavedSearchAlertMutationResult) => {
     const { owner } = entity
@@ -42,16 +69,20 @@ export const CreateSavedSearchModal: React.FC<CreateSavedSearchModalProps> = (pr
     entity,
     currentArtworkID,
     onClosePress: () => {
-      onComplete?.() // close the filter modal stack (if coming from artist artwork grid)
+      if (Platform.OS === "ios") {
+        shouldCompleteOnDismiss.current = true
+      } else {
+        onComplete?.() // close the filter modal stack (if coming from artist artwork grid)
+      }
       closeModal() // close the alert modal stack
     },
     onComplete: handleComplete,
     sizeMetric,
   }
 
-  if (!visible) return null
+  if (!visible && !isPresented) return null
 
-  return <CreateSavedSearchAlert visible={visible} params={params} />
+  return <CreateSavedSearchAlert visible={visible} params={params} onDismiss={handleDismiss} />
 }
 
 export const tracks = {

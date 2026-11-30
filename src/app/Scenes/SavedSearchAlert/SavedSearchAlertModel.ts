@@ -29,6 +29,8 @@ export interface CreateSavedSearchAlertParams {
 export interface CreateSavedSearchAlertProps {
   visible: boolean
   params: CreateSavedSearchAlertParams
+  /** iOS only: called once the modal has finished dismissing */
+  onDismiss?: () => void
 }
 
 // This needs to be a `type` rather than an `interface`
