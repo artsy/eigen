@@ -2,7 +2,7 @@ import { Box, Flex, Image, Text, Touchable, useColor } from "@artsy/palette-mobi
 import { useActionSheet } from "@expo/react-native-action-sheet"
 import { BOTTOM_TABS_HEIGHT } from "app/Navigation/AuthenticatedRoutes/Tabs"
 import { internal_navigationRef } from "app/Navigation/Navigation"
-import { isModalScreen } from "app/Navigation/utils/isModalScreen"
+import { isCurrentRouteModal } from "app/Navigation/utils/isCurrentRouteModal"
 import { modules } from "app/Navigation/utils/modules"
 import { GlobalStore } from "app/store/GlobalStore"
 import { useScreenDimensions } from "app/utils/hooks"
@@ -88,7 +88,7 @@ export const ToastComponent = ({
     }
 
     // Modal screens have no tab bar either, so a toast that brings its own padding uses it there
-    if (module && isModalScreen(module) && bottomPadding != null) {
+    if (isCurrentRouteModal() && bottomPadding != null) {
       return bottomPadding
     }
 
@@ -101,11 +101,7 @@ export const ToastComponent = ({
       return Fragment
     }
 
-    const moduleName = internal_navigationRef?.current?.getCurrentRoute()
-      ?.name as keyof typeof modules
-    const module = modules[moduleName]
-
-    return module && isModalScreen(module) ? FullWindowOverlay : Fragment
+    return isCurrentRouteModal() ? FullWindowOverlay : Fragment
   }, [])
 
   if (placement === "middle") {
