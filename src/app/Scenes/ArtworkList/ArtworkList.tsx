@@ -14,16 +14,16 @@ import { ArtworkList_artworksConnection$key } from "__generated__/ArtworkList_ar
 import { GenericGridPlaceholder } from "app/Components/ArtworkGrids/GenericGrid"
 import { MasonryInfiniteScrollArtworkGrid } from "app/Components/ArtworkGrids/MasonryInfiniteScrollArtworkGrid"
 import { ArtworkListProvider } from "app/Components/ArtworkLists/ArtworkListContext"
+import {
+  DEFAULT_SORT_OPTION,
+  SORT_OPTIONS,
+} from "app/Components/ArtworkLists/artworkListSortOptions"
 import { SortByModal } from "app/Components/SortByModal/SortByModal"
 import { PAGE_SIZE } from "app/Components/constants"
 import { ArtworkListArtworksGridHeader } from "app/Scenes/ArtworkList/ArtworkListArtworksGridHeader"
 import { ArtworkListEmptyState } from "app/Scenes/ArtworkList/ArtworkListEmptyState"
 import { ArtworkListHeader } from "app/Scenes/ArtworkList/ArtworkListHeader"
-import {
-  DEFAULT_SORT_OPTION,
-  SORT_OPTIONS,
-  useArtworkListSort,
-} from "app/Scenes/ArtworkList/useArtworkListSort"
+import { useArtworkListSort } from "app/Scenes/ArtworkList/useArtworkListSort"
 import { extractNodes } from "app/utils/extractNodes"
 import { ProvidePlaceholderContext } from "app/utils/placeholders"
 import { useRefreshControl } from "app/utils/refreshHelpers"
@@ -45,7 +45,11 @@ export const ArtworkList: FC<ArtworkListScreenProps> = ({ listID }) => {
       listID,
       ...artworkListVariables,
     },
-    { fetchPolicy: "store-and-network" }
+    {
+      fetchPolicy: "store-and-network",
+      // Lists change whenever artworks are saved or removed, so don't serve a cached network response
+      networkCacheConfig: { force: true },
+    }
   )
 
   const { data, loadNext, hasNext, isLoadingNext, refetch } = usePaginationFragment<

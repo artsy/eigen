@@ -1,14 +1,8 @@
 import { CollectionArtworkSorts } from "__generated__/ArtworkListQuery.graphql"
+import { DEFAULT_SORT_OPTION } from "app/Components/ArtworkLists/artworkListSortOptions"
 import { SortOption } from "app/Components/SortByModal/SortByModal"
 import { useRef, useState } from "react"
 import { FetchPolicy } from "relay-runtime"
-
-export const SORT_OPTIONS: SortOption[] = [
-  { value: "SAVED_AT_DESC", text: "Recently Added" },
-  { value: "SAVED_AT_ASC", text: "First Added" },
-]
-
-export const DEFAULT_SORT_OPTION = SORT_OPTIONS[0].value as CollectionArtworkSorts
 
 type RefetchFn = (
   variables: { sort?: CollectionArtworkSorts | null },
