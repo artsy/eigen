@@ -8482,7 +8482,7 @@ type CRMContact {
   lastName: String
 
   """
-  Lists the contact is in. Only internalID and name are set.
+  Lists the contact is in. Only internalID, name and color are set.
   """
   lists: [CRMContactList!]
   locations: [CRMContactLocation!]
@@ -8763,6 +8763,11 @@ input CRMContactEmailInput {
 
 type CRMContactList {
   """
+  Null when no color was chosen
+  """
+  color: CRMContactListColor
+
+  """
   Number of active contacts in the list. Null on lists embedded in a contact.
   """
   contactsCount: Int
@@ -8796,6 +8801,18 @@ type CRMContactList {
     """
     timezone: String
   ): String
+}
+
+"""
+Color of a CRM contact list
+"""
+enum CRMContactListColor {
+  AMBER
+  CYAN
+  GREEN
+  INDIGO
+  RED
+  VIOLET
 }
 
 """
@@ -14249,6 +14266,7 @@ type CreateCRMContactListFailure {
 
 input CreateCRMContactListInput {
   clientMutationId: String
+  color: CRMContactListColor
   description: String
   name: String!
   partnerID: String!
@@ -27930,7 +27948,7 @@ type Mutation {
   updateCRMContactEmail(input: UpdateCRMContactEmailInput!): UpdateCRMContactEmailPayload
 
   """
-  Rename a CRM contact list or change its description
+  Rename a CRM contact list or change its description or color
   """
   updateCRMContactList(input: UpdateCRMContactListInput!): UpdateCRMContactListPayload
 
@@ -41342,6 +41360,11 @@ type UpdateCRMContactListFailure {
 
 input UpdateCRMContactListInput {
   clientMutationId: String
+
+  """
+  Null clears the color; omit to leave it unchanged
+  """
+  color: CRMContactListColor
 
   """
   An empty string clears the description
