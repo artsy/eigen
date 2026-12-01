@@ -1,11 +1,19 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react-native"
 import { ArtistCVQueryRenderer } from "app/Scenes/ArtistCV/ArtistCV"
-import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
 import { navigate } from "app/system/navigation/navigate"
 import { getMockRelayEnvironment } from "app/system/relay/defaultEnvironment"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
 import { MockResolvers } from "relay-test-utils/lib/RelayMockPayloadGenerator"
+
+let mockEnableArtistStory = true
+
+jest.mock("app/utils/hooks/useEnableArtistStory", () => ({
+  useEnableArtistStory: () => ({
+    enableArtistStory: mockEnableArtistStory,
+    trackExperiment: jest.fn(),
+  }),
+}))
 
 describe("ArtistCV", () => {
   const { renderWithRelay } = setupTestWrapper({
@@ -14,11 +22,11 @@ describe("ArtistCV", () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
-    __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtistStory: true })
+    mockEnableArtistStory = true
   })
 
-  it("opens the artist screen instead with AREnableArtistStory off", async () => {
-    __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtistStory: false })
+  it("opens the artist screen instead with the artist story off", async () => {
+    mockEnableArtistStory = false
 
     await renderWithWrappers(<ArtistCVQueryRenderer artistID="artist-id" />)
 

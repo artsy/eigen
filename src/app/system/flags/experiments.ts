@@ -33,6 +33,10 @@ export const experiments = {
   "onyx_send-art-assistant-messages-to-segment": {
     description: "Send Art Assistant message and response text to Segment",
   },
+  "fireworksq4_artist-story": {
+    description: "Artist story experiment",
+    variantSuggestions: ["control", "experiment"],
+  },
 } satisfies { [key: string]: ExperimentDescriptor }
 
 export type EXPERIMENT_NAME = keyof typeof experiments

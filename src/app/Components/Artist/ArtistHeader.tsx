@@ -21,6 +21,7 @@ import {
   ArtistHeader_artist$key,
 } from "__generated__/ArtistHeader_artist.graphql"
 import { RouterLink } from "app/system/navigation/RouterLink"
+import { useEnableArtistStory } from "app/utils/hooks/useEnableArtistStory"
 import { FlatList, StyleSheet } from "react-native"
 import { isTablet } from "react-native-device-info"
 import LinearGradient from "react-native-linear-gradient"
@@ -56,6 +57,7 @@ export const ArtistHeader: React.FC<Props> = ({ artist }) => {
 
   const { width, height, aspectRatio } = useArtistHeaderImageDimensions()
   const { trackEvent } = useTracking()
+  const { enableArtistStory } = useEnableArtistStory()
   const artistData = useFragment(artistFragment, artist)
 
   if (!artistData) {
@@ -125,7 +127,7 @@ export const ArtistHeader: React.FC<Props> = ({ artist }) => {
           <Flex flex={1}>
             <Text variant="lg-display">{artistData.name}</Text>
             {!!bylineRequired && (
-              <Text variant="lg-display" color="mono60">
+              <Text variant={enableArtistStory ? "sm-display" : "lg-display"} color="mono60">
                 {descriptiveString}
               </Text>
             )}

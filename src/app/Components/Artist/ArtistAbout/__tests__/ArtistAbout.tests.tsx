@@ -4,7 +4,6 @@ import {
   ArtistAbout,
   ArtistAboutQueryRenderer,
 } from "app/Components/Artist/ArtistAbout/ArtistAbout"
-import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
 import { getMockRelayEnvironment } from "app/system/relay/defaultEnvironment"
 import { mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
@@ -18,7 +17,20 @@ jest.mock("react-native-collapsible-tab-view", () => ({
   useFocusedTab: () => mockFocusedTab,
 }))
 
+let mockEnableArtistStory = false
+
+jest.mock("app/utils/hooks/useEnableArtistStory", () => ({
+  useEnableArtistStory: () => ({
+    enableArtistStory: mockEnableArtistStory,
+    trackExperiment: jest.fn(),
+  }),
+}))
+
 describe("ArtistAbout", () => {
+  beforeEach(() => {
+    mockEnableArtistStory = false
+  })
+
   const { renderWithRelay } = setupTestWrapper<ArtistAboutTestsQuery>({
     Component: ({ artist }) => <ArtistAbout artist={artist!} />,
     query: graphql`
@@ -77,9 +89,9 @@ describe("ArtistAbout", () => {
     })
   })
 
-  describe("with AREnableArtistStory off", () => {
+  describe("with the artist story off", () => {
     beforeEach(() => {
-      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtistStory: false })
+      mockEnableArtistStory = false
     })
 
     it("shows the career highlights and none of the Story pieces", async () => {
@@ -105,9 +117,9 @@ describe("ArtistAbout", () => {
     })
   })
 
-  describe("with AREnableArtistStory on", () => {
+  describe("with the artist story on", () => {
     beforeEach(() => {
-      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtistStory: true })
+      mockEnableArtistStory = true
     })
 
     it("opens with the pull quote and the bio, without the Biography title", async () => {
@@ -166,16 +178,16 @@ describe("ArtistAbout", () => {
     const requestedVariables = () =>
       getMockRelayEnvironment().mock.getMostRecentOperation().request.variables
 
-    it("leaves the Story out of the query with AREnableArtistStory off", async () => {
-      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtistStory: false })
+    it("leaves the Story out of the query with the artist story off", async () => {
+      mockEnableArtistStory = false
 
       await renderWithWrappers(<ArtistAboutQueryRenderer artistID="artist-id" />)
 
       expect(requestedVariables()).toMatchObject({ enableArtistStory: false })
     })
 
-    it("asks for the Story with AREnableArtistStory on", async () => {
-      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtistStory: true })
+    it("asks for the Story with the artist story on", async () => {
+      mockEnableArtistStory = true
 
       await renderWithWrappers(<ArtistAboutQueryRenderer artistID="artist-id" />)
 
