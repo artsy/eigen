@@ -17,6 +17,9 @@ import useThrottle from "react-use/lib/useThrottle"
 const NUMBERS_REGEX = /^(|\d)+$/
 
 const THROTTLE_DELAY = 60
+// Wait for the user to stop typing before showing the inverted range error,
+// so it doesn't flash while they type a valid max (e.g. 5 → 50 → 500 → 5000)
+const INVERTED_ERROR_DELAY = 500
 
 interface RecentPriceRangeEntity {
   value: string
@@ -44,7 +47,6 @@ export const PriceRangeContainer: React.FC<PriceRangeContainerProps> = ({
 }) => {
   const [range, setRange] = useState(parsePriceRange(filterPriceRange))
   const [sliderValue, setSliderValue] = useState<number[]>([])
-  const [isMaxInputFocused, setIsMaxInputFocused] = useState(false)
 
   const sliderValueThrottled = useThrottle(sliderValue, THROTTLE_DELAY)
 
@@ -71,8 +73,18 @@ export const PriceRangeContainer: React.FC<PriceRangeContainerProps> = ({
 
   const sliderRange = parseSliderRange(range)
   const [minValue, maxValue] = range
-  // Wait until the user leaves the Max input, so the error doesn't flash while they type a valid max
-  const showInvertedError = isPriceRangeInverted(range) && !isMaxInputFocused
+  const isInverted = isPriceRangeInverted(range)
+  const [showInvertedError, setShowInvertedError] = useState(isInverted)
+
+  useEffect(() => {
+    if (!isInverted) {
+      setShowInvertedError(false)
+      return
+    }
+
+    const timeout = setTimeout(() => setShowInvertedError(true), INVERTED_ERROR_DELAY)
+    return () => clearTimeout(timeout)
+  }, [isInverted, minValue, maxValue])
 
   const shouldDisplayHistogram = histogramBars.length > 0
 
@@ -157,8 +169,6 @@ export const PriceRangeContainer: React.FC<PriceRangeContainerProps> = ({
             keyboardType="number-pad"
             value={getInputValue(maxValue)}
             onChangeText={handleTextChange(1)}
-            onFocus={() => setIsMaxInputFocused(true)}
-            onBlur={() => setIsMaxInputFocused(false)}
             error={showInvertedError ? INVERTED_PRICE_RANGE_ERROR : undefined}
             testID="price-max-input"
             accessibilityLabel="Maximum Price Range Input"

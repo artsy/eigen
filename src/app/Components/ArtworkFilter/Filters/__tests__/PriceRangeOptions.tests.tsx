@@ -171,7 +171,7 @@ describe("PriceRangeOptions", () => {
     await fireEvent.changeText(screen.getByTestId("price-min-input"), "200")
     await fireEvent.changeText(screen.getByTestId("price-max-input"), "199")
 
-    expect(screen.getByText("Max price can’t be lower than min price")).toBeOnTheScreen()
+    expect(await screen.findByText("Max price can’t be lower than min price")).toBeOnTheScreen()
     expect(screen.getByTestId("debug")).toHaveTextContent(
       `{"displayText":"$200+","paramValue":"200-*","paramName":"priceRange"}`,
       { exact: false }

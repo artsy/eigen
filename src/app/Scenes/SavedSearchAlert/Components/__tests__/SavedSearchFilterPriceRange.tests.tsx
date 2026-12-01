@@ -82,7 +82,7 @@ describe("SavedSearchFilterPriceRange", () => {
 
     await fireEvent.changeText(screen.getByTestId("price-max-input"), "199")
 
-    expect(screen.getByText("Max price can’t be lower than min price")).toBeOnTheScreen()
+    expect(await screen.findByText("Max price can’t be lower than min price")).toBeOnTheScreen()
 
     // Give the debounced save time to run
     await act(() => new Promise((resolve) => setTimeout(resolve, 300)))
