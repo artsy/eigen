@@ -12,7 +12,7 @@ import { LoadFailureView, LoadFailureViewProps } from "app/Components/LoadFailur
 import { SectionTitle } from "app/Components/SectionTitle"
 import { ArtistSeriesMoreSeriesFragmentContainer } from "app/Scenes/ArtistSeries/ArtistSeriesMoreSeries"
 import { extractNodes } from "app/utils/extractNodes"
-import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
+import { useEnableArtistStory } from "app/utils/hooks/useEnableArtistStory"
 import { withSuspense } from "app/utils/hooks/withSuspense"
 import { compact } from "lodash"
 import { useEffect } from "react"
@@ -31,7 +31,7 @@ interface ArtistAboutProps {
 export const ArtistAbout: React.FC<ArtistAboutProps> = ({ artist: artistProp }) => {
   const space = useSpace()
   const artist = useFragment(artistAboutFragment, artistProp)
-  const enableArtistStory = useFeatureFlag("AREnableArtistStory")
+  const { enableArtistStory } = useEnableArtistStory()
   const artistAboutTracking = useArtistAboutTracking()
   const focusedTab = useFocusedTab()
 
@@ -249,7 +249,7 @@ interface ArtistAboutQueryRendererProps {
 
 export const ArtistAboutQueryRenderer = withSuspense<ArtistAboutQueryRendererProps>({
   Component: ({ artistID }) => {
-    const enableArtistStory = useFeatureFlag("AREnableArtistStory")
+    const { enableArtistStory } = useEnableArtistStory()
     const data = useLazyLoadQuery<ArtistAboutQuery>(artistAboutQuery, {
       artistID,
       enableArtistStory,

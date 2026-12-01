@@ -7,6 +7,12 @@ import { mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
 import { graphql } from "react-relay"
 
+let mockEnableArtistStory = false
+
+jest.mock("app/utils/hooks/useEnableArtistStory", () => ({
+  useEnableArtistStory: () => ({ enabled: mockEnableArtistStory, trackExperiment: jest.fn() }),
+}))
+
 describe("ArtistHeader", () => {
   afterEach(() => {
     jest.clearAllMocks()
@@ -17,7 +23,11 @@ describe("ArtistHeader", () => {
     image: { url: "https://example.com/header.jpg" },
   }
 
-  describe("with AREnableArtistStory off", () => {
+  describe("with the artist story off", () => {
+    beforeEach(() => {
+      mockEnableArtistStory = false
+    })
+
     const { renderWithRelay } = setupTestWrapper<ArtistHeaderStoryOffTestsQuery>({
       Component: ({ artist }) => <ArtistHeader artist={artist!} />,
       query: graphql`
@@ -38,6 +48,12 @@ describe("ArtistHeader", () => {
       expect(screen.queryByLabelText("The artist in her studio")).not.toBeOnTheScreen()
       expect(screen.queryByText("2027 Vanguard Artist")).not.toBeOnTheScreen()
       expect(screen.queryByTestId("artist-header-gradient")).not.toBeOnTheScreen()
+    })
+
+    it("shows the byline at the name's size", async () => {
+      await renderWithRelay({ Artist: () => mockArtist })
+
+      expect(screen.getByText("American, b. 1980")).toHaveStyle({ fontSize: 26 })
     })
 
     it("navigates to a verified representative and tracks the tap", async () => {
@@ -70,7 +86,11 @@ describe("ArtistHeader", () => {
     })
   })
 
-  describe("with AREnableArtistStory on", () => {
+  describe("with the artist story on", () => {
+    beforeEach(() => {
+      mockEnableArtistStory = true
+    })
+
     const { renderWithRelay } = setupTestWrapper<ArtistHeaderTestsQuery>({
       Component: ({ artist }) => <ArtistHeader artist={artist!} />,
       query: graphql`
@@ -80,6 +100,12 @@ describe("ArtistHeader", () => {
           }
         }
       `,
+    })
+
+    it("shows a smaller byline", async () => {
+      await renderWithRelay({ Artist: () => mockArtist })
+
+      expect(screen.getByText("American, b. 1980")).toHaveStyle({ fontSize: 16 })
     })
 
     it("shows the Story's Header Image with the gradient in place of the cover artwork", async () => {
@@ -175,4 +201,5 @@ const mockArtist = {
   internalID: "some-id",
   slug: "marcel-duchamp",
   name: "Marcel",
+  formattedNationalityAndBirthday: "American, b. 1980",
 }
