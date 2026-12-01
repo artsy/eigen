@@ -47,4 +47,4 @@ export const isPriceRangeInverted = ([min, max]: PriceRange) => {
   return typeof min === "number" && typeof max === "number" && max < min
 }
 
-export const INVERTED_PRICE_RANGE_ERROR = "Max price must be higher than min price"
+export const INVERTED_PRICE_RANGE_ERROR = "Max price can’t be lower than min price"

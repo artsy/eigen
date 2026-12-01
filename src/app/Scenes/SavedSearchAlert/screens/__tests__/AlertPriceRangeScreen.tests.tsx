@@ -128,9 +128,16 @@ describe("AlertPriceRangeScreen", () => {
       expect(screen.queryByTestId("alert-price-range-spinner")).not.toBeOnTheScreen()
     )
 
-    await fireEvent.changeText(screen.getByTestId("price-max-input"), "799")
+    const maxInput = screen.getByTestId("price-max-input")
+    await fireEvent(maxInput, "focus")
+    await fireEvent.changeText(maxInput, "799")
 
-    expect(screen.getByText("Max price must be higher than min price")).toBeOnTheScreen()
+    // The error waits until the user leaves the Max input, but the button is disabled right away
+    expect(screen.queryByText("Max price can’t be lower than min price")).not.toBeOnTheScreen()
+
+    await fireEvent(maxInput, "blur")
+
+    expect(screen.getByText("Max price can’t be lower than min price")).toBeOnTheScreen()
 
     await fireEvent.press(screen.getByText("Set Price Range"))
 

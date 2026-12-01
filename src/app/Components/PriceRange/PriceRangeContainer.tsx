@@ -44,6 +44,7 @@ export const PriceRangeContainer: React.FC<PriceRangeContainerProps> = ({
 }) => {
   const [range, setRange] = useState(parsePriceRange(filterPriceRange))
   const [sliderValue, setSliderValue] = useState<number[]>([])
+  const [isMaxInputFocused, setIsMaxInputFocused] = useState(false)
 
   const sliderValueThrottled = useThrottle(sliderValue, THROTTLE_DELAY)
 
@@ -70,7 +71,8 @@ export const PriceRangeContainer: React.FC<PriceRangeContainerProps> = ({
 
   const sliderRange = parseSliderRange(range)
   const [minValue, maxValue] = range
-  const isInverted = isPriceRangeInverted(range)
+  // Wait until the user leaves the Max input, so the error doesn't flash while they type a valid max
+  const showInvertedError = isPriceRangeInverted(range) && !isMaxInputFocused
 
   const shouldDisplayHistogram = histogramBars.length > 0
 
@@ -155,7 +157,9 @@ export const PriceRangeContainer: React.FC<PriceRangeContainerProps> = ({
             keyboardType="number-pad"
             value={getInputValue(maxValue)}
             onChangeText={handleTextChange(1)}
-            error={isInverted ? INVERTED_PRICE_RANGE_ERROR : undefined}
+            onFocus={() => setIsMaxInputFocused(true)}
+            onBlur={() => setIsMaxInputFocused(false)}
+            error={showInvertedError ? INVERTED_PRICE_RANGE_ERROR : undefined}
             testID="price-max-input"
             accessibilityLabel="Maximum Price Range Input"
           />
