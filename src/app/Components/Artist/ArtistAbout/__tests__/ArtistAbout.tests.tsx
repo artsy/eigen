@@ -20,7 +20,10 @@ jest.mock("react-native-collapsible-tab-view", () => ({
 let mockEnableArtistStory = false
 
 jest.mock("app/utils/hooks/useEnableArtistStory", () => ({
-  useEnableArtistStory: () => ({ enabled: mockEnableArtistStory, trackExperiment: jest.fn() }),
+  useEnableArtistStory: () => ({
+    enableArtistStory: mockEnableArtistStory,
+    trackExperiment: jest.fn(),
+  }),
 }))
 
 describe("ArtistAbout", () => {

@@ -23,7 +23,7 @@ const mockTrackArtistStoryExperiment = jest.fn()
 
 jest.mock("app/utils/hooks/useEnableArtistStory", () => ({
   useEnableArtistStory: () => ({
-    enabled: mockEnableArtistStory,
+    enableArtistStory: mockEnableArtistStory,
     trackExperiment: mockTrackArtistStoryExperiment,
   }),
 }))

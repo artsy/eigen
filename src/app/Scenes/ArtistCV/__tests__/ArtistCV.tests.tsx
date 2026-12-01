@@ -9,7 +9,10 @@ import { MockResolvers } from "relay-test-utils/lib/RelayMockPayloadGenerator"
 let mockEnableArtistStory = true
 
 jest.mock("app/utils/hooks/useEnableArtistStory", () => ({
-  useEnableArtistStory: () => ({ enabled: mockEnableArtistStory, trackExperiment: jest.fn() }),
+  useEnableArtistStory: () => ({
+    enableArtistStory: mockEnableArtistStory,
+    trackExperiment: jest.fn(),
+  }),
 }))
 
 describe("ArtistCV", () => {
