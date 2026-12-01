@@ -7,6 +7,7 @@ import { LoadFailureView } from "app/Components/LoadFailureView"
 import { PAGE_SIZE } from "app/Components/constants"
 import { ItineraryListItem } from "app/Scenes/CityGuide/Components/ItineraryListItem"
 import { useItineraryShare } from "app/Scenes/CityGuide/hooks/useItineraryShare"
+import { CityItinerariesScreenQuery } from "app/Scenes/CityGuide/utils/CityItinerariesQuery"
 import { itineraryStopsCount } from "app/Scenes/CityGuide/utils/itineraryStopsCount"
 import { goBack } from "app/system/navigation/navigate"
 import { extractNodes } from "app/utils/extractNodes"
@@ -155,14 +156,6 @@ const fragment = graphql`
           stopsCount
         }
       }
-    }
-  }
-`
-
-export const CityItinerariesScreenQuery = graphql`
-  query CityItinerariesQuery {
-    me {
-      ...CityItineraries_me
     }
   }
 `

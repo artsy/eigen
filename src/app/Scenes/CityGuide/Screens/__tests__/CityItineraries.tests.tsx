@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native"
 import { CityItinerariesScreenQueryRenderer } from "app/Scenes/CityGuide/Screens/CityItineraries"
+import { refetchCityItineraries } from "app/Scenes/CityGuide/utils/CityItinerariesQuery"
 import { navigate } from "app/system/navigation/navigate"
 import { mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
@@ -193,5 +194,33 @@ describe("CityItineraries", () => {
     })
 
     expect(await screen.findByText("A")).toBeOnTheScreen()
+  })
+
+  // PBRW-2307: an itinerary created from the add-to-itinerary sheet never showed here, because
+  // the list it had already loaded was served from the store until the app restarted.
+  it("shows an itinerary created elsewhere once refetched", async () => {
+    const view = await renderWithRelay(connection([itinerary("a", "First", [2])]), props)
+
+    await screen.findByText("First")
+
+    void refetchCityItineraries(view.env)
+
+    const refetch = view.env.mock
+      .getAllOperations()
+      .find((operation) => operation.request.node.params.name === "CityItinerariesQuery")
+    expect(refetch).toBeDefined()
+
+    await act(() => {
+      view.env.mock.resolve(
+        refetch!,
+        MockPayloadGenerator.generate(
+          refetch!,
+          connection([itinerary("b", "Frieze week", [1]), itinerary("a", "First", [3])])
+        )
+      )
+    })
+
+    expect(await screen.findByText("Frieze week")).toBeOnTheScreen()
+    expect(screen.getByText("3 stops")).toBeOnTheScreen()
   })
 })

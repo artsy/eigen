@@ -44,6 +44,7 @@ import {
   useCityItineraryStops,
 } from "app/Scenes/CityGuide/hooks/useCityItineraryStops"
 import { refetchCityGuideItinerariesRail } from "app/Scenes/CityGuide/utils/CityGuideItinerariesRailQuery"
+import { refetchCityItineraries } from "app/Scenes/CityGuide/utils/CityItinerariesQuery"
 import { itineraryStopsCount } from "app/Scenes/CityGuide/utils/itineraryStopsCount"
 // eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
@@ -313,6 +314,7 @@ const Sheet: React.FC<Props> = ({
 
           // The rail lists every city's itineraries, so it needs refreshing wherever Done was.
           refetchCityGuideItinerariesRail(environment).catch(() => undefined)
+          refetchCityItineraries(environment).catch(() => undefined)
         }
       }
 

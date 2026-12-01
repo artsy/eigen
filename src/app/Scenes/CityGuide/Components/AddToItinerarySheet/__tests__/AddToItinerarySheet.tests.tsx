@@ -1,12 +1,14 @@
 import { ActionType, OwnerType } from "@artsy/cohesion"
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native"
 import { AddToItinerarySheet } from "app/Scenes/CityGuide/Components/AddToItinerarySheet/AddToItinerarySheet"
+import { CityItinerariesScreenQuery } from "app/Scenes/CityGuide/utils/CityItinerariesQuery"
 import { navigate } from "app/system/navigation/navigate"
 import { getMockRelayEnvironment } from "app/system/relay/defaultEnvironment"
 import { mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
 import { KeyboardController } from "react-native-keyboard-controller"
+import { createOperationDescriptor, getRequest } from "relay-runtime"
 import { MockPayloadGenerator } from "relay-test-utils"
 
 let mockContentGeneration = 0
@@ -933,6 +935,60 @@ describe("AddToItinerarySheet", () => {
       )
     )
     expect(view.env.mock.getMostRecentOperation().request.variables).toEqual({ first: 10 })
+  })
+
+  // PBRW-2307: once "Your Itineraries" had been opened, its list stayed cached and a newly
+  // created itinerary (or a new stop count) never showed there until the app restarted.
+  describe("the Your Itineraries list", () => {
+    const listOperation = createOperationDescriptor(getRequest(CityItinerariesScreenQuery), {})
+
+    const addToTheOnlyItinerary = async (view: View) => {
+      await fireEvent.press(await screen.findByTestId("add-to-itinerary-row"))
+      await fireEvent.press(screen.getByTestId("add-to-itinerary-done"))
+
+      await resolveNext(view, "fetchItinerarySectionsQuery", myStopsSection("a"))
+      await resolveNext(view, "useApplyItinerarySelectionAddMutation", {
+        Mutation: () => ({
+          createItineraryStop: {
+            responseOrError: {
+              __typename: "ItineraryStopMutationSuccess",
+              itineraryStop: { internalID: "new-stop" },
+            },
+          },
+        }),
+      })
+      await waitFor(() => expect(props.onClose).toHaveBeenCalled())
+    }
+
+    const listRefetches = (view: View) =>
+      view.env.mock
+        .getAllOperations()
+        .filter((operation) => operation.request.node.params.name === "CityItinerariesQuery")
+
+    it("is refetched on Done when it has already been loaded", async () => {
+      const view = await renderWithRelay(withItineraries([itinerary("a", "First")]), props)
+
+      await act(() => {
+        const { data } = MockPayloadGenerator.generate(listOperation, {
+          Me: () => ({ itinerariesConnection: { edges: [{ node: itinerary("a", "First") }] } }),
+        })
+        view.env.commitPayload(listOperation, data ?? {})
+        view.env.retain(listOperation)
+      })
+
+      await addToTheOnlyItinerary(view)
+
+      await waitFor(() => expect(listRefetches(view)).toHaveLength(1))
+      expect(listRefetches(view)[0].request.cacheConfig).toMatchObject({ force: true })
+    })
+
+    it("is left for the screen to fetch when it was never loaded", async () => {
+      const view = await renderWithRelay(withItineraries([itinerary("a", "First")]), props)
+
+      await addToTheOnlyItinerary(view)
+
+      expect(listRefetches(view)).toHaveLength(0)
+    })
   })
 
   describe("creating one", () => {

@@ -4,6 +4,7 @@ import { useCityItineraryStopsCreateSectionMutation } from "__generated__/useCit
 import { useCityItineraryStopsLookupQuery } from "__generated__/useCityItineraryStopsLookupQuery.graphql"
 import { useCityItineraryStopsRemoveMutation } from "__generated__/useCityItineraryStopsRemoveMutation.graphql"
 import { refetchCityGuideItinerariesRail } from "app/Scenes/CityGuide/utils/CityGuideItinerariesRailQuery"
+import { refetchCityItineraries } from "app/Scenes/CityGuide/utils/CityItinerariesQuery"
 import { fetchItinerarySections } from "app/Scenes/CityGuide/utils/fetchItinerarySections"
 import { DateTime } from "luxon"
 import { useCallback, useRef } from "react"
@@ -319,6 +320,7 @@ export const useCityItineraryStops = ({
         }
 
         refetchCityGuideItinerariesRail(environment).catch(() => undefined)
+        refetchCityItineraries(environment).catch(() => undefined)
 
         return {
           itineraryID: target.itineraryID,
@@ -360,6 +362,7 @@ export const useCityItineraryStops = ({
         }
 
         refetchCityGuideItinerariesRail(environment).catch(() => undefined)
+        refetchCityItineraries(environment).catch(() => undefined)
 
         return response.itineraryStop
       }),

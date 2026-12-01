@@ -92,10 +92,7 @@ import {
   CityFairListQueryRenderer,
   CityFairListScreenQuery,
 } from "app/Scenes/CityGuide/Screens/CityFairList"
-import {
-  CityItinerariesScreenQuery,
-  CityItinerariesScreenQueryRenderer,
-} from "app/Scenes/CityGuide/Screens/CityItineraries"
+import { CityItinerariesScreenQueryRenderer } from "app/Scenes/CityGuide/Screens/CityItineraries"
 import {
   CitySavedListQueryRenderer,
   CitySavedListScreenQuery,
@@ -106,6 +103,7 @@ import {
 } from "app/Scenes/CityGuide/Screens/CitySectionList"
 import { CustomStopScreen } from "app/Scenes/CityGuide/Screens/CustomStop/CustomStopScreen"
 import { ItineraryScreen } from "app/Scenes/CityGuide/Screens/Itinerary/ItineraryScreen"
+import { CityItinerariesScreenQuery } from "app/Scenes/CityGuide/utils/CityItinerariesQuery"
 import { Collect, collectQuery, prepareCollectVariables } from "app/Scenes/Collect/Collect"
 import { CollectionScreen, CollectionScreenQuery } from "app/Scenes/Collection/Collection"
 import { CollectionFullFeaturedArtistListScreen } from "app/Scenes/Collection/Components/FullFeaturedArtistList"

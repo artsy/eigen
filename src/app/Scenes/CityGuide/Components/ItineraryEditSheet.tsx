@@ -7,12 +7,12 @@ import { ItineraryEditSheetUpdateMutation } from "__generated__/ItineraryEditShe
 import { AutomountedBottomSheetModal } from "app/Components/BottomSheet/AutomountedBottomSheetModal"
 import { BottomSheetInput } from "app/Components/BottomSheetInput"
 import { useToast } from "app/Components/Toast/toastHook"
-import { CityItinerariesScreenQuery } from "app/Scenes/CityGuide/Screens/CityItineraries"
 import {
   itineraryCoverKey,
   useItineraryLocalCover,
 } from "app/Scenes/CityGuide/hooks/useItineraryLocalCover"
 import { refetchCityGuideItinerariesRail } from "app/Scenes/CityGuide/utils/CityGuideItinerariesRailQuery"
+import { CityItinerariesScreenQuery } from "app/Scenes/CityGuide/utils/CityItinerariesQuery"
 import { storeLocalImage } from "app/utils/LocalImageStore"
 import { getConvertedImageUrlFromS3 } from "app/utils/getConvertedImageUrlFromS3"
 import BottomSheetKeyboardAwareScrollView from "app/utils/keyboard/BottomSheetKeyboardAwareScrollView"
