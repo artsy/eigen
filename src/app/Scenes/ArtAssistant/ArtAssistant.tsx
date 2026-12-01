@@ -154,17 +154,23 @@ export const ArtAssistant: React.FC<ArtAssistantProps> = ({
   }
 
   // The screen margin, the composer padding and the action itself.
-  const cameraColumnRight = space(2) + space(1) + COMPOSER_ACTION_SIZE
-  // Expanded, Send sits between the microphone and the edge.
-  const microphoneColumnLeft =
-    composerAreaWidth -
-    cameraColumnRight -
-    (isComposerExpanded ? space(1) + COMPOSER_ACTION_SIZE : 0)
+  const edgeColumnWidth = space(2) + space(1) + COMPOSER_ACTION_SIZE
+  const cameraColumnRight = edgeColumnWidth
+  // Expanded, Send sits between the microphone and the edge, and takes the edge column.
+  const sendColumnLeft = composerAreaWidth - edgeColumnWidth
+  const microphoneColumnLeft = isComposerExpanded
+    ? sendColumnLeft - space(1) - COMPOSER_ACTION_SIZE
+    : sendColumnLeft
 
   // The camera takes everything from its right edge out to the edge of the screen, and the
-  // microphone everything from its left edge out to the other one, across the whole height of the
-  // area around the composer. Anything in between focuses the input.
+  // rightmost action everything from its left edge out to the other one: Send while the composer
+  // is expanded, and the microphone otherwise. Both reach across the whole height of the area
+  // around the composer. Anything in between focuses the input.
   const handlePressComposerArea = (event: GestureResponderEvent) => {
+    // `pageX` is relative to the window, while the columns are relative to the area around the
+    // composer. They agree only while the area starts at the left edge of the window, as it does
+    // with the screen pushed full width. Presented as a sheet, or anywhere narrower, the columns
+    // would shift by the area's offset.
     const { pageX } = event.nativeEvent
 
     if (enableImageSearch && pageX <= cameraColumnRight) {
@@ -174,7 +180,16 @@ export const ArtAssistant: React.FC<ArtAssistantProps> = ({
       return
     }
 
-    if (showVoiceInputButton && composerAreaWidth > 0 && pageX >= microphoneColumnLeft) {
+    // Until the area is laid out, its width is unknown, and so is where the edge columns start.
+    const hasLaidOut = composerAreaWidth > 0
+
+    if (hasLaidOut && isComposerExpanded && pageX >= sendColumnLeft) {
+      // It does nothing while there is nothing to send.
+      handleSend()
+      return
+    }
+
+    if (hasLaidOut && showVoiceInputButton && pageX >= microphoneColumnLeft) {
       if (isListening) {
         handleStopVoiceInput()
       } else {
