@@ -12,6 +12,7 @@ import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
 import { mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
 import { renderWithHookWrappersTL, renderWithWrappers } from "app/utils/tests/renderWithWrappers"
 import { ExpoSpeechRecognitionModule } from "expo-speech-recognition"
+import { TextInput } from "react-native"
 import { KeyboardController } from "react-native-keyboard-controller"
 import { createMockEnvironment } from "relay-test-utils"
 
@@ -271,6 +272,118 @@ describe("ArtAssistant", () => {
 
       expect(screen.getByLabelText("Send")).toBeEnabled()
       expect(screen.queryByText("Art Assistant is AI and can make mistakes")).not.toBeOnTheScreen()
+    })
+  })
+
+  describe("tapping around the composer", () => {
+    // With palette's space(1) = 10, the camera reaches 70 from the left edge, and the microphone
+    // 70 from the right one, or 120 while Send sits next to it.
+    const AREA_WIDTH = 400
+    const CAMERA_COLUMN_X = 30
+    const MIDDLE_X = 200
+    const MICROPHONE_COLUMN_X = 390
+
+    const layOutComposerArea = () =>
+      fireEvent(screen.getByTestId("art-assistant-composer"), "layout", {
+        nativeEvent: { layout: { height: 100, width: AREA_WIDTH, x: 0, y: 0 } },
+      })
+
+    const tapComposerArea = (
+      pageX: number,
+      element = screen.getByTestId("art-assistant-composer")
+    ) => fireEvent.press(element, { nativeEvent: { pageX } })
+
+    beforeEach(() => {
+      __globalStoreTestUtils__?.injectFeatureFlags({
+        AREnableArtAssistantImageSearch: true,
+        AREnableArtAssistantVoiceInput: true,
+      })
+    })
+
+    it("focuses the prompt from the AI notice", async () => {
+      await renderWithWrappers(<ArtAssistant />)
+      await layOutComposerArea()
+
+      await tapComposerArea(MIDDLE_X, screen.getByText("Art Assistant is AI and can make mistakes"))
+
+      expect(TextInput.prototype.focus).toHaveBeenCalledTimes(1)
+      expect(mockPickImage).not.toHaveBeenCalled()
+      expect(ExpoSpeechRecognitionModule.start).not.toHaveBeenCalled()
+    })
+
+    it("opens the photo picker from anywhere beside, above or below the camera", async () => {
+      await renderWithWrappers(<ArtAssistant />)
+      await layOutComposerArea()
+
+      await tapComposerArea(CAMERA_COLUMN_X)
+
+      expect(mockPickImage).toHaveBeenCalledTimes(1)
+      expect(TextInput.prototype.focus).not.toHaveBeenCalled()
+    })
+
+    it("does nothing from around the camera while it is disabled", async () => {
+      await renderWithHookWrappersTL(<ArtAssistant />, createMockEnvironment())
+      await layOutComposerArea()
+
+      await fireEvent.changeText(screen.getByLabelText("Art Assistant prompt"), "blue painting")
+      await fireEvent.press(screen.getByLabelText("Send"))
+      await tapComposerArea(CAMERA_COLUMN_X)
+
+      expect(mockPickImage).not.toHaveBeenCalled()
+      expect(TextInput.prototype.focus).not.toHaveBeenCalled()
+    })
+
+    it("focuses the prompt from around the camera while image input is off", async () => {
+      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtAssistantImageSearch: false })
+      await renderWithWrappers(<ArtAssistant />)
+      await layOutComposerArea()
+
+      await tapComposerArea(CAMERA_COLUMN_X)
+
+      expect(TextInput.prototype.focus).toHaveBeenCalledTimes(1)
+    })
+
+    it("starts and stops dictation from anywhere beside, above or below the microphone", async () => {
+      await renderWithWrappers(<ArtAssistant />)
+      await layOutComposerArea()
+
+      await tapComposerArea(MICROPHONE_COLUMN_X)
+      await waitFor(() => expect(ExpoSpeechRecognitionModule.start).toHaveBeenCalledTimes(1))
+
+      await tapComposerArea(MICROPHONE_COLUMN_X)
+
+      expect(ExpoSpeechRecognitionModule.stop).toHaveBeenCalledTimes(1)
+      expect(TextInput.prototype.focus).not.toHaveBeenCalled()
+    })
+
+    it("focuses the prompt from around the microphone while voice input is off", async () => {
+      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtAssistantVoiceInput: false })
+      await renderWithWrappers(<ArtAssistant />)
+      await layOutComposerArea()
+
+      await tapComposerArea(MICROPHONE_COLUMN_X)
+
+      expect(TextInput.prototype.focus).toHaveBeenCalledTimes(1)
+    })
+
+    it("does not focus the prompt from Send while there is nothing to send", async () => {
+      await renderWithWrappers(<ArtAssistant />)
+
+      await fireEvent.changeText(screen.getByLabelText("Art Assistant prompt"), "   ")
+      await fireEvent.press(screen.getByLabelText("Send"))
+
+      expect(TextInput.prototype.focus).not.toHaveBeenCalled()
+    })
+
+    it("does not focus the prompt while listening to dictation", async () => {
+      await renderWithWrappers(<ArtAssistant />)
+      await layOutComposerArea()
+
+      await fireEvent.press(screen.getByRole("button", { name: "Dictate a prompt" }))
+      await waitFor(() => expect(ExpoSpeechRecognitionModule.start).toHaveBeenCalled())
+      await tapComposerArea(MIDDLE_X)
+
+      expect(TextInput.prototype.focus).not.toHaveBeenCalled()
     })
   })
 
@@ -645,6 +758,23 @@ describe("ArtAssistant", () => {
       await fireEvent.press(screen.getByRole("button", { name: "Add an image" }))
 
       expect(mockPickImage).toHaveBeenCalled()
+      expect(TextInput.prototype.focus).not.toHaveBeenCalled()
+    })
+
+    it("neither opens the photo picker nor focuses the prompt from the disabled camera button", async () => {
+      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtAssistantImageSearch: true })
+      await renderWithHookWrappersTL(<ArtAssistant />, createMockEnvironment())
+
+      await fireEvent.changeText(screen.getByLabelText("Art Assistant prompt"), "blue painting")
+      await fireEvent.press(screen.getByLabelText("Send"))
+
+      const cameraButton = screen.getByRole("button", { name: "Add an image" })
+      expect(cameraButton).toBeDisabled()
+
+      await fireEvent.press(cameraButton)
+
+      expect(mockPickImage).not.toHaveBeenCalled()
+      expect(TextInput.prototype.focus).not.toHaveBeenCalled()
     })
 
     it("keeps Send disabled while the image uploads", async () => {

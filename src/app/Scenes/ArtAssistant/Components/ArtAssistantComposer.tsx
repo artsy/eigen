@@ -1,13 +1,5 @@
 import { SendIcon } from "@artsy/icons/native"
-import {
-  DEFAULT_HIT_SLOP,
-  Flex,
-  Input,
-  InputRef,
-  Touchable,
-  useColor,
-  useSpace,
-} from "@artsy/palette-mobile"
+import { Flex, Input, InputRef, Touchable, useColor, useSpace } from "@artsy/palette-mobile"
 import { THEME } from "@artsy/palette-tokens"
 import React, { useEffect, useRef } from "react"
 import { LayoutChangeEvent, StyleSheet } from "react-native"
@@ -242,8 +234,9 @@ export const ArtAssistantComposer: React.FC<ArtAssistantComposerProps> = ({
                   accessibilityLabel="Send"
                   accessibilityRole="button"
                   accessibilityState={{ disabled: !canSend }}
-                  disabled={!canSend}
-                  onPress={onSend}
+                  // Like a disabled action, it still takes the tap.
+                  noFeedback={!canSend}
+                  onPress={canSend ? onSend : undefined}
                   underlayColor="transparent"
                 >
                   <Flex
@@ -288,9 +281,12 @@ export const ArtAssistantComposerAction: React.FC<ArtAssistantComposerActionProp
     accessibilityLabel={accessibilityLabel}
     accessibilityRole="button"
     accessibilityState={{ disabled: !!isDisabled }}
-    disabled={isDisabled}
-    hitSlop={DEFAULT_HIT_SLOP}
-    onPress={onPress}
+    // No hit slop: it would reach over the start of the text. The screen around the composer
+    // takes the taps around the action instead.
+    // Disabled, the action still takes the tap, without feedback: a disabled touchable would let
+    // it through to whatever is behind the composer, e.g. a touchable that focuses the input.
+    noFeedback={isDisabled}
+    onPress={isDisabled ? undefined : onPress}
     underlayColor="transparent"
   >
     <Flex
