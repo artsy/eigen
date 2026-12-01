@@ -111,16 +111,15 @@ Flipper is gone, but we still can't use `use_frameworks! :linkage => :static` gl
 
 As the iOS pod count decreases, the build time penalty becomes more acceptable and this should be revisited. Alternatively, this could be managed via the `expo-build-properties` plugin (`useFrameworks: "static"` in app.json) rather than a manual Podfile entry. Removing this hack would also allow removing the Braze prebuilt-static podspec hack.
 
-## Custom lane google_play_track_rollout_percentages in fastlane dir + associated monkey patches in Fastfile
+## fastlane pinned to a git ref in the Gemfile
 
 #### When can we remove this:
 
-When this pr is accepted upstream or another way to fetch this data is supported by fastlane:
-https://github.com/fastlane/fastlane/pull/22029
+When fastlane >= 2.242.0 is released to RubyGems. Then drop the `gem 'fastlane', git: ...` pin in the Gemfile and run `bundle update fastlane`.
 
 #### Explanation/Context:
 
-This info is needed to automate our android rollout but not currently supported by fastlane.
+`google_play_track_rollout_percentages` (fastlane/utility_fastlane.rb) reads our android rollout percentage, which the Play API only exposes inside an edit. This used to require a `Supply::Reader` monkey patch + custom action (https://github.com/fastlane/fastlane/pull/22029). The maintainer instead added the `google_play_api` action with `edit: true`, which opens and discards a throwaway edit — our helper now uses it. It's on master but not yet in a release, hence the git pin.
 
 ## Custom supply command and associated patches in fastlane dir and Fastfile
 
