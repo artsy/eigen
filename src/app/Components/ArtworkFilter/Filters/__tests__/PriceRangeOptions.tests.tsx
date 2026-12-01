@@ -165,6 +165,19 @@ describe("PriceRangeOptions", () => {
     )
   })
 
+  it("shows an error and keeps the last valid price when max is lower than min", async () => {
+    await getTree()
+
+    await fireEvent.changeText(screen.getByTestId("price-min-input"), "200")
+    await fireEvent.changeText(screen.getByTestId("price-max-input"), "199")
+
+    expect(await screen.findByText("Max price can’t be lower than min price")).toBeOnTheScreen()
+    expect(screen.getByTestId("debug")).toHaveTextContent(
+      `{"displayText":"$200+","paramValue":"200-*","paramName":"priceRange"}`,
+      { exact: false }
+    )
+  })
+
   it('should display the "clear" button if a custom price is entered', async () => {
     await getTree()
 

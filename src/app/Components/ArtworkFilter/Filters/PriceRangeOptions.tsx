@@ -14,7 +14,7 @@ import {
 import { ArtworkFilterBackHeader } from "app/Components/ArtworkFilter/components/ArtworkFilterBackHeader"
 import { PriceRangeContainer } from "app/Components/PriceRange/PriceRangeContainer"
 import { DEFAULT_PRICE_RANGE } from "app/Components/PriceRange/constants"
-import { getBarsFromAggregations } from "app/Components/PriceRange/utils"
+import { getBarsFromAggregations, isPriceRangeInverted } from "app/Components/PriceRange/utils"
 import { debounce } from "lodash"
 import { useMemo, useRef, useState } from "react"
 import { ScrollView, ScrollViewInstance } from "react-native"
@@ -79,6 +79,12 @@ export const PriceRangeOptionsScreen: React.FC<PriceRangeOptionsScreenProps> = (
     const [min, max] = updatedRange
 
     setFilterPriceRange(updatedRange.join("-"))
+
+    // Don't apply an inverted range (e.g. $200–$199), the input shows an error instead
+    if (isPriceRangeInverted(updatedRange)) {
+      return
+    }
+
     selectFiltersActionDebounced({
       displayText: parsePriceRangeLabel(min, max),
       paramValue: updatedRange.join("-"),
