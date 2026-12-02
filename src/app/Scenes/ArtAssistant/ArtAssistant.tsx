@@ -151,6 +151,13 @@ export const ArtAssistant: React.FC<ArtAssistantProps> = ({
     voiceInput.stop()
   }
 
+  const handlePressComposerArea = () => {
+    // The transcript owns the text while listening, as for `editable` below.
+    if (!isListening) {
+      composerInputRef.current?.focus()
+    }
+  }
+
   const handleMessageLayout = useCallback((messageID: string, height: number) => {
     setMessageHeights((heights) =>
       heights[messageID] === height ? heights : { ...heights, [messageID]: height }
@@ -382,117 +389,123 @@ export const ArtAssistant: React.FC<ArtAssistantProps> = ({
             testID="art-assistant-content"
           />
 
-          <Flex
-            backgroundColor="background"
-            pb={`${bottom + composerKeyboardGap}px`}
-            px={2}
-            pt={1}
-            testID="art-assistant-composer"
-          >
-            <ArtAssistantDisclaimer isVisible={!isComposerExpanded} />
+          {/* The whole area around the composer, the notice and the gap below it included, focuses
+              the input. The actions take their own taps first. */}
+          <Touchable accessible={false} noFeedback onPress={handlePressComposerArea}>
+            <Flex
+              backgroundColor="background"
+              pb={`${bottom + composerKeyboardGap}px`}
+              px={2}
+              pt={1}
+              testID="art-assistant-composer"
+            >
+              <ArtAssistantDisclaimer isVisible={!isComposerExpanded} />
 
-            <ArtAssistantComposer
-              attachment={
-                !!attachment && (
-                  <Flex
-                    alignSelf="flex-start"
-                    backgroundColor="mono5"
-                    borderRadius={10}
-                    height={ATTACHMENT_PREVIEW_SIZE}
-                    testID="art-assistant-image-attachment"
-                    width={ATTACHMENT_PREVIEW_SIZE}
-                  >
-                    <Flex borderRadius={10} flex={1} overflow="hidden">
-                      <Image
-                        accessibilityLabel={isUploadingImage ? "Uploading image" : "Image to send"}
-                        height={ATTACHMENT_PREVIEW_SIZE}
-                        // A local file, so there is nothing for Gemini to resize.
-                        performResize={false}
-                        src={attachment.uri}
-                        style={{ opacity: isUploadingImage ? 0.5 : 1 }}
-                        width={ATTACHMENT_PREVIEW_SIZE}
-                      />
+              <ArtAssistantComposer
+                attachment={
+                  !!attachment && (
+                    <Flex
+                      alignSelf="flex-start"
+                      backgroundColor="mono5"
+                      borderRadius={10}
+                      height={ATTACHMENT_PREVIEW_SIZE}
+                      testID="art-assistant-image-attachment"
+                      width={ATTACHMENT_PREVIEW_SIZE}
+                    >
+                      <Flex borderRadius={10} flex={1} overflow="hidden">
+                        <Image
+                          accessibilityLabel={
+                            isUploadingImage ? "Uploading image" : "Image to send"
+                          }
+                          height={ATTACHMENT_PREVIEW_SIZE}
+                          // A local file, so there is nothing for Gemini to resize.
+                          performResize={false}
+                          src={attachment.uri}
+                          style={{ opacity: isUploadingImage ? 0.5 : 1 }}
+                          width={ATTACHMENT_PREVIEW_SIZE}
+                        />
 
-                      {!!isUploadingImage && (
+                        {!!isUploadingImage && (
+                          <Flex
+                            alignItems="center"
+                            bottom={0}
+                            justifyContent="center"
+                            left={0}
+                            position="absolute"
+                            right={0}
+                            testID="art-assistant-image-uploading"
+                            top={0}
+                          >
+                            <Spinner size="small" />
+                          </Flex>
+                        )}
+                      </Flex>
+
+                      <Touchable
+                        accessibilityLabel="Remove image"
+                        accessibilityRole="button"
+                        hitSlop={DEFAULT_HIT_SLOP}
+                        onPress={removeImage}
+                        style={{ position: "absolute", top: space(0.5), right: space(0.5) }}
+                      >
                         <Flex
                           alignItems="center"
-                          bottom={0}
+                          backgroundColor="mono100"
+                          borderRadius={10}
+                          height={20}
                           justifyContent="center"
-                          left={0}
-                          position="absolute"
-                          right={0}
-                          testID="art-assistant-image-uploading"
-                          top={0}
+                          width={20}
                         >
-                          <Spinner size="small" />
+                          <CloseIcon fill="mono0" height={12} width={12} />
                         </Flex>
-                      )}
+                      </Touchable>
                     </Flex>
-
-                    <Touchable
-                      accessibilityLabel="Remove image"
-                      accessibilityRole="button"
-                      hitSlop={DEFAULT_HIT_SLOP}
-                      onPress={removeImage}
-                      style={{ position: "absolute", top: space(0.5), right: space(0.5) }}
+                  )
+                }
+                canSend={canSend}
+                // The transcript owns the text while listening, so typing would be overwritten.
+                editable={!isListening}
+                inputAccessibilityLabel="Art Assistant prompt"
+                inputRef={composerInputRef}
+                isExpanded={isComposerExpanded}
+                isFocused={isComposerFocused}
+                leadingActions={
+                  !!enableImageSearch && (
+                    <ArtAssistantComposerAction
+                      accessibilityLabel="Add an image"
+                      isDisabled={isResponding}
+                      onPress={handleAddImage}
                     >
-                      <Flex
-                        alignItems="center"
-                        backgroundColor="mono100"
-                        borderRadius={10}
-                        height={20}
-                        justifyContent="center"
-                        width={20}
-                      >
-                        <CloseIcon fill="mono0" height={12} width={12} />
-                      </Flex>
-                    </Touchable>
-                  </Flex>
-                )
-              }
-              canSend={canSend}
-              // The transcript owns the text while listening, so typing would be overwritten.
-              editable={!isListening}
-              inputAccessibilityLabel="Art Assistant prompt"
-              inputRef={composerInputRef}
-              isExpanded={isComposerExpanded}
-              isFocused={isComposerFocused}
-              leadingActions={
-                !!enableImageSearch && (
-                  <ArtAssistantComposerAction
-                    accessibilityLabel="Add an image"
-                    isDisabled={isResponding}
-                    onPress={handleAddImage}
-                  >
-                    <CameraStrokeIcon
-                      fill={isResponding ? "mono30" : "mono100"}
-                      height={COMPOSER_ICON_SIZE}
-                      width={COMPOSER_ICON_SIZE}
+                      <CameraStrokeIcon
+                        fill={isResponding ? "mono30" : "mono100"}
+                        height={COMPOSER_ICON_SIZE}
+                        width={COMPOSER_ICON_SIZE}
+                      />
+                    </ArtAssistantComposerAction>
+                  )
+                }
+                onBlur={() => setIsComposerFocused(false)}
+                onChangeText={setPrompt}
+                onFocus={() => setIsComposerFocused(true)}
+                onSend={handleSend}
+                placeholder={isListening ? "Listening..." : "Tell us what you’d like..."}
+                placeholderTextColor={color("mono60")}
+                testID="art-assistant-composer-input-container"
+                trailingActions={
+                  !!showVoiceInputButton && (
+                    <ArtAssistantVoiceInputButton
+                      isHearing={voiceInput.status === "listening"}
+                      isListening={isListening}
+                      onPress={isListening ? handleStopVoiceInput : handleStartVoiceInput}
+                      size={COMPOSER_ACTION_SIZE}
+                      volume={voiceInput.volume}
                     />
-                  </ArtAssistantComposerAction>
-                )
-              }
-              onBlur={() => setIsComposerFocused(false)}
-              onChangeText={setPrompt}
-              onFocus={() => setIsComposerFocused(true)}
-              onSend={handleSend}
-              placeholder={isListening ? "Listening..." : "Tell us what you’d like..."}
-              placeholderTextColor={color("mono60")}
-              testID="art-assistant-composer-input-container"
-              trailingActions={
-                !!showVoiceInputButton && (
-                  <ArtAssistantVoiceInputButton
-                    isHearing={voiceInput.status === "listening"}
-                    isListening={isListening}
-                    onPress={isListening ? handleStopVoiceInput : handleStartVoiceInput}
-                    size={COMPOSER_ACTION_SIZE}
-                    volume={voiceInput.volume}
-                  />
-                )
-              }
-              value={prompt}
-            />
-          </Flex>
+                  )
+                }
+                value={prompt}
+              />
+            </Flex>
+          </Touchable>
         </KeyboardAvoidingContainer>
 
         <Dialog
