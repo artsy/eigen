@@ -12,6 +12,7 @@ import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
 import { mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
 import { renderWithHookWrappersTL, renderWithWrappers } from "app/utils/tests/renderWithWrappers"
 import { ExpoSpeechRecognitionModule } from "expo-speech-recognition"
+import { TextInput } from "react-native"
 import { KeyboardController } from "react-native-keyboard-controller"
 import { createMockEnvironment } from "relay-test-utils"
 
@@ -271,6 +272,45 @@ describe("ArtAssistant", () => {
 
       expect(screen.getByLabelText("Send")).toBeEnabled()
       expect(screen.queryByText("Art Assistant is AI and can make mistakes")).not.toBeOnTheScreen()
+    })
+  })
+
+  describe("tapping around the composer", () => {
+    it("focuses the prompt from the AI notice", async () => {
+      await renderWithWrappers(<ArtAssistant />)
+
+      await fireEvent.press(screen.getByText("Art Assistant is AI and can make mistakes"))
+
+      expect(TextInput.prototype.focus).toHaveBeenCalledTimes(1)
+    })
+
+    it("focuses the prompt from the gap below the composer", async () => {
+      await renderWithWrappers(<ArtAssistant />)
+
+      await fireEvent.press(screen.getByTestId("art-assistant-composer"))
+
+      expect(TextInput.prototype.focus).toHaveBeenCalledTimes(1)
+    })
+
+    it("starts dictation from the microphone without focusing the prompt", async () => {
+      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtAssistantVoiceInput: true })
+      await renderWithWrappers(<ArtAssistant />)
+
+      await fireEvent.press(screen.getByRole("button", { name: "Dictate a prompt" }))
+
+      await waitFor(() => expect(ExpoSpeechRecognitionModule.start).toHaveBeenCalledTimes(1))
+      expect(TextInput.prototype.focus).not.toHaveBeenCalled()
+    })
+
+    it("does not focus the prompt while listening to dictation", async () => {
+      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtAssistantVoiceInput: true })
+      await renderWithWrappers(<ArtAssistant />)
+
+      await fireEvent.press(screen.getByRole("button", { name: "Dictate a prompt" }))
+      await waitFor(() => expect(ExpoSpeechRecognitionModule.start).toHaveBeenCalled())
+      await fireEvent.press(screen.getByTestId("art-assistant-composer"))
+
+      expect(TextInput.prototype.focus).not.toHaveBeenCalled()
     })
   })
 
@@ -645,6 +685,7 @@ describe("ArtAssistant", () => {
       await fireEvent.press(screen.getByRole("button", { name: "Add an image" }))
 
       expect(mockPickImage).toHaveBeenCalled()
+      expect(TextInput.prototype.focus).not.toHaveBeenCalled()
     })
 
     it("keeps Send disabled while the image uploads", async () => {
