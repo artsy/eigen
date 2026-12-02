@@ -1,5 +1,13 @@
 import { SendIcon } from "@artsy/icons/native"
-import { Flex, Input, InputRef, Touchable, useColor, useSpace } from "@artsy/palette-mobile"
+import {
+  DEFAULT_HIT_SLOP,
+  Flex,
+  Input,
+  InputRef,
+  Touchable,
+  useColor,
+  useSpace,
+} from "@artsy/palette-mobile"
 import { THEME } from "@artsy/palette-tokens"
 import React, { useEffect, useRef } from "react"
 import { LayoutChangeEvent, StyleSheet } from "react-native"
@@ -280,9 +288,8 @@ export const ArtAssistantComposerAction: React.FC<ArtAssistantComposerActionProp
     accessibilityLabel={accessibilityLabel}
     accessibilityRole="button"
     accessibilityState={{ disabled: !!isDisabled }}
-    // No hit slop: it would reach over the start of the text. The screen around the composer
-    // takes the taps around the action instead.
     disabled={isDisabled}
+    hitSlop={DEFAULT_HIT_SLOP}
     onPress={onPress}
     underlayColor="transparent"
   >

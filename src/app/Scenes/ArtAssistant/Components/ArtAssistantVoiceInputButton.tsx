@@ -1,5 +1,5 @@
 import { MicrophoneIcon } from "@artsy/icons/native"
-import { Flex, Touchable, useColor } from "@artsy/palette-mobile"
+import { DEFAULT_HIT_SLOP, Flex, Touchable, useColor } from "@artsy/palette-mobile"
 import Animated, {
   SharedValue,
   useAnimatedStyle,
@@ -45,8 +45,7 @@ export const ArtAssistantVoiceInputButton: React.FC<ArtAssistantVoiceInputButton
       <Touchable
         accessibilityLabel={isListening ? "Stop dictation" : "Dictate a prompt"}
         accessibilityRole="button"
-        // No hit slop: it would reach over the end of the text. The screen around the composer
-        // takes the taps around the button instead.
+        hitSlop={DEFAULT_HIT_SLOP}
         onPress={onPress}
         underlayColor="transparent"
       >

@@ -38,7 +38,6 @@ import { KeyboardAvoidingContainer } from "app/utils/keyboard/KeyboardAvoidingCo
 import { ProvideScreenTrackingWithCohesionSchema } from "app/utils/track"
 import { screen } from "app/utils/track/helpers"
 import { useCallback, useEffect, useRef, useState } from "react"
-import { GestureResponderEvent } from "react-native"
 import { KeyboardController } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
@@ -63,7 +62,6 @@ export const ArtAssistant: React.FC<ArtAssistantProps> = ({
   const [prompt, setPrompt] = useState(shouldSendInitialPrompt ? "" : initialText)
   const [isComposerFocused, setIsComposerFocused] = useState(false)
   const [isNewChatDialogVisible, setIsNewChatDialogVisible] = useState(false)
-  const [composerAreaWidth, setComposerAreaWidth] = useState(0)
   const [dismissedErrorID, setDismissedErrorID] = useState<string | null>(null)
   const {
     isResponding,
@@ -153,52 +151,7 @@ export const ArtAssistant: React.FC<ArtAssistantProps> = ({
     voiceInput.stop()
   }
 
-  // The screen margin, the composer padding and the action itself.
-  const edgeColumnWidth = space(2) + space(1) + COMPOSER_ACTION_SIZE
-  const cameraColumnRight = edgeColumnWidth
-  // Expanded, Send sits between the microphone and the edge, and takes the edge column.
-  const sendColumnLeft = composerAreaWidth - edgeColumnWidth
-  const microphoneColumnLeft = isComposerExpanded
-    ? sendColumnLeft - space(1) - COMPOSER_ACTION_SIZE
-    : sendColumnLeft
-
-  // The camera takes everything from its right edge out to the edge of the screen, and the
-  // rightmost action everything from its left edge out to the other one: Send while the composer
-  // is expanded, and the microphone otherwise. Both reach across the whole height of the area
-  // around the composer. Anything in between focuses the input. A disabled action lets its tap
-  // through to here, where its column does nothing either.
-  const handlePressComposerArea = (event: GestureResponderEvent) => {
-    // `pageX` is relative to the window, while the columns are relative to the area around the
-    // composer. They agree only while the area starts at the left edge of the window, as it does
-    // with the screen pushed full width. Presented as a sheet, or anywhere narrower, the columns
-    // would shift by the area's offset.
-    const { pageX } = event.nativeEvent
-
-    if (enableImageSearch && pageX <= cameraColumnRight) {
-      if (!isResponding) {
-        handleAddImage()
-      }
-      return
-    }
-
-    // Until the area is laid out, its width is unknown, and so is where the edge columns start.
-    const hasLaidOut = composerAreaWidth > 0
-
-    if (hasLaidOut && isComposerExpanded && pageX >= sendColumnLeft) {
-      // It does nothing while there is nothing to send.
-      handleSend()
-      return
-    }
-
-    if (hasLaidOut && showVoiceInputButton && pageX >= microphoneColumnLeft) {
-      if (isListening) {
-        handleStopVoiceInput()
-      } else {
-        handleStartVoiceInput()
-      }
-      return
-    }
-
+  const handlePressComposerArea = () => {
     // The transcript owns the text while listening, as for `editable` below.
     if (!isListening) {
       composerInputRef.current?.focus()
@@ -436,12 +389,11 @@ export const ArtAssistant: React.FC<ArtAssistantProps> = ({
             testID="art-assistant-content"
           />
 
-          {/* The whole area around the composer, the notice and the gap below it included, takes
-              the taps that miss the input and the actions, which take their own first. */}
+          {/* The whole area around the composer, the notice and the gap below it included, focuses
+              the input. The actions take their own taps first. */}
           <Touchable accessible={false} noFeedback onPress={handlePressComposerArea}>
             <Flex
               backgroundColor="background"
-              onLayout={(event) => setComposerAreaWidth(event.nativeEvent.layout.width)}
               pb={`${bottom + composerKeyboardGap}px`}
               px={2}
               pt={1}
@@ -457,8 +409,6 @@ export const ArtAssistant: React.FC<ArtAssistantProps> = ({
                       backgroundColor="mono5"
                       borderRadius={10}
                       height={ATTACHMENT_PREVIEW_SIZE}
-                      // It sits above the camera: a tap on it must not reach the camera's column.
-                      onStartShouldSetResponder={() => true}
                       testID="art-assistant-image-attachment"
                       width={ATTACHMENT_PREVIEW_SIZE}
                     >

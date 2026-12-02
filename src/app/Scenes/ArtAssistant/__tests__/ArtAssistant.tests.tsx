@@ -276,142 +276,39 @@ describe("ArtAssistant", () => {
   })
 
   describe("tapping around the composer", () => {
-    // With palette's space(1) = 10, the camera takes 70 from the left edge, and the rightmost
-    // action 70 from the right one: the microphone while collapsed, Send while expanded. Expanded,
-    // the microphone takes the 50 next to Send.
-    const AREA_WIDTH = 400
-    const CAMERA_COLUMN_X = 30
-    const MIDDLE_X = 200
-    const EDGE_COLUMN_X = 390
-    const EXPANDED_MICROPHONE_COLUMN_X = 300
-
-    const layOutComposerArea = () =>
-      fireEvent(screen.getByTestId("art-assistant-composer"), "layout", {
-        nativeEvent: { layout: { height: 100, width: AREA_WIDTH, x: 0, y: 0 } },
-      })
-
-    const tapComposerArea = (
-      pageX: number,
-      element = screen.getByTestId("art-assistant-composer")
-    ) => fireEvent.press(element, { nativeEvent: { pageX } })
-
-    beforeEach(() => {
-      __globalStoreTestUtils__?.injectFeatureFlags({
-        AREnableArtAssistantImageSearch: true,
-        AREnableArtAssistantVoiceInput: true,
-      })
-    })
-
     it("focuses the prompt from the AI notice", async () => {
       await renderWithWrappers(<ArtAssistant />)
-      await layOutComposerArea()
 
-      await tapComposerArea(MIDDLE_X, screen.getByText("Art Assistant is AI and can make mistakes"))
-
-      expect(TextInput.prototype.focus).toHaveBeenCalledTimes(1)
-      expect(mockPickImage).not.toHaveBeenCalled()
-      expect(ExpoSpeechRecognitionModule.start).not.toHaveBeenCalled()
-    })
-
-    it("opens the photo picker from anywhere beside, above or below the camera", async () => {
-      await renderWithWrappers(<ArtAssistant />)
-      await layOutComposerArea()
-
-      await tapComposerArea(CAMERA_COLUMN_X)
-
-      expect(mockPickImage).toHaveBeenCalledTimes(1)
-      expect(TextInput.prototype.focus).not.toHaveBeenCalled()
-    })
-
-    it("does nothing from around the camera while it is disabled", async () => {
-      await renderWithHookWrappersTL(<ArtAssistant />, createMockEnvironment())
-      await layOutComposerArea()
-
-      await fireEvent.changeText(screen.getByLabelText("Art Assistant prompt"), "blue painting")
-      await fireEvent.press(screen.getByLabelText("Send"))
-      await tapComposerArea(CAMERA_COLUMN_X)
-
-      expect(mockPickImage).not.toHaveBeenCalled()
-      expect(TextInput.prototype.focus).not.toHaveBeenCalled()
-    })
-
-    it("focuses the prompt from around the camera while image input is off", async () => {
-      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtAssistantImageSearch: false })
-      await renderWithWrappers(<ArtAssistant />)
-      await layOutComposerArea()
-
-      await tapComposerArea(CAMERA_COLUMN_X)
+      await fireEvent.press(screen.getByText("Art Assistant is AI and can make mistakes"))
 
       expect(TextInput.prototype.focus).toHaveBeenCalledTimes(1)
     })
 
-    it("starts dictation from beside the microphone, and stops it from below it next to Send", async () => {
+    it("focuses the prompt from the gap below the composer", async () => {
       await renderWithWrappers(<ArtAssistant />)
-      await layOutComposerArea()
 
-      await tapComposerArea(EDGE_COLUMN_X)
+      await fireEvent.press(screen.getByTestId("art-assistant-composer"))
+
+      expect(TextInput.prototype.focus).toHaveBeenCalledTimes(1)
+    })
+
+    it("starts dictation from the microphone without focusing the prompt", async () => {
+      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtAssistantVoiceInput: true })
+      await renderWithWrappers(<ArtAssistant />)
+
+      await fireEvent.press(screen.getByRole("button", { name: "Dictate a prompt" }))
+
       await waitFor(() => expect(ExpoSpeechRecognitionModule.start).toHaveBeenCalledTimes(1))
-
-      // Listening expands the composer, and Send takes the edge.
-      await tapComposerArea(EXPANDED_MICROPHONE_COLUMN_X)
-
-      expect(ExpoSpeechRecognitionModule.stop).toHaveBeenCalledTimes(1)
-      expect(TextInput.prototype.focus).not.toHaveBeenCalled()
-    })
-
-    it("sends the prompt from beside Send while the composer is expanded", async () => {
-      const environment = createMockEnvironment()
-      await renderWithHookWrappersTL(<ArtAssistant />, environment)
-      await layOutComposerArea()
-
-      await fireEvent.changeText(screen.getByLabelText("Art Assistant prompt"), "blue painting")
-      await tapComposerArea(EDGE_COLUMN_X)
-
-      expect(environment.mock.getMostRecentOperation().request.variables.input).toMatchObject({
-        message: "blue painting",
-      })
-      expect(ExpoSpeechRecognitionModule.start).not.toHaveBeenCalled()
-    })
-
-    it("does nothing from beside Send while there is nothing to send", async () => {
-      const environment = createMockEnvironment()
-      await renderWithHookWrappersTL(<ArtAssistant />, environment)
-      await layOutComposerArea()
-
-      await fireEvent(screen.getByLabelText("Art Assistant prompt"), "focus")
-      await tapComposerArea(EDGE_COLUMN_X)
-
-      expect(environment.mock.getAllOperations()).toHaveLength(0)
-      expect(ExpoSpeechRecognitionModule.start).not.toHaveBeenCalled()
-      expect(TextInput.prototype.focus).not.toHaveBeenCalled()
-    })
-
-    it("focuses the prompt from around the microphone while voice input is off", async () => {
-      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtAssistantVoiceInput: false })
-      await renderWithWrappers(<ArtAssistant />)
-      await layOutComposerArea()
-
-      await tapComposerArea(EDGE_COLUMN_X)
-
-      expect(TextInput.prototype.focus).toHaveBeenCalledTimes(1)
-    })
-
-    it("does not focus the prompt from Send while there is nothing to send", async () => {
-      await renderWithWrappers(<ArtAssistant />)
-
-      await fireEvent.changeText(screen.getByLabelText("Art Assistant prompt"), "   ")
-      await fireEvent.press(screen.getByLabelText("Send"))
-
       expect(TextInput.prototype.focus).not.toHaveBeenCalled()
     })
 
     it("does not focus the prompt while listening to dictation", async () => {
+      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtAssistantVoiceInput: true })
       await renderWithWrappers(<ArtAssistant />)
-      await layOutComposerArea()
 
       await fireEvent.press(screen.getByRole("button", { name: "Dictate a prompt" }))
       await waitFor(() => expect(ExpoSpeechRecognitionModule.start).toHaveBeenCalled())
-      await tapComposerArea(MIDDLE_X)
+      await fireEvent.press(screen.getByTestId("art-assistant-composer"))
 
       expect(TextInput.prototype.focus).not.toHaveBeenCalled()
     })
@@ -788,22 +685,6 @@ describe("ArtAssistant", () => {
       await fireEvent.press(screen.getByRole("button", { name: "Add an image" }))
 
       expect(mockPickImage).toHaveBeenCalled()
-      expect(TextInput.prototype.focus).not.toHaveBeenCalled()
-    })
-
-    it("neither opens the photo picker nor focuses the prompt from the disabled camera button", async () => {
-      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtAssistantImageSearch: true })
-      await renderWithHookWrappersTL(<ArtAssistant />, createMockEnvironment())
-
-      await fireEvent.changeText(screen.getByLabelText("Art Assistant prompt"), "blue painting")
-      await fireEvent.press(screen.getByLabelText("Send"))
-
-      const cameraButton = screen.getByRole("button", { name: "Add an image" })
-      expect(cameraButton).toBeDisabled()
-
-      await fireEvent.press(cameraButton)
-
-      expect(mockPickImage).not.toHaveBeenCalled()
       expect(TextInput.prototype.focus).not.toHaveBeenCalled()
     })
 
