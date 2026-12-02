@@ -60,7 +60,7 @@ export const MakeOfferButton: React.FC<MakeOfferButtonProps> = (props) => {
     const { relay, artwork, editionSetID, partnerOffer } = props
     const { internalID } = artwork
 
-    if (isCommittingCreateOfferOrderMutation || props.disabled) {
+    if (isCommittingCreateOfferOrderMutation) {
       return
     }
 

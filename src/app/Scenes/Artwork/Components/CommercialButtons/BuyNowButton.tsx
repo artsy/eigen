@@ -141,7 +141,7 @@ export const BuyNowButton = ({
   }
 
   const handleCreateOrder = async () => {
-    if (isCommittingCreateOrderMutation || disabled) {
+    if (isCommittingCreateOrderMutation) {
       return
     }
 
