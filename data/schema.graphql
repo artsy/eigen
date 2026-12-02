@@ -4396,6 +4396,29 @@ enum ArtnetSaleStatus {
   SOLD
 }
 
+"""
+An inventory field to push to Artnet, named for what the gallery edited.
+"""
+enum ArtnetSyncField {
+  ARTIST
+  AVAILABILITY
+  DESCRIPTION
+  DIMENSIONS
+
+  """
+  The edition set itself (added, removed, dimensions). Each edition keeps the price and status on its Artnet row.
+  """
+  EDITIONS
+
+  """
+  Artnet's mediums and its free-text materials.
+  """
+  MEDIUM
+  PRICE
+  TITLE
+  YEAR
+}
+
 type ArtsyShippingOptInMutationFailure {
   mutationError: GravityMutationError
 }
@@ -28116,7 +28139,7 @@ type Mutation {
   updateArtistStoryVideo(input: updateArtistStoryVideoInput!): updateArtistStoryVideoPayload
 
   """
-  Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `primaryMedium`, `additionalMediums`, `materials`, `priceFromMinor`, `priceToMinor`, `syncOn`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations` or `copyImageIDs` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
+  Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `primaryMedium`, `additionalMediums`, `materials`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations` or `copyImageIDs` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
   """
   updateArtnetArtwork(input: UpdateArtnetArtworkMutationInput!): UpdateArtnetArtworkMutationPayload
 
@@ -40884,6 +40907,11 @@ input UpdateArtnetArtworkMutationInput {
   copyImageIDs: [String!]
 
   """
+  Edition set IDs that a price or availability in `syncFields` applies to. Only those editions take the inventory value; the others, and the artwork's own price and status, stay as Artnet has them. Omit to apply to all.
+  """
+  editionSetIDs: [String!]
+
+  """
   The ID of the ArtnetArtwork.
   """
   id: String!
@@ -40919,9 +40947,14 @@ input UpdateArtnetArtworkMutationInput {
   removeImageIDs: [String!]
 
   """
-  Push only title, artist, dimensions and description, plus the editions for their dimensions. Price, availability, medium and materials stay as Artnet has them. Set after an inventory edit when the partner's Auto-Update is off. Ignored when `syncOn` is set.
+  Shorthand for title, artist, dimensions, year, description and editions in `syncFields`. Ignored when `syncOn` is set.
   """
   syncCore: Boolean
+
+  """
+  Inventory fields to push to Artnet, so that only what an inventory edit changed is overwritten there. Set to the field that was edited when the edit came from an inventory row rather than the Artnet row.
+  """
+  syncFields: [ArtnetSyncField!]
 
   """
   Add the Artsy artwork's new images to Artnet and remove its deleted ones. Send after an image save. Does nothing when `hasSeparateImageSets` is true, and is ignored when images are named in the same request.
@@ -40929,7 +40962,7 @@ input UpdateArtnetArtworkMutationInput {
   syncImages: Boolean
 
   """
-  Also push the artwork-sourced fields (title, artist, dimensions, description, medium, materials, editions), making Gravity the source of truth for them. The artist is resolved to Artnet's own artist record by best match. Also sends price and availability from the catalog. Set when the edit came from an inventory row rather than the Artnet row.
+  Shorthand for every field in `syncFields`, making Gravity the source of truth for all of them.
   """
   syncOn: Boolean
 
