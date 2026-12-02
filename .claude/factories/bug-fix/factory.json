@@ -1,0 +1,82 @@
+{
+  "name": "bug-fix",
+  "description": "Takes a product bug ticket from Jira to a pull request with before and after videos.",
+  "queue": { "source": "jira", "project": "PBRW", "label": "factory" },
+  "baseBranch": "main",
+  "branchPrefix": "fix/",
+  "worktreeRoot": "../eigen-wt",
+  "worktreeFiles": [".env.shared", ".env.releases", "keys.shared.json", "metaflags.json"],
+  "worktreeClones": ["node_modules", "src/__generated__"],
+  "worktreeSetup": ["yarn relay"],
+  "maxRounds": 3,
+  "start": "intake",
+  "stations": {
+    "intake": {
+      "model": "opus",
+      "prompt": "stations/intake.md",
+      "writes": ["intake.md"],
+      "next": ["reproduce"]
+    },
+    "reproduce": {
+      "model": "sonnet",
+      "prompt": "stations/reproduce.md",
+      "writes": ["reproduce.md", "repro.ad", "before.mp4"],
+      "next": ["diagnose"]
+    },
+    "diagnose": {
+      "model": "opus",
+      "prompt": "stations/diagnose.md",
+      "writes": ["diagnosis.md"],
+      "next": ["fix"]
+    },
+    "fix": {
+      "model": "opus",
+      "prompt": "stations/fix.md",
+      "writes": ["fix.md"],
+      "next": ["gate"]
+    },
+    "gate": {
+      "script": "scripts/factory/gate.mjs",
+      "writes": ["gate.md"],
+      "passLine": "GATE: PASS",
+      "next": ["verify", "fix"]
+    },
+    "verify": {
+      "model": "sonnet",
+      "prompt": "stations/verify.md",
+      "writes": ["verify.md", "after.mp4"],
+      "next": ["signoff", "fix"]
+    },
+    "signoff": {
+      "model": "opus",
+      "prompt": "stations/signoff.md",
+      "writes": ["review.md"],
+      "next": ["pr", "fix"]
+    },
+    "pr": {
+      "model": "sonnet",
+      "prompt": "stations/pr.md",
+      "writes": ["pr.md"],
+      "next": ["pr-open"]
+    }
+  },
+  "outcomes": ["rejected", "already-fixed", "needs-human", "pr-open", "merged"],
+  "stopsFrom": {
+    "intake": ["rejected", "needs-human"],
+    "reproduce": ["already-fixed", "needs-human"],
+    "*": ["needs-human"]
+  },
+  "gate": {
+    "commands": ["yarn tsc", "yarn eslint --ext .ts,.tsx {changed}", "yarn jest {tests}"],
+    "testPattern": "\\.tests\\.tsx?$",
+    "sourcePattern": "\\.tsx?$",
+    "requireFailingTestWithoutFix": true,
+    "allowedPaths": ["src/"]
+  },
+  "evidence": {
+    "platform": "ios",
+    "appId": "net.artsy.artsy",
+
+    "envFile": ".env.factory"
+  }
+}

@@ -207,3 +207,6 @@ scripts/route-drift/route-drift-report.md
 e2e/artifacts/
 .agent-device/
 /tasks/
+
+# Software factory runtime state (see scripts/factory)
+/factory/jobs/
