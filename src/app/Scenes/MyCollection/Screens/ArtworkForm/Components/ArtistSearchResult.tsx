@@ -7,7 +7,8 @@ export const ArtistSearchResult: React.FC<{
   return (
     <Flex flexDirection="row" alignItems="center">
       <Avatar
-        src={result.imageUrl || undefined}
+        // Match the artist row in the search results, which prefers the cover artwork
+        src={result.coverArtwork?.imageUrl || result.imageUrl || undefined}
         initials={result.initials || undefined}
         size="xs"
       />
