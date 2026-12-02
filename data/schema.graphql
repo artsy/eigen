@@ -3926,6 +3926,11 @@ type ArtnetArtwork {
   deleteInFlight: Boolean
 
   """
+  Where Artnet probably does not hold what this record says it does, judged per field by the latest push that asserted it. Null once every field's latest push has come back cleanly.
+  """
+  drift: ArtnetDrift
+
+  """
   Artnet holds images the Artsy artwork does not. `syncImages` then does nothing, and Artnet's images change only through `addImageIDs`, `removeImageIDs` and `uploadImageS3Locations` on `updateArtnetArtwork`.
   """
   hasSeparateImageSets: Boolean
@@ -3972,11 +3977,6 @@ type ArtnetArtwork {
   Whether the artwork is published on Artnet.
   """
   published: Boolean
-
-  """
-  What the last push of this artwork to Artnet had to say, if anything. Null once a later push settles cleanly — a working push is what clears these, nothing acknowledges them.
-  """
-  pushMessages: ArtnetPushMessages
   updatedAt(
     format: String
 
@@ -3985,6 +3985,63 @@ type ArtnetArtwork {
     """
     timezone: String
   ): String
+}
+
+"""
+An artwork Artnet probably does not hold what Gravity says it does, and every push still unaccounted for. Gravity records a push the moment Artnet accepts it, before Artnet has done the work, so a push Artnet rejected, never answered for, or that Gravity gave up on leaves the two disagreeing with nothing on the artwork to say so.
+"""
+type ArtnetArtworkDrift {
+  """
+  Gravity's mirror of what Artnet holds for this artwork.
+  """
+  artnetArtworkID: String!
+
+  """
+  Artnet's own id for the artwork. Null when the Create that would have linked it never came back.
+  """
+  artnetID: String
+
+  """
+  The Gravity artwork the drifted record belongs to.
+  """
+  artwork: Artwork
+
+  """
+  One entry per push still unaccounted for, most recent first. Artnet attaches its messages to a push rather than to a field, so every field that push carried is listed together.
+  """
+  issues: [ArtnetDriftIssue]
+}
+
+"""
+A connection to a list of items.
+"""
+type ArtnetArtworkDriftConnection {
+  """
+  A list of edges.
+  """
+  edges: [ArtnetArtworkDriftEdge]
+  pageCursors: PageCursors!
+
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+An edge in a connection.
+"""
+type ArtnetArtworkDriftEdge {
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+
+  """
+  The item at the end of the edge
+  """
+  node: ArtnetArtworkDrift
 }
 
 """
@@ -4041,6 +4098,59 @@ enum ArtnetArtworkImageStatus {
   Artnet has been asked to remove it and has not confirmed yet.
   """
   PENDING_REMOVE
+}
+
+"""
+Where Artnet probably does not hold what this record says it does. Gravity records a push the moment Artnet accepts it, before Artnet has done the work, so a push Artnet rejected, never answered for, or that Gravity gave up on leaves the two disagreeing. Null once every field's latest push has come back cleanly; nothing else acknowledges these.
+"""
+type ArtnetDrift {
+  """
+  One entry per push still unaccounted for, most recent first. Artnet attaches its messages to a push rather than to a field, so every field that push carried is listed together.
+  """
+  issues: [ArtnetDriftIssue]
+}
+
+"""
+One push to Artnet that is still unaccounted for, and the fields it asserted. Artnet reports no severity and no failure state — work that went wrong comes back complete, carrying messages — so an issue says the push has not been shown to have landed, not that it failed.
+"""
+type ArtnetDriftIssue {
+  """
+  The operation sent: Create, Edit, Delete, Publish or Unpublish.
+  """
+  actionType: String
+
+  """
+  What this push asserted that Artnet is not known to hold: `title`, `mediums`, `price`, `images`, `published` and so on. A later push carrying the same field is what clears it, so a clean edit of one field never speaks for another.
+  """
+  fields: [String]
+
+  """
+  True when Gravity stopped asking how the push turned out, so the outcome is unknown rather than bad.
+  """
+  gaveUp: Boolean
+
+  """
+  What Artnet said about the push, verbatim, plus Gravity's own reason when it gave up. A message can be a warning about work that still succeeded, such as an image Artnet could not add to an artwork it did create. Empty when Artnet never answered at all.
+  """
+  messages: [String]
+  occurredAt(
+    format: String
+
+    """
+    A tz database time zone, otherwise falls back to "X-TIMEZONE" header. See http://www.iana.org/time-zones, https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+    """
+    timezone: String
+  ): String
+
+  """
+  Gravity's ledger row for this push.
+  """
+  pushTaskID: String
+
+  """
+  True when Artnet never reported an outcome and nothing is left to ask it, so what it did with the push is unknown.
+  """
+  unconfirmed: Boolean
 }
 
 """
@@ -4256,21 +4366,6 @@ enum ArtnetImportState {
   FINALIZING
   PENDING
   PROCESSING
-}
-
-"""
-What Artnet had to say about the last push of this artwork. Artnet reports no severity and no failure state — work that went wrong comes back complete, carrying messages — so these say only that the push had something to report, not that it failed. Read `gaveUp` for the one hard distinction.
-"""
-type ArtnetPushMessages {
-  """
-  True when Gravity stopped asking how the push turned out, so the outcome is unknown rather than bad. False when Artnet itself reported these messages.
-  """
-  gaveUp: Boolean
-
-  """
-  What Artnet said about the push, verbatim, plus Gravity's own reason when it gave up. A message can be a warning about work that still succeeded, such as an image Artnet could not add to an artwork it did create.
-  """
-  messages: [String]
 }
 
 """
@@ -29946,6 +30041,16 @@ type Partner implements Node {
     size: Int
     sort: ArtistAlertsSort
   ): ArtistsWithAlertCountsConnection
+
+  """
+  The partner's artworks whose pushes to Artnet did not land. Computed from Gravity's push ledger on every request rather than stored, so an entry drops off as soon as a later push carrying the same field comes back cleanly — there is no flag to acknowledge. `totalCount` is the number of artworks outstanding, not the number of issues.
+  """
+  artnetArtworkDriftsConnection(
+    after: String
+    before: String
+    first: Int
+    last: Int
+  ): ArtnetArtworkDriftConnection
 
   """
   An Artwork belonging to this partner, scoped so it can only resolve artworks this partner owns and the current user can manage. Requires authentication.
