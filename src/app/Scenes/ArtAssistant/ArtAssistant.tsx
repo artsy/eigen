@@ -165,7 +165,8 @@ export const ArtAssistant: React.FC<ArtAssistantProps> = ({
   // The camera takes everything from its right edge out to the edge of the screen, and the
   // rightmost action everything from its left edge out to the other one: Send while the composer
   // is expanded, and the microphone otherwise. Both reach across the whole height of the area
-  // around the composer. Anything in between focuses the input.
+  // around the composer. Anything in between focuses the input. A disabled action lets its tap
+  // through to here, where its column does nothing either.
   const handlePressComposerArea = (event: GestureResponderEvent) => {
     // `pageX` is relative to the window, while the columns are relative to the area around the
     // composer. They agree only while the area starts at the left edge of the window, as it does

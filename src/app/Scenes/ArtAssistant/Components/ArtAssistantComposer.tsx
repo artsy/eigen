@@ -234,9 +234,8 @@ export const ArtAssistantComposer: React.FC<ArtAssistantComposerProps> = ({
                   accessibilityLabel="Send"
                   accessibilityRole="button"
                   accessibilityState={{ disabled: !canSend }}
-                  // Like a disabled action, it still takes the tap.
-                  noFeedback={!canSend}
-                  onPress={canSend ? onSend : undefined}
+                  disabled={!canSend}
+                  onPress={onSend}
                   underlayColor="transparent"
                 >
                   <Flex
@@ -283,10 +282,8 @@ export const ArtAssistantComposerAction: React.FC<ArtAssistantComposerActionProp
     accessibilityState={{ disabled: !!isDisabled }}
     // No hit slop: it would reach over the start of the text. The screen around the composer
     // takes the taps around the action instead.
-    // Disabled, the action still takes the tap, without feedback: a disabled touchable would let
-    // it through to whatever is behind the composer, e.g. a touchable that focuses the input.
-    noFeedback={isDisabled}
-    onPress={isDisabled ? undefined : onPress}
+    disabled={isDisabled}
+    onPress={onPress}
     underlayColor="transparent"
   >
     <Flex
