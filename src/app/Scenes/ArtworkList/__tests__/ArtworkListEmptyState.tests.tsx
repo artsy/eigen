@@ -56,6 +56,16 @@ describe("ArtworkListEmptyState", () => {
       expect(screen.getByLabelText("HideIcon")).toBeOnTheScreen()
     })
 
+    it("lets a long title shrink so the HideIcon stays on screen", async () => {
+      const name = "These are the best collection abou the"
+
+      await renderWithRelay({
+        Me: () => ({ artworkList: { default: false, shareableWithPartners: false, name } }),
+      })
+
+      expect(screen.getByText(name)).toHaveStyle({ flexShrink: 1 })
+    })
+
     it("does not render the HideIcon if shareable with partners", async () => {
       await renderWithRelay({
         Me: () => ({ artworkList: { default: false, shareableWithPartners: true } }),
