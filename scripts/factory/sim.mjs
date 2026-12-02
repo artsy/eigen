@@ -16,6 +16,8 @@ import { jobDir, JobError, loadFactory, loadJob, REPO } from "./job.mjs"
 
 const METRO_PORT = 8081
 const METRO_TIMEOUT_MS = 90_000
+// The value the example env file ships with
+const PLACEHOLDER = "change-me"
 
 const out = (command, args) => {
   try {
@@ -90,8 +92,10 @@ function credentials(factory) {
   }
   const email = values.FACTORY_TEST_EMAIL
   const password = values.FACTORY_TEST_PASSWORD
-  if (!email || !password) {
-    throw new JobError(`set FACTORY_TEST_EMAIL and FACTORY_TEST_PASSWORD in ${factory.evidence.envFile}`)
+  if (!email || !password || password === PLACEHOLDER) {
+    throw new JobError(
+      `copy ${factory.evidence.envFile}.example to ${factory.evidence.envFile} and set the factory's test account in it`
+    )
   }
   return { email, password }
 }
