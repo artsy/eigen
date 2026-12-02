@@ -1,0 +1,133 @@
+---
+name: pbrw-bug-sweep
+description: Triage eigen bugs on the PBRW Jira board (Applause and internal mobile QA reports), reproduce them on the local simulator and emulator, fix them and open draft PRs with before/after evidence, then move the Jira tickets. Use when the user asks to "sweep PBRW", "fix N PBRW bugs", "go through the Applause tickets", "fix 5 more", or names PBRW ticket keys to reproduce and fix.
+---
+
+# PBRW Bug Sweep
+
+Run it from the root of the eigen checkout (`~/Artsy/eigen`). Scripts live in `.claude/skills/pbrw-bug-sweep/scripts/`; the agents in `.claude/agents/pbrw-*.md`. All paths below are relative to the eigen checkout.
+
+Arguments: how many tickets (default 5) and/or specific `PBRW-XXXX` keys. One batch per fresh session. Keep a short note per batch in your Claude memory (tickets tried, PRs, not reproduced and why) so the next batch can skip them.
+
+## How this skill spends tokens
+
+The main session is the **orchestrator** (it runs on the session's model, normally Opus). It only triages, reads QA evidence, writes briefs, picks models and keeps a short report per ticket. Everything heavy runs in a subagent with a fresh context that is thrown away afterwards:
+
+| Step                             | Who                                                  | Model                                      |
+| -------------------------------- | ---------------------------------------------------- | ------------------------------------------ |
+| Preflight                        | `.claude/skills/pbrw-bug-sweep/scripts/preflight.sh` | none                                       |
+| Triage, QA-video reading, briefs | orchestrator                                         | session model                              |
+| Reproduce one ticket             | `pbrw-reproducer` agent                              | Sonnet                                     |
+| Fix one ticket                   | `pbrw-fixer` agent                                   | Sonnet or Opus, chosen per ticket (step 5) |
+| Jira writes                      | `pbrw-jira` agent                                    | Haiku                                      |
+| PR media upload                  | `general-purpose` agent with the Chrome skill        | Sonnet                                     |
+
+Rules that keep cost down (all learned the hard way):
+
+- Subagent reports stay under ~25 lines. Never paste their transcripts or big tool outputs into the main session.
+- Screenshots are downscaled before reading (`magick in.png -resize 33% small.png`). Prefer text (logs, dumps) where it works.
+- Jira writes return ~3k tokens each (no response trimming on edits), so they always go through `pbrw-jira`, batched.
+- Never `yarn test --findRelatedTests`: through GlobalStore it pulls in most of the suite, never finishes and overloads the laptop. Run the touched test files with `--maxWorkers=2`.
+
+## 0. Preflight
+
+Run `.claude/skills/pbrw-bug-sweep/scripts/preflight.sh`. It only checks; it never starts or builds anything. Fix what it reports, or ask the user:
+
+- **Metro down** → ask the user to run `yarn start` in their own terminal. Never start Metro yourself; reset the cache only if something looks stale.
+- **App not installed / native code changed on main since the last build** → offer `yarn ios` / `yarn android:cached` in the background while triage runs. Otherwise JS reloads are enough.
+- **Stale agent-device session holding the simulator** → show its last activity and ask before closing it (`agent-device close --session "<address>"`).
+- **Heavy jest/tsc processes already running** → ask before starting.
+- Once per batch, take one downscaled screenshot per device to confirm both are logged into **staging** (purple ring around the Dynamic Island on iOS).
+
+## 1. Triage (no device)
+
+1. Query open eigen tickets (cloudId `artsyproduct.atlassian.net`, get the user's accountId once from `atlassianUserInfo`):
+   `project = PBRW AND status = "To Do" AND (labels in (mobile, eigen) OR reporter = 5a68a5c00645002e2794c344) AND summary !~ "energy" AND key not in (<keys already tried — from your memory notes>) ORDER BY priority DESC, created DESC` with fields `summary, priority, labels, created`.
+2. Drop by title first:
+   - **Web views.** Check `src/app/Navigation/routes.tsx` for `webViewRoute`. Checkout and address forms (`/orders/:orderID`) and live auctions are artsy.net, so Force bugs.
+   - **Setups we don't have:** iPad, Google/Facebook/Instagram login or sharing, push notifications, live sales, data staging lacks.
+   - **Feature requests / "not a bug"**, intermittent "hard to reproduce" reports, code rewritten since the report (`git log` on the file).
+3. For the ~2× shortlist, **fetch the descriptions** (`fields: ["description"]`). Applause tickets have steps and environment; internal QA tickets only link to a Notion card. Several picks only fall out at this point.
+4. Show the user the shortlist (key, title, why promising) and what was dropped and why. Assign the picked tickets to the user via `pbrw-jira`.
+
+## 2. Read the QA evidence before reproducing (orchestrator)
+
+Titles alone are not enough: in the trial, both misses were tickets whose real steps (city, gesture, list size, a sold artwork) were only in the QA video.
+
+- **Internal QA (Notion card):** `notion-fetch` the card URL from the description → `notion-get-file-download-urls` for each `notion-file-block://` video/image → `.claude/skills/pbrw-bug-sweep/scripts/qa_video_sheet.sh '<signed url>' <scratchpad>/qa<N>` (the URL expires in 5 minutes, so run it right away). Read only the resulting `sheet.png`.
+- **Applause:** the description has steps; attachment links may need a login. Try the video link with the same script; skip if it isn't downloadable.
+- Write down per ticket: platform, exact path through the app, data conditions (list size, item state, city), and the moment the bug shows. This goes into the reproducer brief.
+
+## 3. Reproduce — `pbrw-reproducer` (Sonnet)
+
+Spawn one `pbrw-reproducer` agent per ticket with the brief: ticket text, what the QA video shows, the platform to use, code leads if you have any, and the evidence file name.
+
+- One reproducer per device can run in parallel (one on the iOS simulator, one on the Android emulator). Tell each which device is theirs. Neither may reload Metro while the other runs.
+- Default platform is the one in the report; try the other only if the code suggests a platform difference.
+- After a miss, check whether the brief was missing a condition from the video before trying again. Don't retry blind.
+
+## 4. Choose the fixer model per ticket
+
+Decide from the reproducer's root cause:
+
+- **Sonnet:** the fix is local: a prop, style, layout, copy, a missing guard, one or two files, root cause already pinned.
+- **Opus:** Relay store/connections/updaters/fetch policies, navigation state, async ordering or races, anything spanning several write paths, native/platform code, or a root cause that's still a hypothesis.
+
+Trial evidence (2026-12-01, blind review): on a one-prop fix Sonnet scored 8/10 and Opus 7/10 for about the same tokens. On a Relay staleness bug Opus scored 8/10 and Sonnet 4/10: Sonnet's `store-and-network` fix missed a stale screen still mounted further back in the navigation stack and doubled the route's prefetch.
+
+## 5. Fix — `pbrw-fixer` (model from step 4)
+
+**Run fixers one at a time** on the user's laptop: two fixers' tsc and jest runs overloaded it. Each fixer works in the main checkout (Metro serves the main checkout, so that's where device verification happens):
+
+1. The orchestrator checks the main checkout is clean and tells the fixer the branch name `<gh-handle>/PBRW-<N>-<slug>`, where `<gh-handle>` is the user's GitHub login (`gh api user -q .login`, look it up once per batch) (from latest `origin/main`).
+2. The fixer makes the fix and a test that fails without it, runs the checks, verifies on the device the reproducer used, records the after evidence, commits `fix(PBRW-<N>): <what users now see>` and opens the draft PR.
+3. Pass it the reproducer's full report (steps, root cause, evidence names) so it doesn't re-investigate.
+
+For model comparisons or parallel fixing on a bigger machine, use `.claude/skills/pbrw-bug-sweep/scripts/worktree_setup.sh` (isolated worktrees from `origin/main`). Metro doesn't serve worktrees, so their fixes need the branch checked out in the main checkout for device verification.
+
+## 6. PR media and Jira (batched at the end)
+
+- **Media:** GitHub has no upload API. Spawn one Sonnet `general-purpose` agent for all PRs that loads the `claude-in-chrome` skill and:
+
+  1. opens each PR page;
+  2. injects a temporary `<input type=file>` and loads the files with `file_upload`;
+  3. dispatches a synthetic `drop` DragEvent on the comment textarea;
+  4. reads the `user-attachments` URLs, then **clears the textarea and never submits**;
+  5. runs `.claude/skills/pbrw-bug-sweep/scripts/fill_pr_media.py <PR> map.json` to swap the placeholders.
+
+  eigen is public: confirm with the user first that no image shows personal data (profile, orders, addresses, inquiries).
+
+- **Jira:** one `pbrw-jira` call for the batch: move PR tickets to In Review (31) with a comment linking the PR.
+
+## 7. Wrap up
+
+Report a table: ticket → result → PR → model used → one-line fix. List not-reproduced and skipped tickets with reasons. **Ask** before closing not-reproduced tickets. The usual action, via `pbrw-jira`: comment "Not reproducible on <build/platforms>: <what was tried>", then Closed (51). Note anything left behind (test data on staging, dev toggles changed). Update your memory notes with the batch.
+
+## Gotchas
+
+**Devices**
+
+- `sim.sh` is `.claude/skills/screenshots/scripts/sim.sh`. iOS taps are in points (screenshot px ÷ 3). Set `IOS_UDID` when several runtimes exist.
+- agent-device can't do a held iOS interactive edge swipe (`swipe` rejects x=0, `gesture swipe left-edge` is a fling). Bugs on the swipe-back gesture need the user to do the swipe by hand, or a Simulator-level drag.
+- The iOS accessibility snapshot and Android `uiautomator dump` miss most RN rows and buttons, so tap targets come from downscaled screenshots.
+- `simctl io recordVideo` only writes frames when the screen changes: start it right before the action. Pull Android `screenrecord` files only after the time limit + 3 s, or you get "moov atom not found".
+- **Android soft keyboard:** the default IME may be agent-device's headless helper. Check it with `adb shell settings get secure default_input_method`, switch with `adb shell ime set com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME`, and restore it after.
+- Ask before granting device permissions; declining a location prompt is fine.
+
+**App navigation**
+
+- `dev-menu` deep link opens the Artsy dev menu (Dev tools, feature flags, "Clear Progressive Onboarding progress").
+- Popover tickets: check the dev toggle "Hide all onboarding popovers" (`DTHideAllOnboardingPopovers`) first.
+- The dev warning toast at the bottom covers buttons. Dismiss it.
+- City Guide: the entry deep link is `city-guide`. `city-guide/<city>` opens the Play Store on Android. Per-city screens like `city-guide/<city>/itineraries` work. The "Opening soon" list deep link renders empty, so go through the rail.
+- My Collection add flow: `my-collection/artworks/new`.
+- `favorites` can take ~10 s to render.
+- Staging data is thin: e.g. only 5 "Opening soon" shows, and 0 saved works on the test account. Note when a ticket needs more data than staging has.
+
+**Code and checks**
+
+- In Relay tests, missing variables are sent as `null`, not `undefined`. Always `await fireEvent.press`: an unawaited press leaves the mock environment dirty for later tests.
+- iOS `alwaysPresentModally` routes cover sheets and overlays presented from the app root. Use `FullWindowOverlay` from react-native-screens.
+- The `claude-review` workflow skips with "Workflow validation failed" when the branch's workflow file differs from main's. Rebase onto main.
+- Yarn 4 rejects `-s`. In zsh, quote globs such as `--include='*.tsx'`.
+- If detect-secrets fails because `.secrets.baseline` line numbers moved, `git add .secrets.baseline` and commit again.
