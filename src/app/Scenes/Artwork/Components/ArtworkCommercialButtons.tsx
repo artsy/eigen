@@ -9,8 +9,9 @@ import { ArtworkStore } from "app/Scenes/Artwork/ArtworkStore"
 import { BuyNowButton } from "app/Scenes/Artwork/Components/CommercialButtons/BuyNowButton"
 import { ContactGalleryButton } from "app/Scenes/Artwork/Components/CommercialButtons/ContactGalleryButton"
 import { MakeOfferButtonFragmentContainer } from "app/Scenes/Artwork/Components/CommercialButtons/MakeOfferButton"
+import { useOrderLock } from "app/Scenes/Artwork/hooks/useOrderLock"
 import { getTimer } from "app/utils/getTimer"
-import { Children, useRef, useState } from "react"
+import { Children } from "react"
 import { useFragment, graphql } from "react-relay"
 import { BidButtonFragmentContainer } from "./CommercialButtons/BidButton"
 
@@ -32,8 +33,6 @@ const RowContainer: React.FC<React.PropsWithChildren> = ({ children }) => {
   )
 }
 
-type OrderButton = "offer" | "buy"
-
 export const ArtworkCommercialButtons: React.FC<ArtworkCommercialButtonsProps> = ({
   artwork,
   partnerOffer,
@@ -45,27 +44,7 @@ export const ArtworkCommercialButtons: React.FC<ArtworkCommercialButtonsProps> =
   const selectedEditionId = ArtworkStore.useStoreState((state) => state.selectedEditionId)
   const auctionState = ArtworkStore.useStoreState((state) => state.auctionState)
 
-  // Only one order can be created at a time. Without this, tapping Make Offer and Purchase in quick
-  // succession opens both checkout flows on top of each other. The ref is checked synchronously on
-  // press, so it also catches taps that land before the disabled state re-renders.
-  const pendingOrderRef = useRef<OrderButton | null>(null)
-  const [pendingOrderButton, setPendingOrderButton] = useState<OrderButton | null>(null)
-
-  const startOrder = (button: OrderButton) => {
-    if (pendingOrderRef.current && pendingOrderRef.current !== button) {
-      return false
-    }
-    pendingOrderRef.current = button
-    setPendingOrderButton(button)
-    return true
-  }
-
-  const endOrder = (button: OrderButton) => {
-    if (pendingOrderRef.current === button) {
-      pendingOrderRef.current = null
-      setPendingOrderButton(null)
-    }
-  }
+  const { orderButtonProps } = useOrderLock()
 
   const { hasEnded: partnerOfferEnded } = getTimer(partnerOfferData?.endAt || "")
 
@@ -124,17 +103,13 @@ export const ArtworkCommercialButtons: React.FC<ArtworkCommercialButtonsProps> =
           editionSetID={selectedEditionId}
           variant="outline"
           partnerOffer={partnerOfferData}
-          disabled={pendingOrderButton === "buy"}
-          onOrderStart={() => startOrder("offer")}
-          onOrderEnd={() => endOrder("offer")}
+          {...orderButtonProps("offer")}
         />
         <BuyNowButton
           partnerOffer={partnerOfferData}
           artwork={artworkData}
           editionSetID={selectedEditionId}
-          disabled={pendingOrderButton === "offer"}
-          onOrderStart={() => startOrder("buy")}
-          onOrderEnd={() => endOrder("buy")}
+          {...orderButtonProps("buy")}
         />
       </RowContainer>
     )
@@ -181,17 +156,13 @@ export const ArtworkCommercialButtons: React.FC<ArtworkCommercialButtonsProps> =
             editionSetID={selectedEditionId}
             variant="outline"
             partnerOffer={partnerOfferData}
-            disabled={pendingOrderButton === "buy"}
-            onOrderStart={() => startOrder("offer")}
-            onOrderEnd={() => endOrder("offer")}
+            {...orderButtonProps("offer")}
           />
           <BuyNowButton
             partnerOffer={partnerOfferData}
             artwork={artworkData}
             editionSetID={selectedEditionId}
-            disabled={pendingOrderButton === "offer"}
-            onOrderStart={() => startOrder("buy")}
-            onOrderEnd={() => endOrder("buy")}
+            {...orderButtonProps("buy")}
           />
         </RowContainer>
       )

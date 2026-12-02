@@ -13,6 +13,7 @@ import { mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
 import { DateTime } from "luxon"
 import { Suspense } from "react"
+import { Alert } from "react-native"
 import { graphql } from "react-relay"
 
 describe("ArtworkCommercialButtons", () => {
@@ -447,7 +448,7 @@ describe("ArtworkCommercialButtons", () => {
       })
     })
 
-    it("only the Make Offer mutation when Purchase is tapped while the offer is being created", async () => {
+    it("creates only the Make Offer order when Purchase is tapped while the offer is being created", async () => {
       const artwork = {
         ...ArtworkFixture,
         isAcquireable: true,
@@ -478,7 +479,7 @@ describe("ArtworkCommercialButtons", () => {
       expect(navigate).toHaveBeenCalledWith("/orders/makeOfferID", expect.anything())
     })
 
-    it("only the Purchase mutation when Make Offer is tapped while the order is being created", async () => {
+    it("creates only the Purchase order when Make Offer is tapped while the order is being created", async () => {
       const artwork = {
         ...ArtworkFixture,
         isAcquireable: true,
@@ -507,6 +508,30 @@ describe("ArtworkCommercialButtons", () => {
       expect(env.mock.getAllOperations()).toHaveLength(0)
       expect(navigate).toHaveBeenCalledTimes(1)
       expect(navigate).toHaveBeenCalledWith("/orders/buyNowID", expect.anything())
+    })
+
+    it("lets Purchase create an order after a Make Offer order fails", async () => {
+      jest.spyOn(Alert, "alert").mockImplementation(() => {})
+      const artwork = {
+        ...ArtworkFixture,
+        isAcquireable: true,
+        isOfferable: true,
+        isInquireable: false,
+      }
+
+      const { env } = await renderWithRelay({
+        Artwork: () => artwork,
+        Me: () => meFixture,
+      })
+
+      await fireEvent.press(screen.getByText("Make an Offer"))
+      await act(() => env.mock.rejectMostRecentOperation(new Error("Network error")))
+
+      await fireEvent.press(screen.getByText("Purchase"))
+
+      expect(env.mock.getMostRecentOperation().request.node.operation.name).toBe(
+        "useCreateOrderMutation"
+      )
     })
   })
 
