@@ -159,21 +159,18 @@ export const AddToItineraryProvider: React.FC<{
     ]
   )
 
-  /** Whether the user has an itinerary of their own for the city. */
-  const hasItinerary = useCallback(
-    async (slug: string) => {
-      const data = await fetchQuery<AddToItineraryProviderLookupQuery>(
-        environment,
-        LookupQuery,
-        { citySlug: slug },
-        // Never from cache: a stale "no itinerary" would create a second one.
-        { fetchPolicy: "network-only" }
-      ).toPromise()
+  /** Whether the user has an itinerary of their own, in any city. */
+  const hasItinerary = useCallback(async () => {
+    const data = await fetchQuery<AddToItineraryProviderLookupQuery>(
+      environment,
+      LookupQuery,
+      {},
+      // Never from cache: a stale "no itinerary" would create a second one.
+      { fetchPolicy: "network-only" }
+    ).toPromise()
 
-      return extractNodes(data?.me?.itinerariesConnection).some((itinerary) => !itinerary.isCurated)
-    },
-    [environment]
-  )
+    return extractNodes(data?.me?.itinerariesConnection).some((itinerary) => !itinerary.isCurated)
+  }, [environment])
 
   const open = useCallback(
     async (next: AddToItineraryTarget) => {
@@ -208,7 +205,7 @@ export const AddToItineraryProvider: React.FC<{
               return
             }
 
-            if (!(await hasItinerary(merged.citySlug))) {
+            if (!(await hasItinerary())) {
               setNaming(merged)
               return
             }
@@ -298,9 +295,10 @@ export const AddToItineraryProvider: React.FC<{
 export const useAddToItinerary = () => useContext(Context)
 
 const LookupQuery = graphql`
-  query AddToItineraryProviderLookupQuery($citySlug: String!) {
+  query AddToItineraryProviderLookupQuery {
     me {
-      itinerariesConnection(citySlug: $citySlug, first: 20) {
+      # Any city's: with an itinerary somewhere, the sheet lists it rather than starting a new one.
+      itinerariesConnection(first: 20) {
         edges {
           node {
             internalID
