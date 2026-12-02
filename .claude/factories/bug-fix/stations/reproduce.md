@@ -35,7 +35,7 @@ The bug is shown only when the screen matches the ticket's "actual". Take a scre
 
 ## If the bug does not appear
 
-Try the steps twice more, once on a different artwork or item. If it still does not appear, look for the commit that fixed it: `git log origin/main --oneline -S"<a string from the fixed screen>" -- src` and the commit named in `intake.md`. Write `RESULT: NOT-REPRODUCIBLE` with what you saw instead, a screenshot path, and the commit if you found one. Do not write `repro.ad` or record.
+Try the steps twice more, once on a different artwork or item. If it still does not appear, look for the commit that fixed it: `git log origin/main --oneline -S"<a string from the fixed screen>" -- src` and the commit named in `intake.md`. Then write what you saw instead, with a screenshot path. The first line is `RESULT: ALREADY-FIXED` when you found the commit that fixed it, and names that commit in the Summary. It is `RESULT: NOT-REPRODUCIBLE` when you found none. Do not write `repro.ad` or record.
 
 ## Record
 
@@ -80,4 +80,4 @@ Controls you had to tap by position, with the screen and what they do. "None" if
 Anything the run saved, followed or created.
 ```
 
-The first line is `RESULT: REPRODUCED`, `RESULT: NOT-REPRODUCIBLE` or `RESULT: BLOCKED`. Reply with that line and nothing else.
+The first line is `RESULT: REPRODUCED`, `RESULT: ALREADY-FIXED`, `RESULT: NOT-REPRODUCIBLE` or `RESULT: BLOCKED`. Reply with that line and nothing else.

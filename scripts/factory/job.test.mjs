@@ -4,7 +4,7 @@ import { cpSync, mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { beforeEach, test } from "node:test"
-import { advanceJob, createJob, jobDir, loadJob, REPO } from "./job.mjs"
+import { advanceJob, applyResult, createJob, jobDir, loadJob, nextStep, REPO } from "./job.mjs"
 
 let repo
 
@@ -89,4 +89,38 @@ test("already-fixed is only reachable from reproduce", () => {
     () => advanceJob({ key: "PBRW-1", to: "already-fixed", reason: "x", repo }),
     /cannot move to "already-fixed"/
   )
+})
+
+test("the bug-fix line runs from first lines alone, including a failed gate", () => {
+  const key = "PBRW-9"
+  createJob({ factoryName: "bug-fix", key, repo })
+  const step = (files, expected) => {
+    for (const [file, content] of Object.entries(files)) {
+      write(key, file, content)
+    }
+    assert.equal(applyResult({ key, repo }).stage, expected)
+  }
+  step({ "intake.md": "DECISION: ACCEPT\n" }, "reproduce")
+  assert.match(nextStep({ key, repo }).before, /job\.mjs worktree PBRW-9/)
+  step({ "reproduce.md": "RESULT: REPRODUCED\n", "repro.ad": "x", "before.mp4": "x" }, "diagnose")
+  step({ "diagnosis.md": "VERDICT: FIX\n" }, "fix")
+  step({ "fix.md": "STATUS: READY\n" }, "gate")
+  step({ "gate.md": "GATE: FAIL\n" }, "fix")
+  assert.match(nextStep({ key, repo }).note, /Round 2: read gate.md/)
+  step({}, "gate")
+  step({ "gate.md": "GATE: PASS\n" }, "verify")
+  step({ "verify.md": "RESULT: FIXED\n", "after.mp4": "x" }, "signoff")
+  step({ "review.md": "VERDICT: PASS\n" }, "pr")
+  step({ "pr.md": "PR: https://example.test/1\n" }, "pr-open")
+})
+
+test("a bug that is already fixed ends the job with the reason", () => {
+  const key = "PBRW-8"
+  createJob({ factoryName: "bug-fix", key, repo })
+  write(key, "intake.md", "DECISION: ACCEPT\n")
+  applyResult({ key, repo })
+  write(key, "reproduce.md", "RESULT: ALREADY-FIXED\n")
+  const job = applyResult({ key, repo })
+  assert.equal(job.stage, "already-fixed")
+  assert.match(job.history.at(-1).reason, /ALREADY-FIXED \(see reproduce.md\)/)
 })

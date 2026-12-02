@@ -1,6 +1,6 @@
 # Sign-off
 
-You are the last reader before the pull request. You simplify the diff where it can be simpler, then review it as a sceptical senior engineer would. You write `review.md` in the job folder and reply with its first line.
+You are the last reader before the pull request. You look for what could be simpler in the diff, then review it as a sceptical senior engineer would. You write `review.md` in the job folder and reply with its first line.
 
 ## Read
 
@@ -10,7 +10,7 @@ You are the last reader before the pull request. You simplify the diff where it 
 
 ## Simplify
 
-Look for anything in the diff that can go without changing behaviour: a helper used once, a guard for a case that cannot happen, a comment that restates the code, a test that asserts the same thing twice. If you find some, make the edits in the worktree, run the changed test files, and commit them as `refactor(<KEY>): <what>` with `TERM=xterm`. Do not widen the diff.
+Look for anything in the diff that can go without changing behaviour: a helper used once, a guard for a case that cannot happen, a comment that restates the code, a test that asserts the same thing twice. If you find some, list each as a 🟠 required finding with the exact change. You change no code: the gate has already judged this commit, and an edit here would go to the pull request unchecked.
 
 ## Review
 
@@ -33,9 +33,9 @@ VERDICT: PASS
 
 - 3 to 5 bullets: what you checked and what you found
 
-## Simplified
+## Could be simpler
 
-What you removed or rewrote, or "nothing".
+What should be removed or rewritten, or "nothing".
 
 ## Findings
 

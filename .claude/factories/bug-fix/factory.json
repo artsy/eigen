@@ -1,7 +1,11 @@
 {
   "name": "bug-fix",
   "description": "Takes a product bug ticket from Jira to a pull request with before and after videos.",
-  "queue": { "source": "jira", "project": "PBRW", "label": "factory" },
+  "queue": {
+    "source": "jira",
+    "project": "PBRW",
+    "label": "factory"
+  },
   "baseBranch": "main",
   "branchPrefix": "fix/",
   "worktreeRoot": "../eigen-wt",
@@ -9,55 +13,92 @@
   "worktreeClones": ["node_modules", "src/__generated__"],
   "worktreeSetup": ["yarn relay"],
   "maxRounds": 3,
+  "fixStation": "fix",
   "start": "intake",
   "stations": {
     "intake": {
       "model": "opus",
       "prompt": "stations/intake.md",
       "writes": ["intake.md"],
-      "next": ["reproduce"]
+      "next": ["reproduce"],
+      "results": {
+        "DECISION: ACCEPT": "reproduce",
+        "DECISION: REJECT": "rejected",
+        "DECISION: NEEDS-HUMAN": "needs-human"
+      }
     },
     "reproduce": {
       "model": "sonnet",
       "prompt": "stations/reproduce.md",
       "writes": ["reproduce.md", "repro.ad", "before.mp4"],
-      "next": ["diagnose"]
+      "next": ["diagnose"],
+      "results": {
+        "RESULT: REPRODUCED": "diagnose",
+        "RESULT: ALREADY-FIXED": "already-fixed",
+        "RESULT: NOT-REPRODUCIBLE": "needs-human",
+        "RESULT: BLOCKED": "needs-human"
+      },
+      "worktree": true
     },
     "diagnose": {
       "model": "opus",
       "prompt": "stations/diagnose.md",
       "writes": ["diagnosis.md"],
-      "next": ["fix"]
+      "next": ["fix"],
+      "results": {
+        "VERDICT: FIX": "fix",
+        "VERDICT: NEEDS-HUMAN": "needs-human"
+      }
     },
     "fix": {
       "model": "opus",
       "prompt": "stations/fix.md",
       "writes": ["fix.md"],
-      "next": ["gate"]
+      "next": ["gate"],
+      "results": {
+        "STATUS: READY": "gate",
+        "STATUS: BLOCKED": "needs-human"
+      }
     },
     "gate": {
       "script": "scripts/factory/gate.mjs",
       "writes": ["gate.md"],
       "passLine": "GATE: PASS",
-      "next": ["verify", "fix"]
+      "next": ["verify", "fix"],
+      "results": {
+        "GATE: PASS": "verify",
+        "GATE: FAIL": "fix"
+      }
     },
     "verify": {
       "model": "sonnet",
       "prompt": "stations/verify.md",
       "writes": ["verify.md", "after.mp4"],
-      "next": ["signoff", "fix"]
+      "next": ["signoff", "fix"],
+      "results": {
+        "RESULT: FIXED": "signoff",
+        "RESULT: STILL-BROKEN": "fix",
+        "RESULT: BLOCKED": "needs-human"
+      }
     },
     "signoff": {
       "model": "opus",
       "prompt": "stations/signoff.md",
       "writes": ["review.md"],
-      "next": ["pr", "fix"]
+      "next": ["pr", "fix"],
+      "results": {
+        "VERDICT: PASS": "pr",
+        "VERDICT: CHANGES": "fix"
+      }
     },
     "pr": {
       "model": "sonnet",
       "prompt": "stations/pr.md",
       "writes": ["pr.md"],
-      "next": ["pr-open"]
+      "next": ["pr-open"],
+      "results": {
+        "PR:": "pr-open"
+      }
     }
   },
   "outcomes": ["rejected", "already-fixed", "needs-human", "pr-open", "merged"],
@@ -76,7 +117,6 @@
   "evidence": {
     "platform": "ios",
     "appId": "net.artsy.artsy",
-
     "envFile": ".env.factory"
   }
 }

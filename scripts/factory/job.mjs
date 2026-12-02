@@ -3,6 +3,9 @@
 // which moves are legal, so a prompt cannot skip a station or a gate.
 //
 //   job.mjs create <factory> <KEY> [--title "..."]
+//   job.mjs next <KEY>                 what to run for the job's current stage, as JSON
+//   job.mjs result <KEY>               read the station's first line and make the move it means
+//   job.mjs approve <KEY> [--note "..."]   record a person's approval at an approval stop
 //   job.mjs advance <KEY> <stage> [--reason "..."]
 //   job.mjs worktree <KEY>
 //   job.mjs show <KEY>
@@ -65,7 +68,20 @@ export function createJob({ factoryName, key, title = "", repo = REPO, now = new
   return job
 }
 
-/** The stages `job` may move to next, and why a requested one is refused. */
+const NEXT_TIER = "@next-tier"
+const ROUNDS_USED = "fix rounds"
+
+const fixStation = (factory) => factory.fixStation ?? "fix"
+const inTier = (factory, stage) => factory.tiers?.stations.includes(stage) ?? false
+
+/** Where the current station's files live: the job folder, or the tier's folder inside it. */
+export function stationDir({ factory, job, dir }) {
+  return inTier(factory, job.stage) ? path.join(dir, "tiers", String(job.tier)) : dir
+}
+
+const firstLineOf = (file) => readFileSync(file, "utf8").split("\n")[0].trim()
+
+/** Why `job` may not move to `to`, or null when it may. */
 export function checkMove({ factory, job, to, dir }) {
   const station = factory.stations[job.stage]
   if (!station) {
@@ -79,40 +95,156 @@ export function checkMove({ factory, job, to, dir }) {
     const allowed = [...station.next, ...stops].join(", ")
     return `"${job.stage}" cannot move to "${to}". Allowed: ${allowed}`
   }
-  const missing = station.writes.filter((file) => !existsSync(path.join(dir, file)))
+  if (station.approval && !job.approvals?.[job.stage]) {
+    return `"${job.stage}" is waiting for a person; job.mjs approve ${job.key} records their approval`
+  }
+  const files = stationDir({ factory, job, dir })
+  const missing = station.writes.filter((file) => !existsSync(path.join(files, file)))
   if (missing.length > 0) {
     return `"${job.stage}" has not written ${missing.join(", ")}`
   }
-  const goingBack = to === "fix" && job.stage !== "diagnose"
-  if (station.passLine && !goingBack) {
-    const firstLine = readFileSync(path.join(dir, station.writes[0]), "utf8").split("\n")[0]
+  // A station's first `next` is the way forward; the others send the job back for another round.
+  const forward = to === station.next[0]
+  if (station.passLine && forward) {
+    const firstLine = firstLineOf(path.join(files, station.writes[0]))
     if (firstLine !== station.passLine) {
       return `"${job.stage}" did not pass (${station.writes[0]} starts with "${firstLine}")`
     }
   }
-  if (to === "fix" && job.round >= factory.maxRounds) {
-    return `${job.key} has used all ${factory.maxRounds} fix rounds; move it to "needs-human"`
+  if (to === fixStation(factory) && !forward && job.round >= factory.maxRounds) {
+    return `${job.key} has used all ${factory.maxRounds} ${ROUNDS_USED}; move it to "needs-human"`
   }
   return null
+}
+
+function tierCount({ factory, dir }) {
+  const file = path.join(dir, factory.tiers.planFile)
+  const tiers = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")).tiers : []
+  if (!Array.isArray(tiers) || tiers.length === 0) {
+    throw new JobError(`${factory.tiers.planFile} lists no tiers, so there is nothing to build`)
+  }
+  return tiers.length
 }
 
 export function advanceJob({ key, to, reason = "", repo = REPO, now = new Date() }) {
   const job = loadJob(key, repo)
   const factory = loadFactory(job.factory, repo)
-  const refusal = checkMove({ factory, job, to, dir: jobDir(key, repo) })
+  const dir = jobDir(key, repo)
+  const refusal = checkMove({ factory, job, to, dir })
   if (refusal) {
     throw new JobError(refusal)
   }
   if (factory.outcomes.includes(to) && to !== "pr-open" && !reason) {
     throw new JobError(`moving to "${to}" needs --reason, so the ticket says why`)
   }
-  job.history.push({ stage: to, at: now.toISOString(), ...(reason ? { reason } : {}) })
-  job.stage = to
-  if (to === "fix") {
+
+  let stage = to
+  const startsTiers = factory.tiers && to === factory.tiers.stations[0] && !inTier(factory, job.stage)
+  if (startsTiers) {
+    job.tiers = tierCount({ factory, dir })
+    job.tier = 1
+    job.round = 0
+  } else if (to === NEXT_TIER) {
+    const more = job.tier < job.tiers
+    stage = more ? factory.tiers.stations[0] : factory.tiers.after
+    job.tier = more ? job.tier + 1 : job.tier
+    job.round = 0
+  }
+  if (stage === fixStation(factory)) {
     job.round += 1
   }
+  job.stage = stage
+  job.history.push({
+    stage,
+    at: now.toISOString(),
+    ...(inTier(factory, stage) ? { tier: job.tier } : {}),
+    ...(reason ? { reason } : {}),
+  })
   saveJob(job, repo)
   return job
+}
+
+/** Records a person's approval of the current stop and moves the job on. */
+export function approveJob({ key, note = "", repo = REPO, now = new Date() }) {
+  const job = loadJob(key, repo)
+  const factory = loadFactory(job.factory, repo)
+  const station = factory.stations[job.stage]
+  if (!station?.approval) {
+    throw new JobError(`"${job.stage}" is not an approval stop`)
+  }
+  job.approvals = { ...job.approvals, [job.stage]: { at: now.toISOString(), ...(note ? { note } : {}) } }
+  saveJob(job, repo)
+  return advanceJob({ key, to: station.next[0], repo, now })
+}
+
+/** Reads the first line the current station wrote and makes the move its factory gives that line. */
+export function applyResult({ key, repo = REPO, now = new Date() }) {
+  const job = loadJob(key, repo)
+  const factory = loadFactory(job.factory, repo)
+  const station = factory.stations[job.stage]
+  if (!station) {
+    throw new JobError(`${key} finished as "${job.stage}"; it cannot move again`)
+  }
+  if (station.approval) {
+    throw new JobError(`"${job.stage}" is waiting for a person; job.mjs approve ${key} records their approval`)
+  }
+  const dir = jobDir(key, repo)
+  const file = path.join(stationDir({ factory, job, dir }), station.writes[0])
+  if (!existsSync(file)) {
+    throw new JobError(`"${job.stage}" has not written ${station.writes[0]}`)
+  }
+  const firstLine = firstLineOf(file)
+  const results = station.results ?? {}
+  const match = Object.keys(results).find((prefix) => prefix !== "*" && firstLine.startsWith(prefix))
+  const to = results[match ?? "*"]
+  if (!to) {
+    throw new JobError(`the "${job.factory}" factory does not say what "${firstLine}" means for "${job.stage}"`)
+  }
+  const reason = factory.outcomes.includes(to) ? `${firstLine} (see ${station.writes[0]})` : ""
+  try {
+    return advanceJob({ key, to, reason, repo, now })
+  } catch (error) {
+    if (error instanceof JobError && error.message.includes(ROUNDS_USED)) {
+      return advanceJob({ key, to: "needs-human", reason: `${error.message}. Last result: ${firstLine}`, repo, now })
+    }
+    throw error
+  }
+}
+
+/** What the orchestrator should run for the job's current stage. */
+export function nextStep({ key, repo = REPO }) {
+  const job = loadJob(key, repo)
+  const factory = loadFactory(job.factory, repo)
+  const station = factory.stations[job.stage]
+  if (!station) {
+    return { stage: job.stage, kind: "done" }
+  }
+  if (station.approval) {
+    return { stage: job.stage, kind: "approval", shows: station.shows ?? [] }
+  }
+  const dir = jobDir(key, repo)
+  const step = { stage: job.stage, files: path.relative(dir, stationDir({ factory, job, dir })) || "." }
+  if (station.worktree && !job.worktreeReady) {
+    step.before = `node scripts/factory/job.mjs worktree ${key}`
+  }
+  const cameFrom = factory.stations[job.history.at(-2)?.stage]
+  if (job.stage === fixStation(factory) && job.round > 1 && cameFrom) {
+    step.note = `Round ${job.round}: read ${cameFrom.writes[0]} from the "${job.history.at(-2).stage}" station.`
+  }
+  let tier
+  if (inTier(factory, job.stage)) {
+    tier = JSON.parse(readFileSync(path.join(dir, factory.tiers.planFile), "utf8")).tiers[job.tier - 1]
+    step.tier = `${job.tier} of ${job.tiers}: ${tier.name}`
+  }
+  if (station.script) {
+    return { ...step, kind: "script", script: station.script }
+  }
+  return {
+    ...step,
+    kind: "agent",
+    model: station.model === "@tier" ? tier.model : station.model,
+    prompt: path.join(".claude", "factories", factory.name, station.prompt),
+  }
 }
 
 function run(command, args, cwd, env = {}) {
@@ -174,6 +306,12 @@ function flag(args, name) {
   return index >= 0 ? args[index + 1] : undefined
 }
 
+function describe(job) {
+  const tier = job.tiers && job.history.at(-1).tier ? `, tier ${job.tier} of ${job.tiers}` : ""
+  const round = job.round > 1 ? `, round ${job.round}` : ""
+  console.log(`${job.key}: now at "${job.stage}"${tier}${round}`)
+}
+
 function main([command, ...args]) {
   switch (command) {
     case "create": {
@@ -181,11 +319,18 @@ function main([command, ...args]) {
       console.log(`${job.key}: created at "${job.stage}" (${path.relative(REPO, jobDir(job.key))})`)
       return
     }
-    case "advance": {
-      const job = advanceJob({ key: args[0], to: args[1], reason: flag(args, "--reason") })
-      console.log(`${job.key}: now at "${job.stage}"${job.stage === "fix" ? `, round ${job.round}` : ""}`)
+    case "advance":
+      describe(advanceJob({ key: args[0], to: args[1], reason: flag(args, "--reason") }))
       return
-    }
+    case "next":
+      console.log(JSON.stringify(nextStep({ key: args[0] }), null, 2))
+      return
+    case "result":
+      describe(applyResult({ key: args[0] }))
+      return
+    case "approve":
+      describe(approveJob({ key: args[0], note: flag(args, "--note") }))
+      return
     case "worktree":
       console.log(createWorktree({ key: args[0] }))
       return
@@ -198,7 +343,7 @@ function main([command, ...args]) {
       }
       return
     default:
-      throw new JobError("usage: job.mjs create|advance|worktree|show|list (see the header of this file)")
+      throw new JobError("usage: job.mjs create|next|result|approve|advance|worktree|show|list (see the header of this file)")
   }
 }
 
