@@ -14,6 +14,7 @@ import { ProvideScreenTrackingWithCohesionSchema } from "app/utils/track"
 import { screen } from "app/utils/track/helpers"
 import { compact } from "lodash"
 import React, { useEffect, useMemo } from "react"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { graphql, useFragment, useLazyLoadQuery, useRefetchableFragment } from "react-relay"
 
 interface SelectMaxBidProps
@@ -23,6 +24,7 @@ interface SelectMaxBidProps
 }
 
 export const SelectMaxBid: React.FC<SelectMaxBidProps> = ({ me, saleArtwork, navigation }) => {
+  const { bottom } = useSafeAreaInsets()
   const setBids = BidFlowContextStore.useStoreActions((actions) => actions.setSaleArtworkIncrements)
   const setSelectedBidIndex = BidFlowContextStore.useStoreActions(
     (actions) => actions.setSelectedBidIndex
@@ -63,7 +65,7 @@ export const SelectMaxBid: React.FC<SelectMaxBidProps> = ({ me, saleArtwork, nav
   )
 
   return (
-    <Flex flex={1} mx={2}>
+    <Flex flex={1} mx={2} style={{ paddingBottom: bottom }} testID="select-max-bid-container">
       <Flex flexGrow={1} justifyContent="center">
         <Select
           testID="max-bid"
