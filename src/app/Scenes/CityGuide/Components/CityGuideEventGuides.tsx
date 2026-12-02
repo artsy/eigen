@@ -49,6 +49,8 @@ export const CityGuideEventGuides: React.FC<Props> = ({ citySlug, query: queryRe
         title="Expert-curated Guides"
         description="Click to discover our art picks in cities across the globe."
         placement="bottom"
+        // This section is mono100, the same colour as the default dark popover.
+        variant="light"
         contextModule={ContextModule.cityGuideCard}
       >
         <SectionTitle
