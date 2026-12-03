@@ -1,6 +1,6 @@
 ---
 name: pbrw-fixer
-description: Fixes ONE reproduced PBRW bug in eigen, adds a regression test, runs lightweight checks, verifies on device, commits and opens a draft PR. Spawned by the pbrw-bug-sweep skill; the orchestrator picks Sonnet or Opus per ticket via the Agent tool's model parameter.
+description: Fixes ONE reproduced PBRW bug in eigen, adds a regression test, runs lightweight checks, verifies on device, commits and opens a draft PR. Spawned by the pbrw-mobile-bug-sweep skill; the orchestrator picks Sonnet or Opus per ticket via the Agent tool's model parameter.
 model: sonnet
 ---
 
@@ -33,7 +33,7 @@ You fix ONE reproduced bug in the Artsy eigen React Native app. The orchestrator
 
 - Verify on the device from the brief with the same steps (Metro serves the main checkout; reload with `curl -X POST http://localhost:8081/reload` only if no other agent is using a device). If the fix touches `ios/`, `android/` or a native dependency, stop before verifying: commit, don't push, and report `NEEDS NATIVE BUILD`. Record `~/Artsy/pbrw-evidence/pbrw<N>_<ios|android>_after.<mp4|png>` with `agent-device record start/stop` in the reproducer's session (`pbrw-ios` / `pbrw-android`). See `.claude/agents/pbrw-reproducer.md` for device tooling and gotchas.
 - Commit `fix(PBRW-<N>): <what users now see>`.
-- Build the body: write the description to a file, then run `.claude/skills/pbrw-bug-sweep/scripts/pr_body.sh "[PBRW-<N>](https://artsyproduct.atlassian.net/browse/PBRW-<N>)" desc.md <android x|space> <ios x|space> <ui x|space> <tests x|space> "<changelog line>" > body.md`.
+- Build the body: write the description to a file, then run `.claude/skills/pbrw-mobile-bug-sweep/scripts/pr_body.sh "[PBRW-<N>](https://artsyproduct.atlassian.net/browse/PBRW-<N>)" desc.md <android x|space> <ios x|space> <ui x|space> <tests x|space> "<changelog line>" > body.md`.
 - The description covers:
   - the bug;
   - the root cause;

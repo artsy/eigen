@@ -1,27 +1,27 @@
 ---
-name: pbrw-bug-sweep
+name: pbrw-mobile-bug-sweep
 description: Triage eigen bugs on the PBRW Jira board (Applause and internal mobile QA reports), reproduce them on the local simulator and emulator, fix them and open draft PRs with before/after evidence, then move the Jira tickets. Use when the user asks to "sweep PBRW", "fix N PBRW bugs", "go through the Applause tickets", "fix 5 more", or names PBRW ticket keys to reproduce and fix.
 ---
 
 # PBRW Bug Sweep
 
-Run it from the root of the eigen checkout (`~/Artsy/eigen`). Scripts live in `.claude/skills/pbrw-bug-sweep/scripts/`; the agents in `.claude/agents/pbrw-*.md`. All paths below are relative to the eigen checkout.
+Run it from the root of the eigen checkout (`~/Artsy/eigen`). Scripts live in `.claude/skills/pbrw-mobile-bug-sweep/scripts/`; the agents in `.claude/agents/pbrw-*.md`. All paths below are relative to the eigen checkout.
 
-Arguments: how many tickets (default 5) and/or specific `PBRW-XXXX` keys, or `resume` to carry on with an unfinished batch from the ledger (see below). One batch per fresh session. Keep a short note per batch in your Claude memory (tickets tried, PRs, not reproduced and why) so the next batch can skip them.
+Arguments: how many tickets (default 5) and/or specific `PBRW-XXXX` keys, or `resume` to carry on with an unfinished batch from the ledger (see below). One batch per fresh session. The `pbrw-mobile-bug-sweep` Jira labels mark what earlier sweeps decided, so they're skipped, whoever runs the next sweep.
 
 ## How this skill spends tokens
 
 The main session is the **orchestrator** (it runs on the session's model, normally Opus). It only reviews the shortlist with the user, picks models, spawns agents and keeps the ledger up to date. It never reads Jira descriptions, Notion pages or QA videos itself. Everything heavy runs in a subagent with a fresh context that is thrown away afterwards:
 
-| Step                                   | Who                                                                      | Model                                      |
-| -------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------ |
-| Preflight                              | `.claude/skills/pbrw-bug-sweep/scripts/preflight.sh`                     | none                                       |
-| Triage, QA-video reading, briefs       | `pbrw-triage` agent                                                      | Opus                                       |
-| Shortlist review, model choice, ledger | orchestrator                                                             | session model                              |
-| Reproduce one ticket                   | `pbrw-reproducer` agent                                                  | Sonnet                                     |
-| Fix one ticket                         | `pbrw-fixer` agent                                                       | Sonnet or Opus, chosen per ticket (step 5) |
-| Jira writes                            | `pbrw-jira` agent                                                        | Haiku                                      |
-| PR media upload                        | `.claude/skills/pbrw-bug-sweep/scripts/fill_pr_media.py` (`gh --attach`) | none                                       |
+| Step                                   | Who                                                                             | Model                                      |
+| -------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------ |
+| Preflight                              | `.claude/skills/pbrw-mobile-bug-sweep/scripts/preflight.sh`                     | none                                       |
+| Triage, QA-video reading, briefs       | `pbrw-triage` agent                                                             | Opus                                       |
+| Shortlist review, model choice, ledger | orchestrator                                                                    | session model                              |
+| Reproduce one ticket                   | `pbrw-reproducer` agent                                                         | Sonnet                                     |
+| Fix one ticket                         | `pbrw-fixer` agent                                                              | Sonnet or Opus, chosen per ticket (step 5) |
+| Jira writes                            | `pbrw-jira` agent                                                               | Haiku                                      |
+| PR media upload                        | `.claude/skills/pbrw-mobile-bug-sweep/scripts/fill_pr_media.py` (`gh --attach`) | none                                       |
 
 Rules that keep cost down (all learned the hard way):
 
@@ -53,7 +53,7 @@ At the top, keep the batch-level facts a resumed session needs: the user's accou
 
 ## 0. Preflight
 
-Run `.claude/skills/pbrw-bug-sweep/scripts/preflight.sh`. It only checks; it never starts or builds anything. Fix what it reports, or ask the user:
+Run `.claude/skills/pbrw-mobile-bug-sweep/scripts/preflight.sh`. It only checks; it never starts or builds anything. Fix what it reports, or ask the user:
 
 - **Metro down** → ask the user to run `yarn start` in their own terminal. Never start Metro yourself; reset the cache only if something looks stale.
 - **App not installed / native code changed on main since the last build** → offer `yarn ios` / `yarn android:cached` in the background while triage runs. Otherwise JS reloads are enough.
@@ -63,17 +63,35 @@ Run `.claude/skills/pbrw-bug-sweep/scripts/preflight.sh`. It only checks; it nev
 
 ## 1. Triage (no device): `pbrw-triage`, job SHORTLIST
 
-Get the user's accountId once from `atlassianUserInfo`, then spawn `pbrw-triage` with the job, the count or keys, the accountId, the keys to skip (from the sweep memory) and the new ledger path. It does steps 1–3 below and returns the ranked candidates. Step 4 is yours.
+Get the user's accountId once from `atlassianUserInfo`, then spawn `pbrw-triage` with the job, the count or keys, the accountId and the new ledger path. It does steps 1–3 below, writes a Jira write plan into the ledger, and returns the ranked candidates with a one-line plan per ticket. Step 4 is yours.
 
 1. Query open eigen tickets (cloudId `artsyproduct.atlassian.net`, get the user's accountId once from `atlassianUserInfo`):
-   `project = PBRW AND status = "To Do" AND (labels in (mobile, eigen) OR reporter = 5a68a5c00645002e2794c344) AND summary !~ "energy" AND (assignee is EMPTY OR assignee = currentUser()) AND key not in (<keys already tried — from your memory notes>) ORDER BY priority DESC, created DESC` with fields `summary, priority, labels, created`.
+   `project = PBRW AND status = "To Do" AND (labels in (mobile, eigen) OR reporter = 5a68a5c00645002e2794c344) AND summary !~ "energy" AND (assignee is EMPTY OR assignee = currentUser()) AND (labels is EMPTY OR labels not in (pbrw-mobile-bug-sweep, pbrw-mobile-bug-sweep-needs-setup, pbrw-mobile-bug-sweep-needs-info)) ORDER BY priority DESC, created DESC` with fields `summary, priority, labels, created`.
 2. Drop by title first:
    - **Web views.** Check `src/app/Navigation/routes.tsx` for `webViewRoute`. Checkout and address forms (`/orders/:orderID`) and live auctions are artsy.net, so Force bugs.
    - **Setups we don't have:** iPad, Google/Facebook/Instagram login or sharing, push notifications, live sales, data staging lacks.
    - **Already being worked on:** an open PR that mentions the key (`gh pr list --state open --search "PBRW-<N>"`) or a branch for it (`git ls-remote origin '*PBRW-<N>*'`). Check this for the shortlist only.
    - **Feature requests / "not a bug"**, intermittent "hard to reproduce" reports, code rewritten since the report (`git log` on the file).
 3. For the ~2× shortlist, **fetch the descriptions** (`fields: ["description"]`). Applause tickets have steps and environment; internal QA tickets only link to a Notion card. Several picks only fall out at this point.
-4. Show the user the shortlist (key, title, why promising) and what was dropped and why. Assign the picked tickets to the user via `pbrw-jira`.
+4. Show the user the shortlist and the write plan as one table (`PICK` / `LATER` / `SKIP`, key, platform, title, labels, whether there's a comment). After the user agrees, spawn one `pbrw-jira` call with the ledger path: it applies the write plan section.
+
+### What triage writes back to Jira
+
+Triage reads every shortlisted ticket anyway, so it records what it found. That way the next sweep, by anyone, doesn't read the same ticket again. The `pbrw-mobile-bug-sweep` labels are what later sweeps skip.
+
+| Finding                                                         | Labels added                                           | Comment                                 | Assign   |
+| --------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------- | -------- |
+| `PICK`: eigen app bug, picked this batch                        | `mobile`, `eigen`, `pbrw-mobile-bug-sweep`             | none (the PR comment comes in step 6)   | the user |
+| `LATER`: eigen app bug, not picked this batch                   | `mobile`, `eigen` only, so it comes back next sweep    | none                                    | no       |
+| `SKIP`: web view, checkout or live auction (artsy.net)          | `force`, `pbrw-mobile-bug-sweep`                       | where it lives and why it's a Force fix | no       |
+| `SKIP`: needs a setup we don't have (iPad, social login, push…) | `mobile`, `eigen`, `pbrw-mobile-bug-sweep-needs-setup` | what's missing                          | no       |
+| `SKIP`: not a bug or a feature request                          | `pbrw-mobile-bug-sweep`                                | one line on why                         | no       |
+| `SKIP`: not clear enough to act on                              | `pbrw-mobile-bug-sweep-needs-info`                     | what's missing                          | no       |
+
+- Never change the status of a `SKIP` ticket or remove anyone's labels. Team labels (`onyx`, `diamond`…) stay as they are; the comment can suggest a team.
+- Comment only when triage learned something the title doesn't say: a route, a file, a missing condition. Start each comment with `**Automated triage (pbrw-mobile-bug-sweep)**:`, and end it with the labels added.
+- A title-only drop (for example "iPad" in the title) gets labels without a comment.
+- To bring a ticket back into the sweep, remove its `pbrw-mobile-bug-sweep…` label.
 
 ## 2. Read the QA evidence before reproducing: `pbrw-triage`, job BRIEFS
 
@@ -81,7 +99,7 @@ Spawn it with the picked keys and the ledger path. It does the steps below and w
 
 Titles alone are not enough: in the trial, both misses were tickets whose real steps (city, gesture, list size, a sold artwork) were only in the QA video.
 
-- **Internal QA (Notion card):** `notion-fetch` the card URL from the description → `notion-get-file-download-urls` for each `notion-file-block://` video/image → `.claude/skills/pbrw-bug-sweep/scripts/qa_video_sheet.sh '<signed url>' <scratchpad>/qa<N>` (the URL expires in 5 minutes, so run it right away). Read only the resulting `sheet.png`.
+- **Internal QA (Notion card):** `notion-fetch` the card URL from the description → `notion-get-file-download-urls` for each `notion-file-block://` video/image → `.claude/skills/pbrw-mobile-bug-sweep/scripts/qa_video_sheet.sh '<signed url>' <scratchpad>/qa<N>` (the URL expires in 5 minutes, so run it right away). Read only the resulting `sheet.png`.
 - **Applause:** the description has steps; attachment links may need a login. Try the video link with the same script; skip if it isn't downloadable.
 - Write down per ticket: platform, exact path through the app, data conditions (list size, item state, city), and the moment the bug shows. This goes into the reproducer brief. Write the brief into the ticket's ledger section.
 
@@ -111,11 +129,11 @@ Trial evidence (2026-12-01, blind review): on a one-prop fix Sonnet scored 8/10 
 3. Give it the ledger path and the key. The ticket's section holds the reproducer's full report (steps, root cause, evidence names), so it doesn't re-investigate.
 4. When it reports back, record the model, branch and PR in the ledger. On `NO PR`, set `fix failed` with the reason and move on; don't retry with another model unless the user asks. On `NEEDS NATIVE BUILD`, ask the user to run `yarn ios` / `yarn android` and then spawn the fixer again on the same branch.
 
-For model comparisons or parallel fixing on a bigger machine, use `.claude/skills/pbrw-bug-sweep/scripts/worktree_setup.sh` (isolated worktrees from `origin/main`). Metro doesn't serve worktrees, so their fixes need the branch checked out in the main checkout for device verification.
+For model comparisons or parallel fixing on a bigger machine, use `.claude/skills/pbrw-mobile-bug-sweep/scripts/worktree_setup.sh` (isolated worktrees from `origin/main`). Metro doesn't serve worktrees, so their fixes need the branch checked out in the main checkout for device verification.
 
 ## 6. PR media and Jira (batched at the end)
 
-- **Media:** eigen is public, so first confirm with the user that no image shows personal data (profile, orders, addresses, inquiries). Then, for each PR, run `.claude/skills/pbrw-bug-sweep/scripts/fill_pr_media.py <PR> ~/Artsy/pbrw-evidence`. No agent or browser is needed.
+- **Media:** eigen is public, so first confirm with the user that no image shows personal data (profile, orders, addresses, inquiries). Then, for each PR, run `.claude/skills/pbrw-mobile-bug-sweep/scripts/fill_pr_media.py <PR> ~/Artsy/pbrw-evidence`. No agent or browser is needed.
 
   - It uploads every file the body's `_video:` / `_screenshot:` placeholders name with `gh pr edit --attach` (gh 2.99+), and puts each one in its table cell as a sized `<video>`/`<img>`.
   - gh only rewrites Markdown references to uploaded URLs, never HTML tags, so the script edits the body twice: Markdown links first, then tags.
@@ -126,7 +144,7 @@ For model comparisons or parallel fixing on a bigger machine, use `.claude/skill
 
 ## 7. Wrap up
 
-Report a table: ticket → result → PR → model used → one-line fix. List not-reproduced and skipped tickets with reasons. **Ask** before closing not-reproduced tickets. The usual action, via `pbrw-jira`: comment "Not reproducible on <build/platforms>: <what was tried>", then Closed (51). Check out the branch the main checkout started on (from the ledger), so Metro serves it again. Close the device sessions (`agent-device close --session pbrw-ios`, and the same for `pbrw-android`). Note anything left behind (test data on staging, dev toggles changed). Update your memory notes with the batch, and mark the ledger done.
+Report a table: ticket → result → PR → model used → one-line fix. List not-reproduced and skipped tickets with reasons. **Ask** before closing not-reproduced tickets. The usual action, via `pbrw-jira`: comment "Not reproducible on <build/platforms>: <what was tried>", add the `pbrw-mobile-bug-sweep` label, then Closed (51). Check out the branch the main checkout started on (from the ledger), so Metro serves it again. Close the device sessions (`agent-device close --session pbrw-ios`, and the same for `pbrw-android`). Note anything left behind (test data on staging, dev toggles changed). Update your memory notes with the batch, and mark the ledger done.
 
 ## Gotchas
 

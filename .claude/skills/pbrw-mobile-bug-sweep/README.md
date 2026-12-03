@@ -27,37 +27,37 @@ Then run the preflight check (below) to confirm everything is ready.
 - **Tools:** `agent-device`, `gh` 2.99+ (logged in; older versions can't attach media, so `brew upgrade gh`), `ffmpeg`, ImageMagick (`magick`), `adb`, Xcode.
 - **Connectors:** Atlassian (Jira) and Notion connected in Claude.
 - **Evidence folder:** `~/Artsy/pbrw-evidence/` is where the videos and screenshots go. If Claude can't write there, run `/add-dir ~/Artsy/pbrw-evidence` in the session.
-- **Check it all at once:** `.claude/skills/pbrw-bug-sweep/scripts/preflight.sh`, run from inside `~/Artsy/eigen`.
+- **Check it all at once:** `.claude/skills/pbrw-mobile-bug-sweep/scripts/preflight.sh`, run from inside `~/Artsy/eigen`.
 
 ## Running it
 
 Start a **fresh** Claude Code session inside `~/Artsy/eigen`, then use one of:
 
 ```
-/pbrw-bug-sweep                       # default: 5 tickets
-/pbrw-bug-sweep 3                     # pick 3 tickets
-/pbrw-bug-sweep PBRW-2301 PBRW-2298   # work on specific tickets
-/pbrw-bug-sweep resume                # carry on an unfinished batch from the ledger
+/pbrw-mobile-bug-sweep                       # default: 5 tickets
+/pbrw-mobile-bug-sweep 3                     # pick 3 tickets
+/pbrw-mobile-bug-sweep PBRW-2301 PBRW-2298   # work on specific tickets
+/pbrw-mobile-bug-sweep resume                # carry on an unfinished batch from the ledger
 ```
 
 Plain language works too: "sweep PBRW, 5 tickets" or "fix PBRW-2301".
 
-Claude keeps the batch's state in `~/Artsy/pbrw-evidence/batch-<date>.md`. Triage and QA-video reading run in a `pbrw-triage` agent, so the main session's context stays small and the sweep never needs a `/clear`. If a session dies in the middle of a batch, run `/pbrw-bug-sweep resume` to carry on from the ledger.
+Claude keeps the batch's state in `~/Artsy/pbrw-evidence/batch-<date>.md`. Triage and QA-video reading run in a `pbrw-triage` agent, so the main session's context stays small and the sweep never needs a `/clear`. If a session dies in the middle of a batch, run `/pbrw-mobile-bug-sweep resume` to carry on from the ledger.
 
 Use one batch per session. For more tickets, start a new session. Claude keeps notes between batches in its memory, so it won't retry tickets it already handled.
 
 ## What happens, and when it needs you
 
-| Step           | What Claude does                                                                                        | What you do                                                          |
-| -------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| 1. Preflight   | Checks Metro, devices, stale simulator sessions, machine load                                           | Fix anything it flags (e.g. start Metro, OK closing a stale session) |
-| 2. Triage      | Picks tickets from Jira, drops ones it can't handle (web views, iPad, social logins, feature requests…) | Review the shortlist. The picked tickets get **assigned to you**     |
-| 3. QA evidence | Downloads the QA videos from the Notion cards and reads them                                            | –                                                                    |
-| 4. Reproduce   | One agent per ticket drives the simulator or emulator. iOS and Android can run at the same time         | Hands off the devices while it runs                                  |
-| 5. Fix         | One ticket at a time: fix, test, check on device, commit, open a **draft PR** labelled `experimental`   | –                                                                    |
-| 6. Media       | Uploads the before/after videos into the PR descriptions with `gh --attach`                             | **Confirm no personal data is visible** (eigen is public)            |
-| 7. Jira        | Moves fixed tickets to In Review with a link to the PR                                                  | –                                                                    |
-| 8. Wrap-up     | Results table, plus a list of what it couldn't reproduce and why                                        | **Decide** whether to close the not-reproduced tickets               |
+| Step           | What Claude does                                                                                        | What you do                                                                                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Preflight   | Checks Metro, devices, stale simulator sessions, machine load                                           | Fix anything it flags (e.g. start Metro, OK closing a stale session)                                                                                                                                                         |
+| 2. Triage      | Picks tickets from Jira, drops ones it can't handle (web views, iPad, social logins, feature requests…) | Review the shortlist and the Jira write plan: the `pbrw-mobile-bug-sweep` / `mobile` / `eigen` / `force` labels and comments it adds, so later sweeps skip what this one decided. The picked tickets get **assigned to you** |
+| 3. QA evidence | Downloads the QA videos from the Notion cards and reads them                                            | –                                                                                                                                                                                                                            |
+| 4. Reproduce   | One agent per ticket drives the simulator or emulator. iOS and Android can run at the same time         | Hands off the devices while it runs                                                                                                                                                                                          |
+| 5. Fix         | One ticket at a time: fix, test, check on device, commit, open a **draft PR** labelled `experimental`   | –                                                                                                                                                                                                                            |
+| 6. Media       | Uploads the before/after videos into the PR descriptions with `gh --attach`                             | **Confirm no personal data is visible** (eigen is public)                                                                                                                                                                    |
+| 7. Jira        | Moves fixed tickets to In Review with a link to the PR                                                  | –                                                                                                                                                                                                                            |
+| 8. Wrap-up     | Results table, plus a list of what it couldn't reproduce and why                                        | **Decide** whether to close the not-reproduced tickets                                                                                                                                                                       |
 
 Expect roughly 3–5 minutes per reproduction, and 5–15 minutes per fix, depending on your machine.
 
@@ -102,7 +102,7 @@ On a laptop, fixers never run in parallel: two fixers' tsc and Jest runs at once
 ## Files
 
 ```
-.claude/skills/pbrw-bug-sweep/
+.claude/skills/pbrw-mobile-bug-sweep/
 ├── README.md            ← this file
 ├── SKILL.md             ← instructions Claude follows (edit to change the process)
 └── scripts/

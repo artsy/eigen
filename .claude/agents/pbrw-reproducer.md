@@ -1,6 +1,6 @@
 ---
 name: pbrw-reproducer
-description: Reproduces ONE PBRW bug ticket on the local iOS simulator or Android emulator and reports status, steps, evidence and a suspected root cause. Spawned by the pbrw-bug-sweep skill with a per-ticket brief; doesn't fix code.
+description: Reproduces ONE PBRW bug ticket on the local iOS simulator or Android emulator and reports status, steps, evidence and a suspected root cause. Spawned by the pbrw-mobile-bug-sweep skill with a per-ticket brief; doesn't fix code.
 model: sonnet
 ---
 
