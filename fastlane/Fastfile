@@ -282,7 +282,7 @@ lane :promote_beta_ios do
     build: formatted_build_number,
     platform: 'ios',
     release_type: 'store',
-    commit: resolve_release_commit(platform: 'ios', build_number: formatted_build_number)
+    resolve_commit: true
   )
 
   ensure_tag_pushed!(submission_tag) unless is_ci
@@ -481,7 +481,7 @@ lane :promote_beta_android do
     build: vcode,
     platform: 'android',
     release_type: 'store',
-    commit: resolve_release_commit(platform: 'android', build_number: vcode)
+    resolve_commit: true
   )
 
   ensure_tag_pushed!(submission_tag) unless is_ci

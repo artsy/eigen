@@ -82,7 +82,6 @@ lane :report_e2e_failure do |options|
   )
 end
 
-
 desc "Reports an Eigen release to Datadog Change Tracking"
 lane :report_datadog_release do |options|
   api_key = ENV['DATADOG_API_KEY']
@@ -99,9 +98,19 @@ lane :report_datadog_release do |options|
   channel       = options[:channel] # OTA channel (staging/production/canary); nil for store
   site          = ENV['DATADOG_SITE'] || 'datadoghq.com'
 
-  # The caller resolves the commit of the *build being released*. Store promotions run locally
-  # off an older build, so HEAD is the wrong commit — fall back to it only if nothing was passed.
-  commit_full  = (options[:commit].to_s.strip.empty? ? GIT_COMMIT_HASH : options[:commit])
+  # Resolve the commit of the *build being released*. Store promotions run locally off an older
+  # build, so HEAD is the wrong commit — resolve it from the ship tag (resolve_commit: true) and
+  # use 'unknown' rather than silently tagging HEAD if the tag can't be found. OTA publishes from
+  # HEAD, so HEAD is correct there. Done here (not at the call site) so the git fetch inside
+  # resolve_release_commit only runs when we're actually going to send the event.
+  commit_full =
+    if !options[:commit].to_s.strip.empty?
+      options[:commit]
+    elsif options[:resolve_commit]
+      resolve_release_commit(platform: platform, build_number: build) || 'unknown'
+    else
+      GIT_COMMIT_HASH
+    end
   commit_short = commit_full[0, 10]
 
   # iOS reports at submit-for-review and Android at the start of a staged rollout — neither is
@@ -120,6 +129,12 @@ lane :report_datadog_release do |options|
   tags << "build:#{build}" if build
   tags << "channel:#{channel}" if channel
 
+  # Datadog rejects null values in new_value, so drop any unset keys (e.g. channel on store events).
+  new_value = {
+    version: version, build: build, platform: platform,
+    release_type: release_type, channel: channel, commit: commit_full
+  }.compact
+
   payload = {
     data: {
       type: 'event',
@@ -133,7 +148,7 @@ lane :report_datadog_release do |options|
           author: { type: 'automation', name: 'fastlane' },
           changed_resource: { type: 'configuration', name: 'eigen' },
           impacted_resources: [{ type: 'service', name: 'eigen' }],
-          new_value: { version: version, build: build, platform: platform, release_type: release_type, channel: channel, commit: commit_full }
+          new_value: new_value
         }
       }
     }
@@ -641,11 +656,11 @@ def resolve_release_commit(platform:, build_number:)
   # Resolves the commit of the exact build being promoted from its ship-time tag
   # (ios-*-<build_number> / android-*-<build_number>), so Change Tracking points at the code in
   # the release rather than whatever HEAD happens to be on the machine running the promotion.
-  # Returns the full SHA, or nil if the tag can't be found unambiguously (caller falls back to HEAD).
+  # Returns the full SHA, or nil if the tag can't be found unambiguously (caller tags 'unknown').
   `git fetch --tags 2>/dev/null`
   ship_tags = `git tag -l '#{platform}-*-#{build_number}'`.split("\n")
   if ship_tags.length != 1
-    UI.important("⚠️ Could not resolve a release commit for #{platform} build #{build_number} (found #{ship_tags.length} matching tag(s)); Datadog will fall back to HEAD.")
+    UI.important("⚠️ Could not resolve a release commit for #{platform} build #{build_number} (found #{ship_tags.length} matching tag(s)); Datadog commit will be 'unknown'.")
     return nil
   end
 
