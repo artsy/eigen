@@ -12,6 +12,7 @@ const ADDRESS: SellSavedAddress = {
   country: "US",
   isDefault: true,
   phoneNumber: "555 0100",
+  phoneNumberCountryCode: "US",
 }
 
 describe("SellLocationStore", () => {
@@ -19,10 +20,18 @@ describe("SellLocationStore", () => {
     const store = createStore(sellLocationStoreModel)
 
     store.getActions().setAddress(ADDRESS)
-    expect(store.getState().phoneNumber).toBe("555 0100")
+    expect(store.getState()).toMatchObject({
+      phoneNumber: "555 0100",
+      phoneNumberCountryCode: "US",
+      phoneNumberAddressID: "address-1",
+    })
 
-    store.getActions().setPhoneNumber("555 0199")
-    store.getActions().setAddress({ ...ADDRESS, phoneNumber: "555 0123" })
-    expect(store.getState().phoneNumber).toBe("555 0199")
+    store.getActions().setPhoneNumber("+1 555 0199")
+    store.getActions().setAddress({ ...ADDRESS, internalID: "address-2", phoneNumber: "555 0123" })
+    expect(store.getState()).toMatchObject({
+      phoneNumber: "+1 555 0199",
+      phoneNumberCountryCode: null,
+      phoneNumberAddressID: "address-1",
+    })
   })
 })

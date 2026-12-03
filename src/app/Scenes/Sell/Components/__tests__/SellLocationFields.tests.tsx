@@ -17,6 +17,7 @@ const address = (internalID: string, overrides: Partial<SellSavedAddress> = {}) 
   country: "US",
   isDefault: false,
   phoneNumber: null,
+  phoneNumberCountryCode: null,
   ...overrides,
 })
 
