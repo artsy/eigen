@@ -37,9 +37,12 @@ Start a **fresh** Claude Code session inside `~/Artsy/eigen`, then use one of:
 /pbrw-bug-sweep                       # default: 5 tickets
 /pbrw-bug-sweep 3                     # pick 3 tickets
 /pbrw-bug-sweep PBRW-2301 PBRW-2298   # work on specific tickets
+/pbrw-bug-sweep resume                # after a /clear: carry on from the ledger
 ```
 
 Plain language works too: "sweep PBRW, 5 tickets" or "fix PBRW-2301".
+
+Claude keeps the batch's state in `~/Artsy/pbrw-evidence/batch-<date>.md`. It stops at two checkpoints: after triage and QA evidence, and between fixes. At each one you can `/clear` to drop the context it no longer needs, then run `/pbrw-bug-sweep resume`. Or just say continue. The first checkpoint saves the most.
 
 Use one batch per session. For more tickets, start a new session. Claude keeps notes between batches in its memory, so it won't retry tickets it already handled.
 
