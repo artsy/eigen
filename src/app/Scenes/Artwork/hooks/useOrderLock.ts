@@ -8,8 +8,9 @@ export interface OrderEndOptions {
   navigated?: boolean
 }
 
-// How long to keep the lock after a successful order if the screen never regains focus, e.g.
-// when the navigation didn't happen or the buttons aren't rendered inside a screen
+// The longest the lock is kept after a successful order. It covers the checkout opening, and
+// releases the lock if the screen never regains focus, e.g. when the navigation didn't happen or
+// the buttons aren't rendered inside a screen
 export const ORDER_LOCK_RELEASE_FALLBACK_MS = 3000
 
 /**
@@ -20,8 +21,9 @@ export const ORDER_LOCK_RELEASE_FALLBACK_MS = 3000
  * `pendingOrderButton` state re-renders.
  *
  * When an order succeeds, the lock is kept until the screen regains focus (the user comes back
- * from the checkout). Releasing it straight away would let the other button create a second order
- * while the checkout is still opening.
+ * from the checkout) or `ORDER_LOCK_RELEASE_FALLBACK_MS` pass, whichever comes first. Releasing it
+ * straight away would let the other button create a second order while the checkout is still
+ * opening.
  */
 export const useOrderLock = () => {
   const navigation = useContext(NavigationContext)
@@ -59,7 +61,7 @@ export const useOrderLock = () => {
       return
     }
 
-    // Keep the lock until the user is back on this screen
+    // Keep the lock until the user is back on this screen, or the fallback timeout passes
     releaseCleanupRef.current?.()
     const timeout = setTimeout(release, ORDER_LOCK_RELEASE_FALLBACK_MS)
     const unsubscribeFocus = navigation?.addListener("focus", release)
