@@ -24,8 +24,8 @@ Then run the preflight check (below) to confirm everything is ready.
 
 ### Also needed
 
-- **Tools:** `agent-device`, `gh` (logged in), `ffmpeg`, ImageMagick (`magick`), `adb`, Xcode.
-- **Connectors:** Atlassian (Jira) and Notion connected in Claude, and the Claude in Chrome extension for the video upload at the end.
+- **Tools:** `agent-device`, `gh` 2.99+ (logged in; older versions can't attach media, so `brew upgrade gh`), `ffmpeg`, ImageMagick (`magick`), `adb`, Xcode.
+- **Connectors:** Atlassian (Jira) and Notion connected in Claude.
 - **Evidence folder:** `~/Artsy/pbrw-evidence/` is where the videos and screenshots go. If Claude can't write there, run `/add-dir ~/Artsy/pbrw-evidence` in the session.
 - **Check it all at once:** `.claude/skills/pbrw-bug-sweep/scripts/preflight.sh`, run from inside `~/Artsy/eigen`.
 
@@ -45,16 +45,16 @@ Use one batch per session. For more tickets, start a new session. Claude keeps n
 
 ## What happens, and when it needs you
 
-| Step           | What Claude does                                                                                        | What you do                                                                 |
-| -------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| 1. Preflight   | Checks Metro, devices, stale simulator sessions, machine load                                           | Fix anything it flags (e.g. start Metro, OK closing a stale session)        |
-| 2. Triage      | Picks tickets from Jira, drops ones it can't handle (web views, iPad, social logins, feature requests…) | Review the shortlist. The picked tickets get **assigned to you**            |
-| 3. QA evidence | Downloads the QA videos from the Notion cards and reads them                                            | –                                                                           |
-| 4. Reproduce   | One agent per ticket drives the simulator or emulator. iOS and Android can run at the same time         | Hands off the devices while it runs                                         |
-| 5. Fix         | One ticket at a time: fix, test, check on device, commit, open a **draft PR** labelled `experimental`   | –                                                                           |
-| 6. Media       | Uploads the before/after videos into the PR descriptions via Chrome                                     | **Confirm no personal data is visible** (eigen is public). Keep Chrome open |
-| 7. Jira        | Moves fixed tickets to In Review with a link to the PR                                                  | –                                                                           |
-| 8. Wrap-up     | Results table, plus a list of what it couldn't reproduce and why                                        | **Decide** whether to close the not-reproduced tickets                      |
+| Step           | What Claude does                                                                                        | What you do                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| 1. Preflight   | Checks Metro, devices, stale simulator sessions, machine load                                           | Fix anything it flags (e.g. start Metro, OK closing a stale session) |
+| 2. Triage      | Picks tickets from Jira, drops ones it can't handle (web views, iPad, social logins, feature requests…) | Review the shortlist. The picked tickets get **assigned to you**     |
+| 3. QA evidence | Downloads the QA videos from the Notion cards and reads them                                            | –                                                                    |
+| 4. Reproduce   | One agent per ticket drives the simulator or emulator. iOS and Android can run at the same time         | Hands off the devices while it runs                                  |
+| 5. Fix         | One ticket at a time: fix, test, check on device, commit, open a **draft PR** labelled `experimental`   | –                                                                    |
+| 6. Media       | Uploads the before/after videos into the PR descriptions with `gh --attach`                             | **Confirm no personal data is visible** (eigen is public)            |
+| 7. Jira        | Moves fixed tickets to In Review with a link to the PR                                                  | –                                                                    |
+| 8. Wrap-up     | Results table, plus a list of what it couldn't reproduce and why                                        | **Decide** whether to close the not-reproduced tickets               |
 
 Expect roughly 3–5 minutes per reproduction, and 5–15 minutes per fix, depending on your machine.
 
@@ -87,13 +87,13 @@ On a laptop, fixers never run in parallel: two fixers' tsc and Jest runs at once
 
 ## Troubleshooting
 
-| Symptom                                    | Fix                                                                                                                                       |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| "DEVICE_IN_USE" or the simulator is locked | A leftover agent-device session. Preflight shows it; let Claude close it                                                                  |
-| Machine slows to a crawl                   | Look for heavy Jest runs: `ps -Ao pid,etime,command \| grep jest`. Claude shouldn't run `--findRelatedTests`; if it does, tell it to stop |
-| No keyboard on the Android emulator        | The default keyboard is agent-device's headless one. Claude switches it only for keyboard tickets                                         |
-| Popover never shows                        | Dev menu → Dev tools → turn off "Hide all onboarding popovers"                                                                            |
-| Video upload fails                         | Make sure the Chrome extension is connected and you're logged into GitHub in Chrome                                                       |
+| Symptom                                    | Fix                                                                                                                                                        |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "DEVICE_IN_USE" or the simulator is locked | A leftover agent-device session. Preflight shows it; let Claude close it                                                                                   |
+| Machine slows to a crawl                   | Look for heavy Jest runs: `ps -Ao pid,etime,command \| grep jest`. Claude shouldn't run `--findRelatedTests`; if it does, tell it to stop                  |
+| No keyboard on the Android emulator        | The default keyboard is agent-device's headless one. Claude switches it only for keyboard tickets                                                          |
+| Popover never shows                        | Dev menu → Dev tools → turn off "Hide all onboarding popovers"                                                                                             |
+| Video upload fails                         | Check that `gh --version` is 2.99+ and that you have write access to artsy/eigen; rerun `fill_pr_media.py`. It only touches the placeholders that are left |
 
 ## Files
 
@@ -106,6 +106,6 @@ On a laptop, fixers never run in parallel: two fixers' tsc and Jest runs at once
     ├── qa_video_sheet.sh← turns a QA video into one contact-sheet image
     ├── worktree_setup.sh← isolated checkout for model comparisons
     ├── pr_body.sh       ← fills the eigen PR template
-    └── fill_pr_media.py ← puts uploaded video links into a PR description
+    └── fill_pr_media.py ← uploads the before/after media into a PR description (gh --attach)
 .claude/agents/pbrw-reproducer.md, pbrw-fixer.md, pbrw-jira.md
 ```

@@ -13,14 +13,14 @@ Arguments: how many tickets (default 5) and/or specific `PBRW-XXXX` keys. One ba
 
 The main session is the **orchestrator** (it runs on the session's model, normally Opus). It only triages, reads QA evidence, writes briefs, picks models and keeps a short report per ticket. Everything heavy runs in a subagent with a fresh context that is thrown away afterwards:
 
-| Step                             | Who                                                  | Model                                      |
-| -------------------------------- | ---------------------------------------------------- | ------------------------------------------ |
-| Preflight                        | `.claude/skills/pbrw-bug-sweep/scripts/preflight.sh` | none                                       |
-| Triage, QA-video reading, briefs | orchestrator                                         | session model                              |
-| Reproduce one ticket             | `pbrw-reproducer` agent                              | Sonnet                                     |
-| Fix one ticket                   | `pbrw-fixer` agent                                   | Sonnet or Opus, chosen per ticket (step 5) |
-| Jira writes                      | `pbrw-jira` agent                                    | Haiku                                      |
-| PR media upload                  | `general-purpose` agent with the Chrome skill        | Sonnet                                     |
+| Step                             | Who                                                                      | Model                                      |
+| -------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------ |
+| Preflight                        | `.claude/skills/pbrw-bug-sweep/scripts/preflight.sh`                     | none                                       |
+| Triage, QA-video reading, briefs | orchestrator                                                             | session model                              |
+| Reproduce one ticket             | `pbrw-reproducer` agent                                                  | Sonnet                                     |
+| Fix one ticket                   | `pbrw-fixer` agent                                                       | Sonnet or Opus, chosen per ticket (step 5) |
+| Jira writes                      | `pbrw-jira` agent                                                        | Haiku                                      |
+| PR media upload                  | `.claude/skills/pbrw-bug-sweep/scripts/fill_pr_media.py` (`gh --attach`) | none                                       |
 
 Rules that keep cost down (all learned the hard way):
 
@@ -87,15 +87,12 @@ For model comparisons or parallel fixing on a bigger machine, use `.claude/skill
 
 ## 6. PR media and Jira (batched at the end)
 
-- **Media:** GitHub has no upload API. Spawn one Sonnet `general-purpose` agent for all PRs that loads the `claude-in-chrome` skill and:
+- **Media:** eigen is public, so first confirm with the user that no image shows personal data (profile, orders, addresses, inquiries). Then, for each PR, run `.claude/skills/pbrw-bug-sweep/scripts/fill_pr_media.py <PR> ~/Artsy/pbrw-evidence`. No agent or browser is needed.
 
-  1. opens each PR page;
-  2. injects a temporary `<input type=file>` and loads the files with `file_upload`;
-  3. dispatches a synthetic `drop` DragEvent on the comment textarea;
-  4. reads the `user-attachments` URLs, then **clears the textarea and never submits**;
-  5. runs `.claude/skills/pbrw-bug-sweep/scripts/fill_pr_media.py <PR> map.json` to swap the placeholders.
-
-  eigen is public: confirm with the user first that no image shows personal data (profile, orders, addresses, inquiries).
+  - It uploads every file the body's `_video:` / `_screenshot:` placeholders name with `gh pr edit --attach` (gh 2.99+), and puts each one in its table cell as a sized `<video>`/`<img>`.
+  - gh only rewrites Markdown references to uploaded URLs, never HTML tags, so the script edits the body twice: Markdown links first, then tags.
+  - A file that's missing or fails to upload stays as placeholder text, and the script exits non-zero.
+  - Uploading needs write access to artsy/eigen.
 
 - **Jira:** one `pbrw-jira` call for the batch: move PR tickets to In Review (31) with a comment linking the PR.
 

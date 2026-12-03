@@ -1,48 +1,95 @@
 #!/usr/bin/env python3
-"""fill_pr_media.py PR MAP.json  -- replace _video:/_screenshot: placeholders in a PR body with uploaded media.
+"""fill_pr_media.py PR MEDIA_DIR  -- upload the media a PR body's placeholders name, and put it in place.
 
-MAP.json: {"pbrw1650_before.mp4": "https://github.com/user-attachments/assets/...", ...}
-Parts whose file has no URL in the map are left as the original placeholder text.
+PR is a number (run from the eigen checkout) or a PR URL. Placeholders, written by pbrw-fixer, look like
+`_video: pbrw1650_before.mp4 (caption)_`, or several parts joined with ` + `. Each file is looked up in
+MEDIA_DIR; parts whose file isn't there stay as placeholder text.
+
+Needs gh >= 2.99 for `--attach`. gh only rewrites Markdown references (`![a](./f.png)`, `[a](./f.mp4)`) to
+the uploaded URL, never HTML tags, so this makes two edits: the first uploads with Markdown links where
+the placeholders were, the second turns those links into sized <img>/<video> tags for the table.
 """
-import json, os, re, subprocess, sys
+import os, re, subprocess, sys
 
-pr, map_path = sys.argv[1], sys.argv[2]
-urls = json.load(open(map_path))
-body = subprocess.check_output(
-    ["gh", "pr", "view", pr, "--json", "body", "-q", ".body"], text=True
-)
-if body.endswith("\n"):
-    body = body[:-1]
+if len(sys.argv) != 3:
+    sys.exit(__doc__)
+pr, media_dir = sys.argv[1], os.path.abspath(sys.argv[2])
+
+ver = subprocess.check_output(["gh", "--version"], text=True).split()[2]
+if tuple(int(x) for x in ver.split(".")[:2]) < (2, 99):
+    sys.exit(f"gh {ver} has no --attach: run `brew upgrade gh` (needs 2.99+)")
+
+
+def view(ref):
+    r = subprocess.run(
+        ["gh", "pr", "view", ref, "--json", "url,body", "-q", '.url + "\\n" + .body'], capture_output=True, text=True
+    )
+    if r.returncode:
+        sys.exit(r.stderr)
+    url, body = r.stdout.split("\n", 1)
+    return url, body.rstrip("\n")
+
+
+def edit(url, body, attach=()):
+    path = os.path.join(media_dir, f".pr_body_{os.getpid()}.md")
+    open(path, "w").write(body + "\n")
+    cmd = ["gh", "pr", "edit", url, "--body-file", path]
+    for f in attach:
+        cmd += ["--attach", f"./{f}"]
+    # cwd = media_dir: the --attach paths and the body's ./refs both resolve there
+    r = subprocess.run(cmd, cwd=media_dir, capture_output=True, text=True)
+    os.remove(path)
+    if r.returncode:  # stderr otherwise only carries gh's "hint:" noise
+        print(r.stderr, file=sys.stderr)
+    return r.returncode
+
+
+url, body = view(pr)
 
 CELL = re.compile(r"_(?:video|screenshot|image)s?: (.*?)_(?= \||$)", re.M)
-PART = re.compile(r"^(pbrw\d+[A-Za-z0-9_]*\.(?:mp4|png))(?: \((.*)\))?$")
+PART = re.compile(r"^(pbrw\d+[A-Za-z0-9_]*\.(?:mp4|mov|png|jpe?g|gif))(?: \((.*)\))?$")
+TOKEN = "media:"  # link text that marks this script's links for the second pass
+files = []
 
 
-def media(url, name):
-    if name.endswith(".mp4"):
-        return f'<video src="{url}" width="260"></video>'
-    return f'<img src="{url}" width="260" />'
-
-
-def repl(m):
-    inner = m.group(1)
+def to_links(m):
     out, changed = [], False
-    for part in [p.strip() for p in re.split(r" \+ (?=pbrw)", inner)]:
+    for part in [p.strip() for p in re.split(r" \+ (?=pbrw)", m.group(1))]:
         pm = PART.match(part)
-        if pm and pm.group(1) in urls:
-            tag = media(urls[pm.group(1)], pm.group(1))
+        if pm and os.path.isfile(os.path.join(media_dir, pm.group(1))):
+            name = pm.group(1)
+            files.append(name)
             cap = f"<br><sub>{pm.group(2)}</sub>" if pm.group(2) else ""
-            out.append(tag + cap)
+            out.append(f"[{TOKEN}{name}](./{name}){cap}")
             changed = True
         else:
             out.append(f"_{part}_")
     return "<br>".join(out) if changed else m.group(0)
 
 
-new = CELL.sub(repl, body)
-if new == body:
-    print(f"#{pr}: nothing replaced")
-    sys.exit(1)
-open(out := f"{os.environ.get('TMPDIR', '/tmp')}/pr_{pr}_body.md", "w").write(new + "\n")
-subprocess.check_call(["gh", "pr", "edit", pr, "--body-file", out])
-print(f"#{pr}: updated ({body.count('_video:') + body.count('_screenshot:')} placeholders seen)")
+linked = CELL.sub(to_links, body)
+if not files:
+    sys.exit(f"{url}: no placeholder names a file in {media_dir}")
+files = list(dict.fromkeys(files))
+upload_rc = edit(url, linked, files)
+
+# Second pass: uploaded links -> sized tags; links gh couldn't upload -> back to placeholder text.
+_, uploaded = view(url)
+LINK = re.compile(r"\[" + re.escape(TOKEN) + r"([^\]]+)\]\(([^)\s]+)\)")
+
+
+def to_tag(m):
+    name, src = m.group(1), m.group(2)
+    if not src.startswith("https://"):
+        return f"_{name}_"
+    if name.endswith((".mp4", ".mov")):
+        return f'<video src="{src}" width="260"></video>'
+    return f'<img src="{src}" width="260" />'
+
+
+final = LINK.sub(to_tag, uploaded)
+failed = [n for n in files if f"_{n}_" in final]
+if edit(url, final) != 0:
+    sys.exit(f"{url}: second edit failed; the body still has [{TOKEN}...] links")
+print(f"{url}: {len(files) - len(failed)}/{len(files)} files uploaded" + (f"; failed: {', '.join(failed)}" if failed else ""))
+sys.exit(1 if failed or upload_rc else 0)

@@ -82,6 +82,8 @@ fi
 
 # GitHub
 gh auth status >/dev/null 2>&1 && ok "gh authenticated" || bad "gh not authenticated (gh auth login)"
+ghv=$(gh --version | awk 'NR==1{print $3}')
+[ "$(printf '%s\n' 2.99.0 "$ghv" | sort -V | head -1)" = 2.99.0 ] && ok "gh $ghv has --attach" || bad "gh $ghv is too old for --attach (brew upgrade gh, needs 2.99+)"
 
 # Machine load: fixers and checks must not pile up on the laptop (yarn start's relay --watch is expected)
 heavy=$(ps -Ao command | grep -E "jest|tsc|relay-compiler" | grep -v grep | grep -v -- "--watch" | grep -c "/eigen")
