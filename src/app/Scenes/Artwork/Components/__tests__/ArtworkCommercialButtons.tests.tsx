@@ -332,6 +332,10 @@ describe("ArtworkCommercialButtons", () => {
   })
 
   describe("commits", () => {
+    afterEach(() => {
+      jest.mocked(Alert.alert).mockRestore?.()
+    })
+
     it("the Partner Offer mutation when a partner offer is present", async () => {
       const artwork = {
         ...ArtworkFixture,
@@ -511,7 +515,7 @@ describe("ArtworkCommercialButtons", () => {
     })
 
     it("lets Purchase create an order after a Make Offer order fails", async () => {
-      const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {})
+      jest.spyOn(Alert, "alert").mockImplementation(() => {})
       const artwork = {
         ...ArtworkFixture,
         isAcquireable: true,
@@ -532,7 +536,6 @@ describe("ArtworkCommercialButtons", () => {
       expect(env.mock.getMostRecentOperation().request.node.operation.name).toBe(
         "useCreateOrderMutation"
       )
-      alertSpy.mockRestore()
     })
 
     it("doesn't let Purchase create an order while the Make Offer checkout is opening", async () => {
@@ -559,6 +562,35 @@ describe("ArtworkCommercialButtons", () => {
 
       // Tapped before the checkout covers the artwork screen
       await fireEvent.press(screen.getByText("Purchase"))
+
+      expect(env.mock.getAllOperations()).toHaveLength(0)
+      expect(navigate).not.toHaveBeenCalled()
+    })
+
+    it("doesn't let Make Offer create an order while the Purchase checkout is opening", async () => {
+      const artwork = {
+        ...ArtworkFixture,
+        isAcquireable: true,
+        isOfferable: true,
+        isInquireable: false,
+      }
+
+      const { env, mockResolveLastOperation } = await renderWithRelay({
+        Artwork: () => artwork,
+        Me: () => meFixture,
+      })
+
+      await fireEvent.press(screen.getByText("Purchase"))
+      await mockResolveLastOperation({
+        CommerceOrderWithMutationSuccess: () => ({
+          order: { internalID: "buyNowID", mode: "BUY" },
+        }),
+      })
+      expect(navigate).toHaveBeenCalledWith("/orders/buyNowID", expect.anything())
+      jest.mocked(navigate).mockClear()
+
+      // Tapped before the checkout covers the artwork screen
+      await fireEvent.press(screen.getByText("Make an Offer"))
 
       expect(env.mock.getAllOperations()).toHaveLength(0)
       expect(navigate).not.toHaveBeenCalled()
