@@ -7,20 +7,21 @@ description: Triage eigen bugs on the PBRW Jira board (Applause and internal mob
 
 Run it from the root of the eigen checkout (`~/Artsy/eigen`). Scripts live in `.claude/skills/pbrw-bug-sweep/scripts/`; the agents in `.claude/agents/pbrw-*.md`. All paths below are relative to the eigen checkout.
 
-Arguments: how many tickets (default 5) and/or specific `PBRW-XXXX` keys, or `resume` to carry on with the batch in the ledger after a `/clear` (see below). One batch per fresh session. Keep a short note per batch in your Claude memory (tickets tried, PRs, not reproduced and why) so the next batch can skip them.
+Arguments: how many tickets (default 5) and/or specific `PBRW-XXXX` keys, or `resume` to carry on with an unfinished batch from the ledger (see below). One batch per fresh session. Keep a short note per batch in your Claude memory (tickets tried, PRs, not reproduced and why) so the next batch can skip them.
 
 ## How this skill spends tokens
 
-The main session is the **orchestrator** (it runs on the session's model, normally Opus). It only triages, reads QA evidence, writes briefs, picks models and keeps a short report per ticket. Everything heavy runs in a subagent with a fresh context that is thrown away afterwards:
+The main session is the **orchestrator** (it runs on the session's model, normally Opus). It only reviews the shortlist with the user, picks models, spawns agents and keeps the ledger up to date. It never reads Jira descriptions, Notion pages or QA videos itself. Everything heavy runs in a subagent with a fresh context that is thrown away afterwards:
 
-| Step                             | Who                                                                      | Model                                      |
-| -------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------ |
-| Preflight                        | `.claude/skills/pbrw-bug-sweep/scripts/preflight.sh`                     | none                                       |
-| Triage, QA-video reading, briefs | orchestrator                                                             | session model                              |
-| Reproduce one ticket             | `pbrw-reproducer` agent                                                  | Sonnet                                     |
-| Fix one ticket                   | `pbrw-fixer` agent                                                       | Sonnet or Opus, chosen per ticket (step 5) |
-| Jira writes                      | `pbrw-jira` agent                                                        | Haiku                                      |
-| PR media upload                  | `.claude/skills/pbrw-bug-sweep/scripts/fill_pr_media.py` (`gh --attach`) | none                                       |
+| Step                                   | Who                                                                      | Model                                      |
+| -------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------ |
+| Preflight                              | `.claude/skills/pbrw-bug-sweep/scripts/preflight.sh`                     | none                                       |
+| Triage, QA-video reading, briefs       | `pbrw-triage` agent                                                      | Opus                                       |
+| Shortlist review, model choice, ledger | orchestrator                                                             | session model                              |
+| Reproduce one ticket                   | `pbrw-reproducer` agent                                                  | Sonnet                                     |
+| Fix one ticket                         | `pbrw-fixer` agent                                                       | Sonnet or Opus, chosen per ticket (step 5) |
+| Jira writes                            | `pbrw-jira` agent                                                        | Haiku                                      |
+| PR media upload                        | `.claude/skills/pbrw-bug-sweep/scripts/fill_pr_media.py` (`gh --attach`) | none                                       |
 
 Rules that keep cost down (all learned the hard way):
 
@@ -29,9 +30,9 @@ Rules that keep cost down (all learned the hard way):
 - Jira writes return ~3k tokens each (no response trimming on edits), so they always go through `pbrw-jira`, batched.
 - Never `yarn test --findRelatedTests`: through GlobalStore it pulls in most of the suite, never finishes and overloads the laptop. Run the touched test files with `--maxWorkers=2`.
 
-## Ledger and `/clear` checkpoints
+## Ledger
 
-Each batch's state lives in a ledger file, `~/Artsy/pbrw-evidence/batch-<YYYY-MM-DD-HHMM>.md`, so the user can `/clear` between steps without losing anything. Create it at the end of triage. Update it as each step finishes, before saying anything else. One section per ticket:
+Each batch's state lives in a ledger file, `~/Artsy/pbrw-evidence/batch-<YYYY-MM-DD-HHMM>.md`, so nothing is lost to auto-compaction or a session that dies. `pbrw-triage` creates it; after that the orchestrator updates it as each step finishes, before saying anything else. Agents read their ticket's section from it, so briefs and reports don't pass through the orchestrator's context twice. One section per ticket:
 
 ```
 ## PBRW-<N>: <title>
@@ -46,12 +47,9 @@ Each batch's state lives in a ledger file, `~/Artsy/pbrw-evidence/batch-<YYYY-MM
 
 At the top, keep the batch-level facts a resumed session needs: the user's accountId, the gh handle, the device UDID and serial, the branch the main checkout was on at the start, and the tickets dropped in triage and why.
 
-**Checkpoints.** Claude can't run `/clear` itself. At each checkpoint, update the ledger, then end the turn with one line: "Checkpoint: the ledger is up to date. You can `/clear` and run `/pbrw-bug-sweep resume`, or say continue." Then wait.
+**Don't stop for context.** The heavy reading happens in subagents, so the orchestrator's context stays small and the sweep runs straight through. Never pause for, or suggest, a `/clear`. If the conversation gets auto-compacted, re-read the ledger before the next step: the ledger is the source of truth, not your memory of the conversation.
 
-1. **After step 2**, before reproducing. This is the checkpoint that saves the most: triage's Jira results, the Notion pages and the QA contact sheets make up most of the session's context, and the briefs in the ledger hold everything the later steps need.
-2. **After each fix in step 5**, before the next ticket. The next ticket only needs its own ledger section.
-
-**`resume`:** read the newest `batch-*.md` that still has unfinished tickets, and say where it stands in one line. Rerun only the Metro and device lines of preflight. Then continue from the first unfinished step: reproduce the `picked` tickets, fix the `reproduced` ones one at a time, then media, Jira and wrap-up. Never redo triage or re-read QA evidence the ledger already summarises. A ticket left at `fixing` means the session ended in the middle of a fix. Before anything else, check `git status`, `git branch --list '*PBRW-<N>*'` and `gh pr list --head <branch>`. Record the PR if there is one; otherwise ask the user whether to continue the half-done branch or start the fix again.
+**`resume`** (when a session died or was closed in the middle of a batch): read the newest `batch-*.md` that still has unfinished tickets, and say where it stands in one line. Rerun only the Metro and device lines of preflight. Then continue from the first unfinished step: reproduce the `picked` tickets, fix the `reproduced` ones one at a time, then media, Jira and wrap-up. Never redo triage or re-read QA evidence the ledger already summarises. A ticket left at `fixing` means the session ended in the middle of a fix. Before anything else, check `git status`, `git branch --list '*PBRW-<N>*'` and `gh pr list --head <branch>`. Record the PR if there is one; otherwise ask the user whether to continue the half-done branch or start the fix again.
 
 ## 0. Preflight
 
@@ -63,7 +61,9 @@ Run `.claude/skills/pbrw-bug-sweep/scripts/preflight.sh`. It only checks; it nev
 - **Heavy jest/tsc processes already running** → ask before starting.
 - Once per batch, take one downscaled screenshot per device to confirm both are logged into **staging** (purple ring around the Dynamic Island on iOS).
 
-## 1. Triage (no device)
+## 1. Triage (no device): `pbrw-triage`, job SHORTLIST
+
+Get the user's accountId once from `atlassianUserInfo`, then spawn `pbrw-triage` with the job, the count or keys, the accountId, the keys to skip (from the sweep memory) and the new ledger path. It does steps 1–3 below and returns the ranked candidates. Step 4 is yours.
 
 1. Query open eigen tickets (cloudId `artsyproduct.atlassian.net`, get the user's accountId once from `atlassianUserInfo`):
    `project = PBRW AND status = "To Do" AND (labels in (mobile, eigen) OR reporter = 5a68a5c00645002e2794c344) AND summary !~ "energy" AND (assignee is EMPTY OR assignee = currentUser()) AND key not in (<keys already tried — from your memory notes>) ORDER BY priority DESC, created DESC` with fields `summary, priority, labels, created`.
@@ -75,17 +75,19 @@ Run `.claude/skills/pbrw-bug-sweep/scripts/preflight.sh`. It only checks; it nev
 3. For the ~2× shortlist, **fetch the descriptions** (`fields: ["description"]`). Applause tickets have steps and environment; internal QA tickets only link to a Notion card. Several picks only fall out at this point.
 4. Show the user the shortlist (key, title, why promising) and what was dropped and why. Assign the picked tickets to the user via `pbrw-jira`.
 
-## 2. Read the QA evidence before reproducing (orchestrator)
+## 2. Read the QA evidence before reproducing: `pbrw-triage`, job BRIEFS
+
+Spawn it with the picked keys and the ledger path. It does the steps below and writes the briefs into the ledger.
 
 Titles alone are not enough: in the trial, both misses were tickets whose real steps (city, gesture, list size, a sold artwork) were only in the QA video.
 
 - **Internal QA (Notion card):** `notion-fetch` the card URL from the description → `notion-get-file-download-urls` for each `notion-file-block://` video/image → `.claude/skills/pbrw-bug-sweep/scripts/qa_video_sheet.sh '<signed url>' <scratchpad>/qa<N>` (the URL expires in 5 minutes, so run it right away). Read only the resulting `sheet.png`.
 - **Applause:** the description has steps; attachment links may need a login. Try the video link with the same script; skip if it isn't downloadable.
-- Write down per ticket: platform, exact path through the app, data conditions (list size, item state, city), and the moment the bug shows. This goes into the reproducer brief. Write the briefs into the ledger, then stop at **checkpoint 1**.
+- Write down per ticket: platform, exact path through the app, data conditions (list size, item state, city), and the moment the bug shows. This goes into the reproducer brief. Write the brief into the ticket's ledger section.
 
 ## 3. Reproduce — `pbrw-reproducer` (Sonnet)
 
-Spawn one `pbrw-reproducer` agent per ticket with the brief: ticket text, what the QA video shows, the platform to use, code leads if you have any, and the evidence file name, `pbrw<N>_<ios|android>_before.<mp4|png>`, so the two platforms never overwrite each other.
+Spawn one `pbrw-reproducer` agent per ticket. Give it the ledger path and the key (its brief is that ticket's section), its device and session, and the evidence file name, `pbrw<N>_<ios|android>_before.<mp4|png>`, so the two platforms never overwrite each other.
 
 - One reproducer per device can run in parallel (one on the iOS simulator, one on the Android emulator). Tell each which device and `agent-device` session is theirs (`pbrw-ios` with the `IOS_UDID`, `pbrw-android` with the serial). Neither may reload Metro while the other runs.
 - Default platform is the one in the report; try the other only if the code suggests a platform difference.
@@ -106,8 +108,8 @@ Trial evidence (2026-12-01, blind review): on a one-prop fix Sonnet scored 8/10 
 
 1. The orchestrator sets the ticket to `fixing` in the ledger, checks the main checkout is clean and tells the fixer the branch name `<gh-handle>/PBRW-<N>-<slug>`, where `<gh-handle>` is the user's GitHub login (`gh api user -q .login`, look it up once per batch) (from latest `origin/main`).
 2. The fixer makes the fix and a test that fails without it, runs the checks, verifies on the device the reproducer used, records the after evidence, commits `fix(PBRW-<N>): <what users now see>` and opens the draft PR.
-3. Pass it the reproducer's full report (steps, root cause, evidence names) from the ledger, so it doesn't re-investigate.
-4. When it reports back, record the model, branch and PR in the ledger. On `NO PR`, set `fix failed` with the reason and move on; don't retry with another model unless the user asks. On `NEEDS NATIVE BUILD`, ask the user to run `yarn ios` / `yarn android` and then spawn the fixer again on the same branch. If another ticket is waiting, stop at **checkpoint 2**.
+3. Give it the ledger path and the key. The ticket's section holds the reproducer's full report (steps, root cause, evidence names), so it doesn't re-investigate.
+4. When it reports back, record the model, branch and PR in the ledger. On `NO PR`, set `fix failed` with the reason and move on; don't retry with another model unless the user asks. On `NEEDS NATIVE BUILD`, ask the user to run `yarn ios` / `yarn android` and then spawn the fixer again on the same branch.
 
 For model comparisons or parallel fixing on a bigger machine, use `.claude/skills/pbrw-bug-sweep/scripts/worktree_setup.sh` (isolated worktrees from `origin/main`). Metro doesn't serve worktrees, so their fixes need the branch checked out in the main checkout for device verification.
 

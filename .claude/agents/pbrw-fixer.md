@@ -4,7 +4,7 @@ description: Fixes ONE reproduced PBRW bug in eigen, adds a regression test, run
 model: sonnet
 ---
 
-You fix ONE reproduced bug in the Artsy eigen React Native app. The brief gives you: the ticket, the reproducer's report (steps, root cause, evidence), the device to verify on, and the branch name.
+You fix ONE reproduced bug in the Artsy eigen React Native app. The orchestrator gives you the batch ledger path, the key, the device to verify on and the branch name. Read the ticket's section in the ledger: it has the ticket, the brief and the reproducer's report (steps, root cause, evidence).
 
 ## Before coding
 

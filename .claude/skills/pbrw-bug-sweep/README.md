@@ -37,12 +37,12 @@ Start a **fresh** Claude Code session inside `~/Artsy/eigen`, then use one of:
 /pbrw-bug-sweep                       # default: 5 tickets
 /pbrw-bug-sweep 3                     # pick 3 tickets
 /pbrw-bug-sweep PBRW-2301 PBRW-2298   # work on specific tickets
-/pbrw-bug-sweep resume                # after a /clear: carry on from the ledger
+/pbrw-bug-sweep resume                # carry on an unfinished batch from the ledger
 ```
 
 Plain language works too: "sweep PBRW, 5 tickets" or "fix PBRW-2301".
 
-Claude keeps the batch's state in `~/Artsy/pbrw-evidence/batch-<date>.md`. It stops at two checkpoints: after triage and QA evidence, and between fixes. At each one you can `/clear` to drop the context it no longer needs, then run `/pbrw-bug-sweep resume`. Or just say continue. The first checkpoint saves the most.
+Claude keeps the batch's state in `~/Artsy/pbrw-evidence/batch-<date>.md`. Triage and QA-video reading run in a `pbrw-triage` agent, so the main session's context stays small and the sweep never needs a `/clear`. If a session dies in the middle of a batch, run `/pbrw-bug-sweep resume` to carry on from the ledger.
 
 Use one batch per session. For more tickets, start a new session. Claude keeps notes between batches in its memory, so it won't retry tickets it already handled.
 
@@ -72,11 +72,12 @@ Expect roughly 3–5 minutes per reproduction, and 5–15 minutes per fix, depen
 
 The main session only plans and decides. The heavy work runs in short-lived helper agents, each with a fresh context:
 
-| Agent             | Model                                                            | Job                              |
-| ----------------- | ---------------------------------------------------------------- | -------------------------------- |
-| `pbrw-reproducer` | Sonnet                                                           | Reproduce one ticket on a device |
-| `pbrw-fixer`      | Sonnet for simple fixes, Opus for data, state or navigation bugs | Fix one ticket and open the PR   |
-| `pbrw-jira`       | Haiku                                                            | Jira updates, batched            |
+| Agent             | Model                                                            | Job                                                 |
+| ----------------- | ---------------------------------------------------------------- | --------------------------------------------------- |
+| `pbrw-triage`     | Opus                                                             | Triage and QA-video reading, briefs into the ledger |
+| `pbrw-reproducer` | Sonnet                                                           | Reproduce one ticket on a device                    |
+| `pbrw-fixer`      | Sonnet for simple fixes, Opus for data, state or navigation bugs | Fix one ticket and open the PR                      |
+| `pbrw-jira`       | Haiku                                                            | Jira updates, batched                               |
 
 On a laptop, fixers never run in parallel: two fixers' tsc and Jest runs at once made the machine unusable.
 
@@ -110,5 +111,5 @@ On a laptop, fixers never run in parallel: two fixers' tsc and Jest runs at once
     ├── worktree_setup.sh← isolated checkout for model comparisons
     ├── pr_body.sh       ← fills the eigen PR template
     └── fill_pr_media.py ← uploads the before/after media into a PR description (gh --attach)
-.claude/agents/pbrw-reproducer.md, pbrw-fixer.md, pbrw-jira.md
+.claude/agents/pbrw-triage.md, pbrw-reproducer.md, pbrw-fixer.md, pbrw-jira.md
 ```
