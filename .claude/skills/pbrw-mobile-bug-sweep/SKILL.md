@@ -41,7 +41,7 @@ Each batch's state lives in a ledger file, `~/Artsy/pbrw-evidence/batch-<YYYY-MM
 - brief: <the reproducer brief: exact path, data conditions, what the QA video shows, code leads>
 - repro: <reproducer report, as returned: steps, root cause file:line, confidence, evidence paths>
 - fixer model: sonnet | opus (<why>)
-- branch / PR: <branch>, <PR URL>
+- branch / PR: <branch>, <PR URL>, labels: experimental, pbrw-mobile-bug-sweep
 - notes: <anything left behind on staging or the device>
 ```
 

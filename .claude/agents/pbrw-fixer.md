@@ -41,7 +41,8 @@ You fix ONE reproduced bug in the Artsy eigen React Native app. The orchestrator
   - what you checked on device;
   - a `| Platform | Before | After |` table whose cells are placeholders like `_video: pbrw<N>_ios_before.mp4 (caption)_`.
 - Open a PR only if the test fails without the fix and passes with it, the checks pass, and the device shows the fix. Otherwise commit on the branch without pushing (so the checkout is clean for the next ticket) and report `NO PR` with the reason.
-- Push, then run `gh pr create --draft --label experimental --assignee @me --body-file body.md`. If `gh pr list --head <branch>` already shows a PR, edit that one instead.
+- Push, then run `gh pr create --draft --label experimental --label pbrw-mobile-bug-sweep --assignee @me --body-file body.md`. If `gh pr list --head <branch>` already shows a PR, edit that one instead and make sure both labels are on it (`gh pr edit <PR> --add-label experimental --add-label pbrw-mobile-bug-sweep`). If `gh` says a label doesn't exist, report that in your last line instead of creating it.
+- Also record the labels in the ledger: add `labels: experimental, pbrw-mobile-bug-sweep` to the `branch / PR` line of the ticket's section.
 
 ## Report (under ~20 lines)
 
