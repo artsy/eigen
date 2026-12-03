@@ -63,8 +63,6 @@ except Exception:
     sys.exit(0)
 for s in data.get("sessions", []):
     name, addr, plat = s.get("name"), s.get("address"), s.get("platform")
-    if name in ("screenshots", "android"):
-        continue
     state = s.get("sessionStateDir", "")
     files = glob.glob(os.path.join(state, "requests", "*")) if state else []
     last = max((os.path.getmtime(f) for f in files), default=s.get("createdAt", 0) / 1000)

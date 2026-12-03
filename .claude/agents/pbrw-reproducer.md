@@ -16,14 +16,15 @@ The orchestrator's brief gives you: the ticket, what the QA video shows (trust t
 - Max ~3 attempts per platform or entry point. Read the code path first and form a hypothesis before tapping around.
 - Clean up test data you create on staging (saved works, lists, itineraries), or say exactly what's left.
 
-## Device tooling
+## Device tooling: `agent-device`, on both platforms
 
-- `.claude/skills/screenshots/scripts/sim.sh`: `shot <platform> <out.png>`, `open <platform> <path>` (opens `artsy://<path>`), `tap`, `swipe`, `back android`, `restart`, and `close ios` when done. iOS taps are in points (screenshot px ÷ 3). Set `IOS_UDID` if the brief gives one. If agent-device says SESSION_NOT_FOUND: `agent-device open net.artsy.artsy --platform ios --udid $IOS_UDID --session screenshots`.
-- Always downscale screenshots before reading them: `magick in.png -resize 33% small.png`. The iOS accessibility snapshot and `uiautomator dump` miss most RN elements, so use screenshots for tap targets.
-- Video:
-  - iOS: `xcrun simctl io $IOS_UDID recordVideo <file> &`, then `kill -INT` it. It only writes frames on screen change, so start it right before the action.
-  - Android: `adb shell screenrecord --time-limit N /sdcard/x.mp4`, then pull it after N+3 s.
-  - To check a transition, tile frames: `ffmpeg -i in.mp4 -vf fps=10,scale=240:-2,tile=6x3 sheet.png`. Read the sheet, not single frames.
+- Use the session the brief gives you (`pbrw-ios` or `pbrw-android`) and put `--session <name>` on every command. If it isn't open yet: `agent-device open net.artsy.artsy --platform ios --udid $IOS_UDID --session pbrw-ios`, or `agent-device open net.artsy.app --platform android --serial <serial> --session pbrw-android`. Leave it open when you're done; the orchestrator closes it.
+- Deep links: `agent-device open "artsy://<path>" --session <name>`. The first one on a simulator can stop at an "Open in Artsy?" prompt: `agent-device alert accept`.
+- Navigate with `snapshot -i`, then `press @eN --settle` and `back --settle`. RN rows and buttons are often missing from the snapshot. Then take a screenshot and `press <x> <y>`, where x and y are screenshot pixels ÷ the scale (iOS screenshots are in points, Android in pixels).
+- Screenshots: `agent-device screenshot <file> --scale 0.33` for reading. Leave out `--scale` for evidence.
+- A red screen or LogBox: `agent-device react-native dismiss-overlay`. Fresh JS state: `open net.artsy.<artsy|app> --relaunch`.
+- Video: `agent-device record start <file.mp4>` right before the steps and `record stop` right after. Taps and scrolls are drawn on the video, and Android's 180 s limit and file finalising are handled. Keep clips short.
+- To read a recording, tile frames: `ffmpeg -i in.mp4 -vf fps=10,scale=240:-2,tile=6x3 sheet.png`. Read the sheet, not single frames. `agent-device record contact-sheet` works too, but its sheet is ~1500 px wide, so downscale it first.
 - Evidence goes in `~/Artsy/pbrw-evidence/pbrw<N>_before.<mp4|png>`.
 - Gotchas:
   - The `dev-menu` deep link opens the Artsy dev menu.

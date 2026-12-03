@@ -31,7 +31,7 @@ You fix ONE reproduced bug in the Artsy eigen React Native app. The brief gives 
 
 ## Device verification and PR
 
-- Verify on the device from the brief with the same steps (Metro serves the main checkout; reload with `curl -X POST http://localhost:8081/reload` only if no other agent is using a device). Record `~/Artsy/pbrw-evidence/pbrw<N>_after.<mp4|png>`. See `.claude/agents/pbrw-reproducer.md` for device tooling and gotchas.
+- Verify on the device from the brief with the same steps (Metro serves the main checkout; reload with `curl -X POST http://localhost:8081/reload` only if no other agent is using a device). Record `~/Artsy/pbrw-evidence/pbrw<N>_after.<mp4|png>`. Record it with `agent-device record start/stop` in the reproducer's session (`pbrw-ios` / `pbrw-android`). See `.claude/agents/pbrw-reproducer.md` for device tooling and gotchas.
 - Commit `fix(PBRW-<N>): <what users now see>`.
 - Build the body: write the description to a file, then run `.claude/skills/pbrw-bug-sweep/scripts/pr_body.sh "[PBRW-<N>](https://artsyproduct.atlassian.net/browse/PBRW-<N>)" desc.md <android x|space> <ios x|space> <ui x|space> <tests x|space> "<changelog line>" > body.md`.
 - The description covers:

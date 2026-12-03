@@ -62,7 +62,7 @@ Titles alone are not enough: in the trial, both misses were tickets whose real s
 
 Spawn one `pbrw-reproducer` agent per ticket with the brief: ticket text, what the QA video shows, the platform to use, code leads if you have any, and the evidence file name.
 
-- One reproducer per device can run in parallel (one on the iOS simulator, one on the Android emulator). Tell each which device is theirs. Neither may reload Metro while the other runs.
+- One reproducer per device can run in parallel (one on the iOS simulator, one on the Android emulator). Tell each which device and `agent-device` session is theirs (`pbrw-ios` with the `IOS_UDID`, `pbrw-android` with the serial). Neither may reload Metro while the other runs.
 - Default platform is the one in the report; try the other only if the code suggests a platform difference.
 - After a miss, check whether the brief was missing a condition from the video before trying again. Don't retry blind.
 
@@ -98,16 +98,16 @@ For model comparisons or parallel fixing on a bigger machine, use `.claude/skill
 
 ## 7. Wrap up
 
-Report a table: ticket → result → PR → model used → one-line fix. List not-reproduced and skipped tickets with reasons. **Ask** before closing not-reproduced tickets. The usual action, via `pbrw-jira`: comment "Not reproducible on <build/platforms>: <what was tried>", then Closed (51). Note anything left behind (test data on staging, dev toggles changed). Update your memory notes with the batch.
+Report a table: ticket → result → PR → model used → one-line fix. List not-reproduced and skipped tickets with reasons. **Ask** before closing not-reproduced tickets. The usual action, via `pbrw-jira`: comment "Not reproducible on <build/platforms>: <what was tried>", then Closed (51). Close the device sessions (`agent-device close --session pbrw-ios`, and the same for `pbrw-android`). Note anything left behind (test data on staging, dev toggles changed). Update your memory notes with the batch.
 
 ## Gotchas
 
 **Devices**
 
-- `sim.sh` is `.claude/skills/screenshots/scripts/sim.sh`. iOS taps are in points (screenshot px ÷ 3). Set `IOS_UDID` when several runtimes exist.
+- All device work goes through `agent-device` (screenshots, taps, deep links and `record start/stop`); the agents have the commands. Sessions are `pbrw-ios` and `pbrw-android`; the fixer reuses the reproducer's. Pass `--udid`/`--serial` when several devices are booted.
 - agent-device can't do a held iOS interactive edge swipe (`swipe` rejects x=0, `gesture swipe left-edge` is a fling). Bugs on the swipe-back gesture need the user to do the swipe by hand, or a Simulator-level drag.
 - The iOS accessibility snapshot and Android `uiautomator dump` miss most RN rows and buttons, so tap targets come from downscaled screenshots.
-- `simctl io recordVideo` only writes frames when the screen changes: start it right before the action. Pull Android `screenrecord` files only after the time limit + 3 s, or you get "moov atom not found".
+- Recordings only get frames when the screen changes, so start `record start` right before the action.
 - **Android soft keyboard:** the default IME may be agent-device's headless helper. Check it with `adb shell settings get secure default_input_method`, switch with `adb shell ime set com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME`, and restore it after.
 - Ask before granting device permissions; declining a location prompt is fine.
 
