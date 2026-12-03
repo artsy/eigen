@@ -3,7 +3,7 @@ name: pbrw-mobile-bug-sweep
 description: Triage eigen bugs on the PBRW Jira board (Applause and internal mobile QA reports), reproduce them on the local simulator and emulator, fix them and open draft PRs with before/after evidence, then move the Jira tickets. Use when the user asks to "sweep PBRW", "fix N PBRW bugs", "go through the Applause tickets", "fix 5 more", or names PBRW ticket keys to reproduce and fix.
 ---
 
-# PBRW Bug Sweep
+# PBRW Mobile Bug Sweep
 
 Run it from the root of the eigen checkout (`~/Artsy/eigen`). Scripts live in `.claude/skills/pbrw-mobile-bug-sweep/scripts/`; the agents in `.claude/agents/pbrw-*.md`. All paths below are relative to the eigen checkout.
 
@@ -65,7 +65,9 @@ Run `.claude/skills/pbrw-mobile-bug-sweep/scripts/preflight.sh`. It only checks;
 
 Get the user's accountId once from `atlassianUserInfo`, then spawn `pbrw-triage` with the job, the count or keys, the accountId and the new ledger path. It does steps 1–3 below, writes a Jira write plan into the ledger, and returns the ranked candidates with a one-line plan per ticket. Step 4 is yours.
 
-1. Query open eigen tickets (cloudId `artsyproduct.atlassian.net`, get the user's accountId once from `atlassianUserInfo`):
+When the user names keys, triage fetches exactly those tickets instead of running the query. It never drops a named ticket for being labelled, assigned to someone else or not in To Do; it notes the fact in the plan for the user to decide.
+
+1. Query open eigen tickets (cloudId `artsyproduct.atlassian.net`):
    `project = PBRW AND status = "To Do" AND (labels in (mobile, eigen) OR reporter = 5a68a5c00645002e2794c344) AND summary !~ "energy" AND (assignee is EMPTY OR assignee = currentUser()) AND (labels is EMPTY OR labels not in (pbrw-mobile-bug-sweep, pbrw-mobile-bug-sweep-needs-setup, pbrw-mobile-bug-sweep-needs-info)) ORDER BY priority DESC, created DESC` with fields `summary, priority, labels, created`.
 2. Drop by title first:
    - **Web views.** Check `src/app/Navigation/routes.tsx` for `webViewRoute`. Checkout and address forms (`/orders/:orderID`) and live auctions are artsy.net, so Force bugs.
@@ -79,18 +81,19 @@ Get the user's accountId once from `atlassianUserInfo`, then spawn `pbrw-triage`
 
 Triage reads every shortlisted ticket anyway, so it records what it found. That way the next sweep, by anyone, doesn't read the same ticket again. The `pbrw-mobile-bug-sweep` labels are what later sweeps skip.
 
-| Finding                                                         | Labels added                                           | Comment                                 | Assign   |
-| --------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------- | -------- |
-| `PICK`: eigen app bug, picked this batch                        | `mobile`, `eigen`, `pbrw-mobile-bug-sweep`             | none (the PR comment comes in step 6)   | the user |
-| `LATER`: eigen app bug, not picked this batch                   | `mobile`, `eigen` only, so it comes back next sweep    | none                                    | no       |
-| `SKIP`: web view, checkout or live auction (artsy.net)          | `force`, `pbrw-mobile-bug-sweep`                       | where it lives and why it's a Force fix | no       |
-| `SKIP`: needs a setup we don't have (iPad, social login, push…) | `mobile`, `eigen`, `pbrw-mobile-bug-sweep-needs-setup` | what's missing                          | no       |
-| `SKIP`: not a bug or a feature request                          | `pbrw-mobile-bug-sweep`                                | one line on why                         | no       |
-| `SKIP`: not clear enough to act on                              | `pbrw-mobile-bug-sweep-needs-info`                     | what's missing                          | no       |
+| Finding                                                         | Labels added                                                                        | Comment                                 | Assign   |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------- | -------- |
+| `PICK`: eigen app bug, picked this batch                        | `mobile`, `eigen` now; `pbrw-mobile-bug-sweep` once it has an outcome (step 6 or 7) | none (the PR comment comes in step 6)   | the user |
+| `LATER`: eigen app bug, not picked this batch                   | `mobile`, `eigen` only, so it comes back next sweep                                 | none                                    | no       |
+| `SKIP`: web view, checkout or live auction (artsy.net)          | `force`, `pbrw-mobile-bug-sweep`                                                    | where it lives and why it's a Force fix | no       |
+| `SKIP`: needs a setup we don't have (iPad, social login, push…) | `mobile`, `eigen`, `pbrw-mobile-bug-sweep-needs-setup`                              | what's missing                          | no       |
+| `SKIP`: not a bug or a feature request                          | `pbrw-mobile-bug-sweep`                                                             | one line on why                         | no       |
+| `SKIP`: not clear enough to act on                              | `pbrw-mobile-bug-sweep-needs-info`                                                  | what's missing                          | no       |
 
 - Never change the status of a `SKIP` ticket or remove anyone's labels. Team labels (`onyx`, `diamond`…) stay as they are; the comment can suggest a team.
 - Comment only when triage learned something the title doesn't say: a route, a file, a missing condition. Start each comment with `**Automated triage (pbrw-mobile-bug-sweep)**:`, and end it with the labels added.
 - A title-only drop (for example "iPad" in the title) gets labels without a comment.
+- A picked ticket only gets `pbrw-mobile-bug-sweep` once it has an outcome: a PR (step 6) or not reproduced (step 7). If its fix fails, it stays assigned to the user without the label, so their next sweep picks it up again.
 - To bring a ticket back into the sweep, remove its `pbrw-mobile-bug-sweep…` label.
 
 ## 2. Read the QA evidence before reproducing: `pbrw-triage`, job BRIEFS
@@ -99,7 +102,7 @@ Spawn it with the picked keys and the ledger path. It does the steps below and w
 
 Titles alone are not enough: in the trial, both misses were tickets whose real steps (city, gesture, list size, a sold artwork) were only in the QA video.
 
-- **Internal QA (Notion card):** `notion-fetch` the card URL from the description → `notion-get-file-download-urls` for each `notion-file-block://` video/image → `.claude/skills/pbrw-mobile-bug-sweep/scripts/qa_video_sheet.sh '<signed url>' <scratchpad>/qa<N>` (the URL expires in 5 minutes, so run it right away). Read only the resulting `sheet.png`.
+- **Internal QA (Notion card):** `notion-fetch` the card URL from the description → `notion-get-file-download-urls` for each `notion-file-block://` video/image → `.claude/skills/pbrw-mobile-bug-sweep/scripts/qa_video_sheet.sh '<signed url>' ~/Artsy/pbrw-evidence/qa<N>` (the URL expires in 5 minutes, so run it right away). Read only the resulting `sheet.png`.
 - **Applause:** the description has steps; attachment links may need a login. Try the video link with the same script; skip if it isn't downloadable.
 - Write down per ticket: platform, exact path through the app, data conditions (list size, item state, city), and the moment the bug shows. This goes into the reproducer brief. Write the brief into the ticket's ledger section.
 
@@ -140,11 +143,11 @@ For model comparisons or parallel fixing on a bigger machine, use `.claude/skill
   - A file that's missing or fails to upload stays as placeholder text, and the script exits non-zero.
   - Uploading needs write access to artsy/eigen.
 
-- **Jira:** one `pbrw-jira` call for the batch: move PR tickets to In Review (31) with a comment linking the PR. Tickets already marked `jira done` in the ledger are left out, so a resumed run doesn't comment twice.
+- **Jira:** one `pbrw-jira` call for the batch: move PR tickets to In Review (31) with a comment linking the PR, and add the `pbrw-mobile-bug-sweep` label. Tickets already marked `jira done` in the ledger are left out, so a resumed run doesn't comment twice.
 
 ## 7. Wrap up
 
-Report a table: ticket → result → PR → model used → one-line fix. List not-reproduced and skipped tickets with reasons. **Ask** before closing not-reproduced tickets. The usual action, via `pbrw-jira`: comment "Not reproducible on <build/platforms>: <what was tried>", add the `pbrw-mobile-bug-sweep` label, then Closed (51). Check out the branch the main checkout started on (from the ledger), so Metro serves it again. Close the device sessions (`agent-device close --session pbrw-ios`, and the same for `pbrw-android`). Note anything left behind (test data on staging, dev toggles changed). Update your memory notes with the batch, and mark the ledger done.
+Report a table: ticket → result → PR → model used → one-line fix. List not-reproduced and skipped tickets with reasons. Not-reproduced tickets always get, via `pbrw-jira`, the comment "Not reproducible on <build/platforms>: <what was tried>" and the `pbrw-mobile-bug-sweep` label. **Ask** before also closing them (Closed, 51). Check out the branch the main checkout started on (from the ledger), so Metro serves it again. Close the device sessions (`agent-device close --session pbrw-ios`, and the same for `pbrw-android`). Note anything left behind (test data on staging, dev toggles changed). Update your memory notes with the batch, and mark the ledger done.
 
 ## Gotchas
 

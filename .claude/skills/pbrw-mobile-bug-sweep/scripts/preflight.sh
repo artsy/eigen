@@ -97,5 +97,20 @@ branch=$(git branch --show-current 2>/dev/null)
 dirty=$(git status --porcelain 2>/dev/null | grep -v '^?? .claude/' | wc -l | tr -d ' ')
 [ "$dirty" = 0 ] && ok "main checkout clean (on $branch)" || warn "main checkout has $dirty uncommitted changes (on $branch) — fixers need a clean tree"
 
+# Native changes on main since the installed builds (a JS reload won't pick them up)
+git fetch -q origin main 2>/dev/null
+native_since() { git log --oneline --since="$1" origin/main -- ios android 2>/dev/null | wc -l | tr -d ' '; }
+if [ -n "$udid" ] && app=$(xcrun simctl get_app_container "$udid" "$IOS_BUNDLE" 2>/dev/null); then
+  n=$(native_since "$(date -r "$(stat -f %m "$app")" '+%Y-%m-%d %H:%M:%S')")
+  [ "$n" = 0 ] && ok "iOS build is newer than main's native changes" || warn "$n native commits on main since the iOS app was installed: offer yarn ios"
+fi
+if [ -n "$serial" ]; then
+  t=$(adb -s "$serial" shell dumpsys package "$ANDROID_PKG" 2>/dev/null | grep -m1 lastUpdateTime | cut -d= -f2 | tr -d '\r')
+  if [ -n "$t" ]; then
+    n=$(native_since "$t")
+    [ "$n" = 0 ] && ok "Android build is newer than main's native changes" || warn "$n native commits on main since the Android app was installed: offer yarn android"
+  fi
+fi
+
 echo "Staging login: not checkable from here — take one downscaled screenshot per device."
 exit $problems
