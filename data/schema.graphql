@@ -9150,6 +9150,77 @@ enum CRMContactType {
   PERSON
 }
 
+type CRMEmailIgnoreRule {
+  createdAt(
+    format: String
+
+    """
+    A tz database time zone, otherwise falls back to "X-TIMEZONE" header. See http://www.iana.org/time-zones, https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+    """
+    timezone: String
+  ): String
+
+  """
+  The user who added the rule
+  """
+  createdByID: String
+
+  """
+  A globally unique ID.
+  """
+  id: ID!
+
+  """
+  A type-specific ID likely used as a database ID.
+  """
+  internalID: ID!
+  kind: CRMEmailIgnoreRuleKind!
+
+  """
+  Lowercased text matched against the sender's address
+  """
+  pattern: String!
+}
+
+"""
+A connection to a list of items.
+"""
+type CRMEmailIgnoreRuleConnection {
+  """
+  A list of edges.
+  """
+  edges: [CRMEmailIgnoreRuleEdge]
+  pageCursors: PageCursors!
+
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+An edge in a connection.
+"""
+type CRMEmailIgnoreRuleEdge {
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+
+  """
+  The item at the end of the edge
+  """
+  node: CRMEmailIgnoreRule
+}
+
+enum CRMEmailIgnoreRuleKind {
+  """
+  The pattern is found in the sender's address, ignoring case
+  """
+  SENDER_CONTAINS
+}
+
 type CalculatedCost {
   bidAmount: Money
   buyersPremium: Money
@@ -14527,6 +14598,41 @@ type CreateCRMContactSuccess {
   crmContact: CRMContact
 }
 
+type CreateCRMEmailIgnoreRuleFailure {
+  mutationError: GravityMutationError
+}
+
+input CreateCRMEmailIgnoreRuleInput {
+  clientMutationId: String
+
+  """
+  Defaults to SENDER_CONTAINS
+  """
+  kind: CRMEmailIgnoreRuleKind
+
+  """
+  Text to find in the sender's address, ignoring case
+  """
+  pattern: String!
+}
+
+type CreateCRMEmailIgnoreRulePayload {
+  clientMutationId: String
+
+  """
+  On success: the created rule
+  """
+  crmEmailIgnoreRuleOrError: CreateCRMEmailIgnoreRuleResponseOrError
+}
+
+union CreateCRMEmailIgnoreRuleResponseOrError =
+    CreateCRMEmailIgnoreRuleFailure
+  | CreateCRMEmailIgnoreRuleSuccess
+
+type CreateCRMEmailIgnoreRuleSuccess {
+  crmEmailIgnoreRule: CRMEmailIgnoreRule
+}
+
 type CreateCanonicalArtistFailure {
   mutationError: GravityMutationError
 }
@@ -16797,6 +16903,36 @@ union DeleteCRMContactLocationResponseOrError =
 
 type DeleteCRMContactLocationSuccess {
   crmContactLocation: CRMContactLocation
+}
+
+type DeleteCRMEmailIgnoreRuleFailure {
+  mutationError: GravityMutationError
+}
+
+input DeleteCRMEmailIgnoreRuleInput {
+  clientMutationId: String
+
+  """
+  The internal ID of the rule
+  """
+  id: String!
+}
+
+type DeleteCRMEmailIgnoreRulePayload {
+  clientMutationId: String
+
+  """
+  On success: the deleted rule
+  """
+  crmEmailIgnoreRuleOrError: DeleteCRMEmailIgnoreRuleResponseOrError
+}
+
+union DeleteCRMEmailIgnoreRuleResponseOrError =
+    DeleteCRMEmailIgnoreRuleFailure
+  | DeleteCRMEmailIgnoreRuleSuccess
+
+type DeleteCRMEmailIgnoreRuleSuccess {
+  crmEmailIgnoreRule: CRMEmailIgnoreRule
 }
 
 type DeleteCareerHighlightFailure {
@@ -27069,6 +27205,11 @@ type Mutation {
   createCRMContactLocation(input: CreateCRMContactLocationInput!): CreateCRMContactLocationPayload
 
   """
+  Create an email ignore rule. Senders matching it no longer reach the Inbox review queue.
+  """
+  createCRMEmailIgnoreRule(input: CreateCRMEmailIgnoreRuleInput!): CreateCRMEmailIgnoreRulePayload
+
+  """
   Create a canonical artist
   """
   createCanonicalArtist(
@@ -27436,6 +27577,11 @@ type Mutation {
   Remove a location. If it was the primary, the contact's oldest remaining location becomes primary.
   """
   deleteCRMContactLocation(input: DeleteCRMContactLocationInput!): DeleteCRMContactLocationPayload
+
+  """
+  Delete an email ignore rule.
+  """
+  deleteCRMEmailIgnoreRule(input: DeleteCRMEmailIgnoreRuleInput!): DeleteCRMEmailIgnoreRulePayload
 
   """
   Delete an artist career highlight
@@ -34893,6 +35039,16 @@ type Query {
     """
     status: CRMContactStatus
   ): CRMContactConnection
+
+  """
+  A connection of the email ignore rules
+  """
+  crmEmailIgnoreRulesConnection(
+    after: String
+    before: String
+    first: Int
+    last: Int
+  ): CRMEmailIgnoreRuleConnection
 
   """
   Curated Marketing Collections
@@ -46116,6 +46272,16 @@ type Viewer {
     """
     status: CRMContactStatus
   ): CRMContactConnection
+
+  """
+  A connection of the email ignore rules
+  """
+  crmEmailIgnoreRulesConnection(
+    after: String
+    before: String
+    first: Int
+    last: Int
+  ): CRMEmailIgnoreRuleConnection
 
   """
   Curated Marketing Collections
