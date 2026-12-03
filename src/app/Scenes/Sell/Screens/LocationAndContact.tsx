@@ -114,12 +114,19 @@ interface FormProps {
 
 const AuctionLocationForm: React.FC<FormProps> = ({ artwork, me, resaleSubmission, onSubmit }) => {
   const answers = SellLocationStore.useStoreState((state) => state)
+  const { save, saving } = useSaveResaleSubmission({ onSaved: onSubmit })
+
+  // Submitting the work for review and the phone number wait on backend support
+  const saveAndSubmit = () => {
+    save({ id: resaleSubmission.internalID, userAddressID: answers.address?.internalID })
+  }
 
   return (
     <SellFormLayout
       buttonLabel="Submit for Review"
       buttonDisabled={!sellAuctionLocationSchema.isValidSync(answers)}
-      onButtonPress={onSubmit}
+      buttonLoading={saving}
+      onButtonPress={saveAndSubmit}
     >
       <SellStepIntro stepName="LocationAndContact" channelKind="AUCTION" px={2} />
 
@@ -146,11 +153,17 @@ const MarketplaceShippingForm: React.FC<FormProps> = ({
   const answers = SellLocationStore.useStoreState((state) => state)
   const { save, saving } = useSaveResaleSubmission({ onSaved: onSubmit })
 
-  // Listing the work, the address and the phone number wait on backend support
+  // Listing the work and the phone number wait on backend support
   const saveAndSubmit = () => {
     const { packaging, packer, courierHandoff } =
       sellMarketplaceShippingSchema.validateSync(answers)
-    save({ id: resaleSubmission.internalID, packaging, packer, courierHandoff })
+    save({
+      id: resaleSubmission.internalID,
+      userAddressID: answers.address?.internalID,
+      packaging,
+      packer,
+      courierHandoff,
+    })
   }
 
   return (
