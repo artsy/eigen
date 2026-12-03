@@ -511,7 +511,7 @@ describe("ArtworkCommercialButtons", () => {
     })
 
     it("lets Purchase create an order after a Make Offer order fails", async () => {
-      jest.spyOn(Alert, "alert").mockImplementation(() => {})
+      const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {})
       const artwork = {
         ...ArtworkFixture,
         isAcquireable: true,
@@ -532,6 +532,36 @@ describe("ArtworkCommercialButtons", () => {
       expect(env.mock.getMostRecentOperation().request.node.operation.name).toBe(
         "useCreateOrderMutation"
       )
+      alertSpy.mockRestore()
+    })
+
+    it("doesn't let Purchase create an order while the Make Offer checkout is opening", async () => {
+      const artwork = {
+        ...ArtworkFixture,
+        isAcquireable: true,
+        isOfferable: true,
+        isInquireable: false,
+      }
+
+      const { env, mockResolveLastOperation } = await renderWithRelay({
+        Artwork: () => artwork,
+        Me: () => meFixture,
+      })
+
+      await fireEvent.press(screen.getByText("Make an Offer"))
+      await mockResolveLastOperation({
+        CommerceOrderWithMutationSuccess: () => ({
+          order: { internalID: "makeOfferID", mode: "OFFER" },
+        }),
+      })
+      expect(navigate).toHaveBeenCalledWith("/orders/makeOfferID", expect.anything())
+      jest.mocked(navigate).mockClear()
+
+      // Tapped before the checkout covers the artwork screen
+      await fireEvent.press(screen.getByText("Purchase"))
+
+      expect(env.mock.getAllOperations()).toHaveLength(0)
+      expect(navigate).not.toHaveBeenCalled()
     })
   })
 
