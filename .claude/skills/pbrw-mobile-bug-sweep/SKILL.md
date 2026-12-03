@@ -75,7 +75,7 @@ When the user names keys, triage fetches exactly those tickets instead of runnin
    - **Already being worked on:** an open PR that mentions the key (`gh pr list --state open --search "PBRW-<N>"`) or a branch for it (`git ls-remote origin '*PBRW-<N>*'`). Check this for the shortlist only.
    - **Feature requests / "not a bug"**, intermittent "hard to reproduce" reports, code rewritten since the report (`git log` on the file).
 3. For the ~2× shortlist, **fetch the descriptions** (`fields: ["description"]`). Applause tickets have steps and environment; internal QA tickets only link to a Notion card. Several picks only fall out at this point.
-4. Show the user the shortlist and the write plan as one table (`PICK` / `LATER` / `SKIP`, key, platform, title, labels, whether there's a comment). After the user agrees, spawn one `pbrw-jira` call with the ledger path: it applies the write plan section.
+4. Show the user the shortlist and the write plan as one table (`PICK` / `LATER` / `SKIP`, key, platform, title, labels, whether there's a comment) for information. Don't wait for approval: spawn one `pbrw-jira` call with the ledger path right away, and it applies the write plan section. Carry on to step 2 while it runs.
 
 ### What triage writes back to Jira
 
