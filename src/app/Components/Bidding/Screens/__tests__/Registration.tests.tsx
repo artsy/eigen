@@ -2,13 +2,18 @@ import { createToken } from "@stripe/stripe-react-native"
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native"
 import { Registration_me$data } from "__generated__/Registration_me.graphql"
 import { Registration_sale$data } from "__generated__/Registration_sale.graphql"
-import { Registration } from "app/Components/Bidding/Screens/Registration"
+import {
+  Registration,
+  RegistrationQueryRenderer,
+} from "app/Components/Bidding/Screens/Registration"
 import { RegistrationStatus } from "app/Components/Bidding/Screens/RegistrationResult"
 import { Address } from "app/Components/Bidding/types"
 import { LegacyNativeModules } from "app/NativeModules/LegacyNativeModules"
 import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
 import { navigate } from "app/system/navigation/navigate"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
+import { Alert, BackHandler } from "react-native"
+import { SafeAreaInsetsContext } from "react-native-safe-area-context"
 import relay from "react-relay"
 import { Disposable, MutationConfig, MutationParameters } from "relay-runtime"
 
@@ -24,6 +29,8 @@ jest.mock("@stripe/stripe-react-native", () => ({
   createToken: jest.fn(),
 }))
 
+const MOCK_BOTTOM_INSET = 34
+
 const mockNavigator = { navigate: jest.fn() }
 
 const mockPostNotificationName = LegacyNativeModules.ARNotificationsManager.postNotificationName
@@ -32,6 +39,21 @@ it("renders properly for a user without a credit card", async () => {
   await renderWithWrappers(<Registration {...initialPropsForUserWithoutCreditCardOrPhone} />)
 
   expect(screen.getByText("A valid credit card is required.")).toBeOnTheScreen()
+})
+
+it("applies the bottom safe-area inset on top of the button container padding", async () => {
+  await renderWithWrappers(
+    <SafeAreaInsetsContext.Provider
+      value={{ top: 0, left: 0, right: 0, bottom: MOCK_BOTTOM_INSET }}
+    >
+      <Registration {...initialPropsForUserWithoutCreditCardOrPhone} />
+    </SafeAreaInsetsContext.Provider>
+  )
+
+  // 20 = the Box's own p={2}, re-added so it survives the style override
+  expect(screen.getByTestId("register-button-container")).toHaveStyle({
+    paddingBottom: 20 + MOCK_BOTTOM_INSET,
+  })
 })
 
 describe("User does not have a valid phone number", () => {
@@ -723,3 +745,25 @@ const initialPropsForUserWithoutPhone = {
 }
 
 const initialPropsForUserWithoutCreditCardOrPhone = { ...initialProps, me } as any
+
+describe("RegistrationQueryRenderer", () => {
+  it("asks for confirmation before leaving when the Android back button is pressed", async () => {
+    const addEventListener = jest.spyOn(BackHandler, "addEventListener")
+    const alert = jest.spyOn(Alert, "alert")
+
+    await renderWithWrappers(
+      <RegistrationQueryRenderer
+        route={{ params: { saleID: "sale-id" } } as any}
+        navigation={{} as any}
+      />
+    )
+
+    const handler = addEventListener.mock.calls
+      .filter(([event]) => event === "hardwareBackPress")
+      .at(-1)?.[1]
+
+    // `true` stops the bidding stack from dismissing the screen without asking
+    expect(handler?.({ type: "hardwareBackPress", timeStamp: Date.now() })).toBe(true)
+    expect(alert).toHaveBeenCalledWith("Are you sure you want to leave?", "", expect.any(Array))
+  })
+})

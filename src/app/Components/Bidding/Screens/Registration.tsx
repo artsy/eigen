@@ -22,12 +22,14 @@ import { BiddingNavigationStackParams } from "app/Navigation/AuthenticatedRoutes
 import { dismissModal, navigate } from "app/system/navigation/navigate"
 import { getRelayEnvironment } from "app/system/relay/defaultEnvironment"
 import { bidderNeedsIdentityVerification } from "app/utils/auction/bidderNeedsIdentityVerification"
+import { useBackHandler } from "app/utils/hooks/useBackHandler"
 import renderWithLoadProgress from "app/utils/renderWithLoadProgress"
 import { saleTime } from "app/utils/saleTime"
 import { Schema, screenTrack } from "app/utils/track"
 import { get, isEmpty } from "lodash"
-import React from "react"
+import React, { useCallback } from "react"
 import { Alert, ScrollView, View, ViewProps } from "react-native"
+import { SafeAreaInsetsContext } from "react-native-safe-area-context"
 import {
   QueryRenderer,
   RelayProp,
@@ -467,17 +469,29 @@ export class Registration extends React.Component<RegistrationProps, Registratio
           </Checkbox>
         </Flex>
 
-        <Box p={2} mb={2}>
-          <Button
-            testID="register-button"
-            onPress={this.canCreateBidder() ? this.register.bind(this) : undefined}
-            loading={isLoading}
-            block
-            disabled={!this.canCreateBidder()}
-          >
-            Complete registration
-          </Button>
-        </Box>
+        <SafeAreaInsetsContext.Consumer>
+          {(insets) => (
+            // paddingBottom re-adds the Box's own p={2} (20pt), which style would otherwise
+            // override — so the button keeps its padding on devices with no bottom inset.
+            // (space(2) isn't available here: this is a class component, useSpace is a hook.)
+            <Box
+              p={2}
+              mb={2}
+              style={{ paddingBottom: 20 + (insets?.bottom ?? 0) }}
+              testID="register-button-container"
+            >
+              <Button
+                testID="register-button"
+                onPress={this.canCreateBidder() ? this.register.bind(this) : undefined}
+                loading={isLoading}
+                block
+                disabled={!this.canCreateBidder()}
+              >
+                Complete registration
+              </Button>
+            </Box>
+          )}
+        </SafeAreaInsetsContext.Consumer>
       </ScrollView>
     )
   }
@@ -515,25 +529,32 @@ export const RegistrationQueryRenderer: React.FC<
 > = (screenProps) => {
   const { saleID } = screenProps.route.params
 
+  const confirmLeave = useCallback(() => {
+    Alert.alert("Are you sure you want to leave?", "", [
+      {
+        text: "Cancel",
+        style: "cancel",
+        onPress: () => null,
+      },
+      {
+        text: "Leave",
+        style: "destructive",
+        onPress: () => dismissModal(),
+      },
+    ])
+  }, [])
+
+  // Android back button: ask before leaving, same as the X button
+  const handleBackPress = useCallback(() => {
+    confirmLeave()
+    return true
+  }, [confirmLeave])
+
+  useBackHandler(handleBackPress)
+
   return (
     <View style={{ flex: 1 }}>
-      <NavigationHeader
-        onLeftButtonPress={() => {
-          Alert.alert("Are you sure you want to leave?", "", [
-            {
-              text: "Cancel",
-              style: "cancel",
-              onPress: () => null,
-            },
-            {
-              text: "Leave",
-              style: "destructive",
-              onPress: () => dismissModal(),
-            },
-          ])
-        }}
-        useXButton
-      >
+      <NavigationHeader onLeftButtonPress={confirmLeave} useXButton>
         Register to bid
       </NavigationHeader>
       <QueryRenderer<RegistrationQuery>

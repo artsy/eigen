@@ -383,6 +383,40 @@ type AddCRMContactToListSuccess {
   crmContactList: CRMContactList
 }
 
+type AddCRMContactsToListFailure {
+  mutationError: GravityMutationError
+}
+
+input AddCRMContactsToListInput {
+  clientMutationId: String
+
+  """
+  CRM contact IDs, at most 1000. Contacts of other partners are reported as not found.
+  """
+  contactIDs: [String!]!
+
+  """
+  The internal ID of the list
+  """
+  id: String!
+}
+
+type AddCRMContactsToListPayload {
+  """
+  On success: the queued job
+  """
+  batchJobOrError: AddCRMContactsToListResponseOrError
+  clientMutationId: String
+}
+
+union AddCRMContactsToListResponseOrError =
+    AddCRMContactsToListFailure
+  | AddCRMContactsToListSuccess
+
+type AddCRMContactsToListSuccess {
+  batchJob: CRMContactListBatchJob
+}
+
 type AddInstallShotToPartnerShowFailure {
   mutationError: GravityMutationError
 }
@@ -1841,6 +1875,25 @@ union ArchiveCRMContactResponseOrError = ArchiveCRMContactFailure | ArchiveCRMCo
 
 type ArchiveCRMContactSuccess {
   crmContact: CRMContact
+}
+
+type ArtOSPartnerEnablement {
+  createdGrantsCount: Int!
+  skippedUsersCount: Int!
+}
+
+enum ArtOSPermissionSource {
+  GRANT
+  ROLE
+}
+
+type ArtOSPermissions {
+  permissions: [String!]!
+
+  """
+  Where the access comes from: a grant, or the artos_support role. Null when there is none.
+  """
+  source: ArtOSPermissionSource
 }
 
 type Article implements Node {
@@ -3907,6 +3960,11 @@ type ArtnetArtwork {
   deleteInFlight: Boolean
 
   """
+  Where Artnet probably does not hold what this record says it does, judged per field by the latest push that asserted it. Null once every field's latest push has come back cleanly.
+  """
+  drift: ArtnetDrift
+
+  """
   Artnet holds images the Artsy artwork does not. `syncImages` then does nothing, and Artnet's images change only through `addImageIDs`, `removeImageIDs` and `uploadImageS3Locations` on `updateArtnetArtwork`.
   """
   hasSeparateImageSets: Boolean
@@ -3953,11 +4011,6 @@ type ArtnetArtwork {
   Whether the artwork is published on Artnet.
   """
   published: Boolean
-
-  """
-  What the last push of this artwork to Artnet had to say, if anything. Null once a later push settles cleanly — a working push is what clears these, nothing acknowledges them.
-  """
-  pushMessages: ArtnetPushMessages
   updatedAt(
     format: String
 
@@ -3966,6 +4019,63 @@ type ArtnetArtwork {
     """
     timezone: String
   ): String
+}
+
+"""
+An artwork Artnet probably does not hold what Gravity says it does, and every push still unaccounted for. Gravity records a push the moment Artnet accepts it, before Artnet has done the work, so a push Artnet rejected, never answered for, or that Gravity gave up on leaves the two disagreeing with nothing on the artwork to say so.
+"""
+type ArtnetArtworkDrift {
+  """
+  Gravity's mirror of what Artnet holds for this artwork.
+  """
+  artnetArtworkID: String!
+
+  """
+  Artnet's own id for the artwork. Null when the Create that would have linked it never came back.
+  """
+  artnetID: String
+
+  """
+  The Gravity artwork the drifted record belongs to.
+  """
+  artwork: Artwork
+
+  """
+  One entry per push still unaccounted for, most recent first. Artnet attaches its messages to a push rather than to a field, so every field that push carried is listed together.
+  """
+  issues: [ArtnetDriftIssue]
+}
+
+"""
+A connection to a list of items.
+"""
+type ArtnetArtworkDriftConnection {
+  """
+  A list of edges.
+  """
+  edges: [ArtnetArtworkDriftEdge]
+  pageCursors: PageCursors!
+
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+An edge in a connection.
+"""
+type ArtnetArtworkDriftEdge {
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+
+  """
+  The item at the end of the edge
+  """
+  node: ArtnetArtworkDrift
 }
 
 """
@@ -4022,6 +4132,59 @@ enum ArtnetArtworkImageStatus {
   Artnet has been asked to remove it and has not confirmed yet.
   """
   PENDING_REMOVE
+}
+
+"""
+Where Artnet probably does not hold what this record says it does. Gravity records a push the moment Artnet accepts it, before Artnet has done the work, so a push Artnet rejected, never answered for, or that Gravity gave up on leaves the two disagreeing. Null once every field's latest push has come back cleanly; nothing else acknowledges these.
+"""
+type ArtnetDrift {
+  """
+  One entry per push still unaccounted for, most recent first. Artnet attaches its messages to a push rather than to a field, so every field that push carried is listed together.
+  """
+  issues: [ArtnetDriftIssue]
+}
+
+"""
+One push to Artnet that is still unaccounted for, and the fields it asserted. Artnet reports no severity and no failure state — work that went wrong comes back complete, carrying messages — so an issue says the push has not been shown to have landed, not that it failed.
+"""
+type ArtnetDriftIssue {
+  """
+  The operation sent: Create, Edit, Delete, Publish or Unpublish.
+  """
+  actionType: String
+
+  """
+  What this push asserted that Artnet is not known to hold: `title`, `mediums`, `price`, `images`, `published` and so on. A later push carrying the same field is what clears it, so a clean edit of one field never speaks for another.
+  """
+  fields: [String]
+
+  """
+  True when Gravity stopped asking how the push turned out, so the outcome is unknown rather than bad.
+  """
+  gaveUp: Boolean
+
+  """
+  What Artnet said about the push, verbatim, plus Gravity's own reason when it gave up. A message can be a warning about work that still succeeded, such as an image Artnet could not add to an artwork it did create. Empty when Artnet never answered at all.
+  """
+  messages: [String]
+  occurredAt(
+    format: String
+
+    """
+    A tz database time zone, otherwise falls back to "X-TIMEZONE" header. See http://www.iana.org/time-zones, https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+    """
+    timezone: String
+  ): String
+
+  """
+  Gravity's ledger row for this push.
+  """
+  pushTaskID: String
+
+  """
+  True when Artnet never reported an outcome and nothing is left to ask it, so what it did with the push is unknown.
+  """
+  unconfirmed: Boolean
 }
 
 """
@@ -4240,21 +4403,6 @@ enum ArtnetImportState {
 }
 
 """
-What Artnet had to say about the last push of this artwork. Artnet reports no severity and no failure state — work that went wrong comes back complete, carrying messages — so these say only that the push had something to report, not that it failed. Read `gaveUp` for the one hard distinction.
-"""
-type ArtnetPushMessages {
-  """
-  True when Gravity stopped asking how the push turned out, so the outcome is unknown rather than bad. False when Artnet itself reported these messages.
-  """
-  gaveUp: Boolean
-
-  """
-  What Artnet said about the push, verbatim, plus Gravity's own reason when it gave up. A message can be a warning about work that still succeeded, such as an image Artnet could not add to an artwork it did create.
-  """
-  messages: [String]
-}
-
-"""
 A field the push could not send but did not refuse to push over, because Artnet's own limits leave it no form to send it in.
 """
 type ArtnetPushSkip {
@@ -4280,6 +4428,29 @@ enum ArtnetSaleStatus {
   PRICE_ON_REQUEST
   RESERVED
   SOLD
+}
+
+"""
+An inventory field to push to Artnet, named for what the gallery edited.
+"""
+enum ArtnetSyncField {
+  ARTIST
+  AVAILABILITY
+  DESCRIPTION
+  DIMENSIONS
+
+  """
+  The edition set itself (added, removed, dimensions). Each edition keeps the price and status on its Artnet row.
+  """
+  EDITIONS
+
+  """
+  Artnet's mediums and its free-text materials.
+  """
+  MEDIUM
+  PRICE
+  TITLE
+  YEAR
 }
 
 type ArtsyShippingOptInMutationFailure {
@@ -8482,7 +8653,7 @@ type CRMContact {
   lastName: String
 
   """
-  Lists the contact is in. Only internalID and name are set.
+  Lists the contact is in. Only internalID, name and color are set.
   """
   lists: [CRMContactList!]
   locations: [CRMContactLocation!]
@@ -8763,6 +8934,11 @@ input CRMContactEmailInput {
 
 type CRMContactList {
   """
+  Null when no color was chosen
+  """
+  color: CRMContactListColor
+
+  """
   Number of active contacts in the list. Null on lists embedded in a contact.
   """
   contactsCount: Int
@@ -8796,6 +8972,30 @@ type CRMContactList {
     """
     timezone: String
   ): String
+}
+
+"""
+A background job that adds or removes contacts of a list. Progress is sent to the partner’s websocket channel under this job ID.
+"""
+type CRMContactListBatchJob {
+  jobID: String!
+
+  """
+  Number of distinct contacts queued
+  """
+  totalCount: Int!
+}
+
+"""
+Color of a CRM contact list
+"""
+enum CRMContactListColor {
+  AMBER
+  CYAN
+  GREEN
+  INDIGO
+  RED
+  VIOLET
 }
 
 """
@@ -8934,6 +9134,8 @@ input CRMContactLocationInput {
 }
 
 enum CRMContactSort {
+  CREATED_AT_ASC
+  CREATED_AT_DESC
   DISPLAY_NAME_ASC
   DISPLAY_NAME_DESC
 }
@@ -8946,6 +9148,77 @@ enum CRMContactStatus {
 enum CRMContactType {
   ORGANIZATION
   PERSON
+}
+
+type CRMEmailIgnoreRule {
+  createdAt(
+    format: String
+
+    """
+    A tz database time zone, otherwise falls back to "X-TIMEZONE" header. See http://www.iana.org/time-zones, https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+    """
+    timezone: String
+  ): String
+
+  """
+  The user who added the rule
+  """
+  createdByID: String
+
+  """
+  A globally unique ID.
+  """
+  id: ID!
+
+  """
+  A type-specific ID likely used as a database ID.
+  """
+  internalID: ID!
+  kind: CRMEmailIgnoreRuleKind!
+
+  """
+  Lowercased text matched against the sender's address
+  """
+  pattern: String!
+}
+
+"""
+A connection to a list of items.
+"""
+type CRMEmailIgnoreRuleConnection {
+  """
+  A list of edges.
+  """
+  edges: [CRMEmailIgnoreRuleEdge]
+  pageCursors: PageCursors!
+
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+An edge in a connection.
+"""
+type CRMEmailIgnoreRuleEdge {
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+
+  """
+  The item at the end of the edge
+  """
+  node: CRMEmailIgnoreRule
+}
+
+enum CRMEmailIgnoreRuleKind {
+  """
+  The pattern is found in the sender's address, ignoring case
+  """
+  SENDER_CONTAINS
 }
 
 type CalculatedCost {
@@ -14247,6 +14520,7 @@ type CreateCRMContactListFailure {
 
 input CreateCRMContactListInput {
   clientMutationId: String
+  color: CRMContactListColor
   description: String
   name: String!
   partnerID: String!
@@ -14322,6 +14596,41 @@ union CreateCRMContactResponseOrError = CreateCRMContactFailure | CreateCRMConta
 
 type CreateCRMContactSuccess {
   crmContact: CRMContact
+}
+
+type CreateCRMEmailIgnoreRuleFailure {
+  mutationError: GravityMutationError
+}
+
+input CreateCRMEmailIgnoreRuleInput {
+  clientMutationId: String
+
+  """
+  Defaults to SENDER_CONTAINS
+  """
+  kind: CRMEmailIgnoreRuleKind
+
+  """
+  Text to find in the sender's address, ignoring case
+  """
+  pattern: String!
+}
+
+type CreateCRMEmailIgnoreRulePayload {
+  clientMutationId: String
+
+  """
+  On success: the created rule
+  """
+  crmEmailIgnoreRuleOrError: CreateCRMEmailIgnoreRuleResponseOrError
+}
+
+union CreateCRMEmailIgnoreRuleResponseOrError =
+    CreateCRMEmailIgnoreRuleFailure
+  | CreateCRMEmailIgnoreRuleSuccess
+
+type CreateCRMEmailIgnoreRuleSuccess {
+  crmEmailIgnoreRule: CRMEmailIgnoreRule
 }
 
 type CreateCanonicalArtistFailure {
@@ -15295,6 +15604,43 @@ type CreatePartnerLocationPayload {
 
 type CreatePartnerLocationSuccess {
   location: Location
+}
+
+type CreatePartnerPermissionGrantFailure {
+  mutationError: GravityMutationError
+}
+
+input CreatePartnerPermissionGrantInput {
+  clientMutationId: String
+  partnerID: String!
+
+  """
+  Permission keys to grant instead of a preset.
+  """
+  permissions: [String!]
+
+  """
+  Preset to grant, such as viewer, editor or owner.
+  """
+  presetKey: String
+  userID: String!
+}
+
+type CreatePartnerPermissionGrantPayload {
+  clientMutationId: String
+
+  """
+  On success: the new grant
+  """
+  partnerPermissionGrantOrError: CreatePartnerPermissionGrantResponseOrError
+}
+
+union CreatePartnerPermissionGrantResponseOrError =
+    CreatePartnerPermissionGrantFailure
+  | CreatePartnerPermissionGrantSuccess
+
+type CreatePartnerPermissionGrantSuccess {
+  partnerPermissionGrant: PartnerPermissionGrant
 }
 
 type CreatePartnerShowDocumentFailure {
@@ -16559,6 +16905,36 @@ type DeleteCRMContactLocationSuccess {
   crmContactLocation: CRMContactLocation
 }
 
+type DeleteCRMEmailIgnoreRuleFailure {
+  mutationError: GravityMutationError
+}
+
+input DeleteCRMEmailIgnoreRuleInput {
+  clientMutationId: String
+
+  """
+  The internal ID of the rule
+  """
+  id: String!
+}
+
+type DeleteCRMEmailIgnoreRulePayload {
+  clientMutationId: String
+
+  """
+  On success: the deleted rule
+  """
+  crmEmailIgnoreRuleOrError: DeleteCRMEmailIgnoreRuleResponseOrError
+}
+
+union DeleteCRMEmailIgnoreRuleResponseOrError =
+    DeleteCRMEmailIgnoreRuleFailure
+  | DeleteCRMEmailIgnoreRuleSuccess
+
+type DeleteCRMEmailIgnoreRuleSuccess {
+  crmEmailIgnoreRule: CRMEmailIgnoreRule
+}
+
 type DeleteCareerHighlightFailure {
   mutationError: GravityMutationError
 }
@@ -17054,6 +17430,32 @@ union DeletePartnerLocationOrError = DeletePartnerLocationFailure | DeletePartne
 
 type DeletePartnerLocationSuccess {
   location: Location
+}
+
+type DeletePartnerPermissionGrantFailure {
+  mutationError: GravityMutationError
+}
+
+input DeletePartnerPermissionGrantInput {
+  clientMutationId: String
+  grantID: String!
+}
+
+type DeletePartnerPermissionGrantPayload {
+  clientMutationId: String
+
+  """
+  On success: the removed grant
+  """
+  partnerPermissionGrantOrError: DeletePartnerPermissionGrantResponseOrError
+}
+
+union DeletePartnerPermissionGrantResponseOrError =
+    DeletePartnerPermissionGrantFailure
+  | DeletePartnerPermissionGrantSuccess
+
+type DeletePartnerPermissionGrantSuccess {
+  partnerPermissionGrant: PartnerPermissionGrant
 }
 
 type DeletePartnerShowDocumentFailure {
@@ -18603,6 +19005,32 @@ enum EmailSenderReviewStatus {
   APPROVED
   PENDING
   SKIPPED
+}
+
+type EnableArtOSForPartnerFailure {
+  mutationError: GravityMutationError
+}
+
+input EnableArtOSForPartnerInput {
+  clientMutationId: String
+  partnerID: String!
+}
+
+type EnableArtOSForPartnerPayload {
+  clientMutationId: String
+
+  """
+  On success: how many grants were created and users skipped
+  """
+  enablementOrError: EnableArtOSForPartnerResponseOrError
+}
+
+union EnableArtOSForPartnerResponseOrError =
+    EnableArtOSForPartnerFailure
+  | EnableArtOSForPartnerSuccess
+
+type EnableArtOSForPartnerSuccess {
+  enablement: ArtOSPartnerEnablement
 }
 
 input EnableSecondFactorInput {
@@ -24845,6 +25273,16 @@ type Me implements Node {
   ): ArtistConnection
 
   """
+  Partners the current user holds an ArtOS grant for, for choosing a partner without CMS access. Null when Gravity can’t be reached.
+  """
+  artosPartners: [Partner!]
+
+  """
+  What the current user can do in ArtOS for a partner.
+  """
+  artosPermissions(partnerID: String!): ArtOSPermissions
+
+  """
   A list of the current user’s inquiry requests
   """
   artworkInquiriesConnection(
@@ -26245,6 +26683,11 @@ type Mutation {
   addCRMContactToList(input: AddCRMContactToListInput!): AddCRMContactToListPayload
 
   """
+  Add many contacts to a CRM contact list in the background. Contacts already in it are skipped.
+  """
+  addCRMContactsToList(input: AddCRMContactsToListInput!): AddCRMContactsToListPayload
+
+  """
   Adds an installation shot to a partner show.
   """
   addInstallShotToPartnerShow(
@@ -26762,6 +27205,11 @@ type Mutation {
   createCRMContactLocation(input: CreateCRMContactLocationInput!): CreateCRMContactLocationPayload
 
   """
+  Create an email ignore rule. Senders matching it no longer reach the Inbox review queue.
+  """
+  createCRMEmailIgnoreRule(input: CreateCRMEmailIgnoreRuleInput!): CreateCRMEmailIgnoreRulePayload
+
+  """
   Create a canonical artist
   """
   createCanonicalArtist(
@@ -26948,6 +27396,13 @@ type Mutation {
   createPartnerOffer(input: createPartnerOfferMutationInput!): createPartnerOfferMutationPayload
 
   """
+  Give a user access to a partner in ArtOS, with a preset or a list of permissions.
+  """
+  createPartnerPermissionGrant(
+    input: CreatePartnerPermissionGrantInput!
+  ): CreatePartnerPermissionGrantPayload
+
+  """
   Creates a partner show.
   """
   createPartnerShow(input: CreatePartnerShowMutationInput!): CreatePartnerShowMutationPayload
@@ -27124,6 +27579,11 @@ type Mutation {
   deleteCRMContactLocation(input: DeleteCRMContactLocationInput!): DeleteCRMContactLocationPayload
 
   """
+  Delete an email ignore rule.
+  """
+  deleteCRMEmailIgnoreRule(input: DeleteCRMEmailIgnoreRuleInput!): DeleteCRMEmailIgnoreRulePayload
+
+  """
   Delete an artist career highlight
   """
   deleteCareerHighlight(input: DeleteCareerHighlightInput!): DeleteCareerHighlightPayload
@@ -27279,6 +27739,13 @@ type Mutation {
   ): DeletePartnerLocationMutationPayload
 
   """
+  Remove a user’s ArtOS access to a partner.
+  """
+  deletePartnerPermissionGrant(
+    input: DeletePartnerPermissionGrantInput!
+  ): DeletePartnerPermissionGrantPayload
+
+  """
   Deletes a partner show.
   """
   deletePartnerShow(input: DeletePartnerShowMutationInput!): DeletePartnerShowMutationPayload
@@ -27418,6 +27885,11 @@ type Mutation {
   duplicateCatalogArtwork(
     input: DuplicateCatalogArtworkMutationInput!
   ): DuplicateCatalogArtworkMutationPayload
+
+  """
+  Give every user with CMS access to a partner the editor preset in ArtOS. Requires the artos_support role.
+  """
+  enableArtOSForPartner(input: EnableArtOSForPartnerInput!): EnableArtOSForPartnerPayload
   enableSecondFactor(input: EnableSecondFactorInput!): EnableSecondFactorPayload
 
   """
@@ -27598,6 +28070,13 @@ type Mutation {
   Remove a contact from a CRM contact list. The contact is not deleted.
   """
   removeCRMContactFromList(input: RemoveCRMContactFromListInput!): RemoveCRMContactFromListPayload
+
+  """
+  Remove many contacts from a CRM contact list in the background. The contacts are not deleted.
+  """
+  removeCRMContactsFromList(
+    input: RemoveCRMContactsFromListInput!
+  ): RemoveCRMContactsFromListPayload
 
   """
   Removes an installation shot from a partner show.
@@ -27864,7 +28343,7 @@ type Mutation {
   updateArtistStoryVideo(input: updateArtistStoryVideoInput!): updateArtistStoryVideoPayload
 
   """
-  Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `primaryMedium`, `additionalMediums`, `materials`, `priceFromMinor`, `priceToMinor`, `syncOn`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations` or `copyImageIDs` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
+  Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `primaryMedium`, `additionalMediums`, `materials`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations` or `copyImageIDs` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
   """
   updateArtnetArtwork(input: UpdateArtnetArtworkMutationInput!): UpdateArtnetArtworkMutationPayload
 
@@ -27928,7 +28407,7 @@ type Mutation {
   updateCRMContactEmail(input: UpdateCRMContactEmailInput!): UpdateCRMContactEmailPayload
 
   """
-  Rename a CRM contact list or change its description
+  Rename a CRM contact list or change its description or color
   """
   updateCRMContactList(input: UpdateCRMContactListInput!): UpdateCRMContactListPayload
 
@@ -28135,6 +28614,13 @@ type Mutation {
   Updates a new location for a partner
   """
   updatePartnerLocation(input: UpdatePartnerLocationInput!): UpdatePartnerLocationPayload
+
+  """
+  Change what a user can do for a partner in ArtOS.
+  """
+  updatePartnerPermissionGrant(
+    input: UpdatePartnerPermissionGrantInput!
+  ): UpdatePartnerPermissionGrantPayload
 
   """
   Updates the icon or cover image for a partner's profile page
@@ -29784,6 +30270,16 @@ type Partner implements Node {
   ): ArtistsWithAlertCountsConnection
 
   """
+  The partner's artworks whose pushes to Artnet did not land. Computed from Gravity's push ledger on every request rather than stored, so an entry drops off as soon as a later push carrying the same field comes back cleanly — there is no flag to acknowledge. `totalCount` is the number of artworks outstanding, not the number of issues.
+  """
+  artnetArtworkDriftsConnection(
+    after: String
+    before: String
+    first: Int
+    last: Int
+  ): ArtnetArtworkDriftConnection
+
+  """
   An Artwork belonging to this partner, scoped so it can only resolve artworks this partner owns and the current user can manage. Requires authentication.
   """
   artwork(
@@ -30396,6 +30892,16 @@ type Partner implements Node {
   ): PartnerListConnection
   partnerPageEligible: Boolean
   partnerType: String
+
+  """
+  Who can use ArtOS for this partner, and what they can do.
+  """
+  permissionGrantsConnection(
+    after: String
+    before: String
+    first: Int
+    last: Int
+  ): PartnerPermissionGrantConnection
   profile: Profile
   profileArtistsLayout: String
   profileBannerDisplay: String
@@ -32327,6 +32833,110 @@ enum PartnerOrdersSortEnum {
   STATE_EXPIRES_AT_DESC
   STATE_UPDATED_AT_ASC
   STATE_UPDATED_AT_DESC
+}
+
+"""
+What one user can do in ArtOS for one partner.
+"""
+type PartnerPermissionGrant {
+  createdAt(
+    format: String
+
+    """
+    A tz database time zone, otherwise falls back to "X-TIMEZONE" header. See http://www.iana.org/time-zones, https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+    """
+    timezone: String
+  ): String
+
+  """
+  The permissions the grant allows, with its preset resolved.
+  """
+  effectivePermissions: [String!]!
+  grantedBy: PartnerPermissionGrantUser
+
+  """
+  A globally unique ID.
+  """
+  id: ID!
+
+  """
+  A type-specific ID likely used as a database ID.
+  """
+  internalID: ID!
+  partnerID: String!
+
+  """
+  The grant’s own permissions, when it has no preset.
+  """
+  permissions: [String!]
+  preset: PartnerPermissionPreset
+  presetKey: String
+  updatedAt(
+    format: String
+
+    """
+    A tz database time zone, otherwise falls back to "X-TIMEZONE" header. See http://www.iana.org/time-zones, https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+    """
+    timezone: String
+  ): String
+  user: PartnerPermissionGrantUser
+}
+
+"""
+A connection to a list of items.
+"""
+type PartnerPermissionGrantConnection {
+  """
+  A list of edges.
+  """
+  edges: [PartnerPermissionGrantEdge]
+  pageCursors: PageCursors!
+
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+An edge in a connection.
+"""
+type PartnerPermissionGrantEdge {
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+
+  """
+  The item at the end of the edge
+  """
+  node: PartnerPermissionGrant
+}
+
+type PartnerPermissionGrantUser {
+  email: String
+
+  """
+  A globally unique ID.
+  """
+  id: ID!
+
+  """
+  A type-specific ID likely used as a database ID.
+  """
+  internalID: ID!
+  name: String
+}
+
+"""
+A named set of partner permissions, such as viewer or owner.
+"""
+type PartnerPermissionPreset {
+  description: String
+  displayName: String!
+  key: String!
+  permissions: [String!]!
 }
 
 """
@@ -34431,6 +35041,16 @@ type Query {
   ): CRMContactConnection
 
   """
+  A connection of the email ignore rules
+  """
+  crmEmailIgnoreRulesConnection(
+    after: String
+    before: String
+    first: Int
+    last: Int
+  ): CRMEmailIgnoreRuleConnection
+
+  """
   Curated Marketing Collections
   """
   curatedMarketingCollections(size: Int): [MarketingCollection]
@@ -35461,6 +36081,11 @@ type Query {
   partnerConversionTemplates: [String!]
 
   """
+  The presets that can be granted on a partner. Requires access to the partner’s grants; null with an error when that’s refused.
+  """
+  partnerPermissionPresets(partnerID: String!): [PartnerPermissionPreset!]
+
+  """
   Retrieve all partner show documents for a given partner and show
   """
   partnerShowDocumentsConnection(
@@ -36424,6 +37049,40 @@ union RemoveCRMContactFromListResponseOrError =
 
 type RemoveCRMContactFromListSuccess {
   crmContactList: CRMContactList
+}
+
+type RemoveCRMContactsFromListFailure {
+  mutationError: GravityMutationError
+}
+
+input RemoveCRMContactsFromListInput {
+  clientMutationId: String
+
+  """
+  CRM contact IDs, at most 1000. Contacts of other partners are reported as not found.
+  """
+  contactIDs: [String!]!
+
+  """
+  The internal ID of the list
+  """
+  id: String!
+}
+
+type RemoveCRMContactsFromListPayload {
+  """
+  On success: the queued job
+  """
+  batchJobOrError: RemoveCRMContactsFromListResponseOrError
+  clientMutationId: String
+}
+
+union RemoveCRMContactsFromListResponseOrError =
+    RemoveCRMContactsFromListFailure
+  | RemoveCRMContactsFromListSuccess
+
+type RemoveCRMContactsFromListSuccess {
+  batchJob: CRMContactListBatchJob
 }
 
 type RemoveInstallShotFromPartnerShowFailure {
@@ -40496,6 +41155,11 @@ input UpdateArtnetArtworkMutationInput {
   copyImageIDs: [String!]
 
   """
+  Edition set IDs that a price or availability in `syncFields` applies to. Only those editions take the inventory value; the others, and the artwork's own price and status, stay as Artnet has them. Omit to apply to all.
+  """
+  editionSetIDs: [String!]
+
+  """
   The ID of the ArtnetArtwork.
   """
   id: String!
@@ -40531,9 +41195,14 @@ input UpdateArtnetArtworkMutationInput {
   removeImageIDs: [String!]
 
   """
-  Push only title, artist, dimensions and description, plus the editions for their dimensions. Price, availability, medium and materials stay as Artnet has them. Set after an inventory edit when the partner's Auto-Update is off. Ignored when `syncOn` is set.
+  Shorthand for title, artist, dimensions, year, description and editions in `syncFields`. Ignored when `syncOn` is set.
   """
   syncCore: Boolean
+
+  """
+  Inventory fields to push to Artnet, so that only what an inventory edit changed is overwritten there. Set to the field that was edited when the edit came from an inventory row rather than the Artnet row.
+  """
+  syncFields: [ArtnetSyncField!]
 
   """
   Add the Artsy artwork's new images to Artnet and remove its deleted ones. Send after an image save. Does nothing when `hasSeparateImageSets` is true, and is ignored when images are named in the same request.
@@ -40541,7 +41210,7 @@ input UpdateArtnetArtworkMutationInput {
   syncImages: Boolean
 
   """
-  Also push the artwork-sourced fields (title, artist, dimensions, description, medium, materials, editions), making Gravity the source of truth for them. The artist is resolved to Artnet's own artist record by best match. Also sends price and availability from the catalog. Set when the edit came from an inventory row rather than the Artnet row.
+  Shorthand for every field in `syncFields`, making Gravity the source of truth for all of them.
   """
   syncOn: Boolean
 
@@ -41340,6 +42009,11 @@ type UpdateCRMContactListFailure {
 
 input UpdateCRMContactListInput {
   clientMutationId: String
+
+  """
+  Null clears the color; omit to leave it unchanged
+  """
+  color: CRMContactListColor
 
   """
   An empty string clears the description
@@ -42948,6 +43622,42 @@ type UpdatePartnerMutationPayload {
   On success: the updated partner. On error: the error that occurred.
   """
   partnerOrError: UpdatePartnerResponseOrError
+}
+
+type UpdatePartnerPermissionGrantFailure {
+  mutationError: GravityMutationError
+}
+
+input UpdatePartnerPermissionGrantInput {
+  clientMutationId: String
+  grantID: String!
+
+  """
+  Permission keys to grant instead of a preset.
+  """
+  permissions: [String!]
+
+  """
+  Preset to grant, such as viewer, editor or owner.
+  """
+  presetKey: String
+}
+
+type UpdatePartnerPermissionGrantPayload {
+  clientMutationId: String
+
+  """
+  On success: the updated grant
+  """
+  partnerPermissionGrantOrError: UpdatePartnerPermissionGrantResponseOrError
+}
+
+union UpdatePartnerPermissionGrantResponseOrError =
+    UpdatePartnerPermissionGrantFailure
+  | UpdatePartnerPermissionGrantSuccess
+
+type UpdatePartnerPermissionGrantSuccess {
+  partnerPermissionGrant: PartnerPermissionGrant
 }
 
 type UpdatePartnerProfileImageFailure {
@@ -45564,6 +46274,16 @@ type Viewer {
   ): CRMContactConnection
 
   """
+  A connection of the email ignore rules
+  """
+  crmEmailIgnoreRulesConnection(
+    after: String
+    before: String
+    first: Int
+    last: Int
+  ): CRMEmailIgnoreRuleConnection
+
+  """
   Curated Marketing Collections
   """
   curatedMarketingCollections(size: Int): [MarketingCollection]
@@ -46587,6 +47307,11 @@ type Viewer {
   All available partner conversion template names
   """
   partnerConversionTemplates: [String!]
+
+  """
+  The presets that can be granted on a partner. Requires access to the partner’s grants; null with an error when that’s refused.
+  """
+  partnerPermissionPresets(partnerID: String!): [PartnerPermissionPreset!]
 
   """
   Retrieve all partner show documents for a given partner and show

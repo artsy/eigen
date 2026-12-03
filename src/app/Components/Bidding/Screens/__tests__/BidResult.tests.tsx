@@ -8,6 +8,13 @@ import { dismissModal, navigate } from "app/system/navigation/navigate"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
 import { graphql } from "react-relay"
 
+const MOCK_BOTTOM_INSET = 34
+
+jest.mock("react-native-safe-area-context", () => ({
+  ...jest.requireActual("react-native-safe-area-context/jest/mock").default,
+  useSafeAreaInsets: () => ({ top: 0, left: 0, right: 0, bottom: MOCK_BOTTOM_INSET }),
+}))
+
 describe("BidResult component", () => {
   const dispatch = jest.fn()
   const mockNavigator = { dispatch }
@@ -45,6 +52,14 @@ describe("BidResult component", () => {
         }
       }
     `,
+  })
+
+  it("applies bottom safe-area inset to the button container", async () => {
+    await renderWithRelay({ Sale: () => sale }, { bidderPositionResult: Statuses.winning })
+
+    expect(screen.getByTestId("bid-result-container")).toHaveStyle({
+      paddingBottom: MOCK_BOTTOM_INSET,
+    })
   })
 
   describe("high bidder", () => {

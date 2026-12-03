@@ -7,6 +7,8 @@ import { PriceRange } from "app/Components/PriceRange/types"
 import {
   convertToFilterFormatRange,
   getInputValue,
+  INVERTED_PRICE_RANGE_ERROR,
+  isPriceRangeInverted,
   parseSliderRange,
 } from "app/Components/PriceRange/utils"
 import React, { useCallback, useEffect, useState } from "react"
@@ -15,6 +17,9 @@ import useThrottle from "react-use/lib/useThrottle"
 const NUMBERS_REGEX = /^(|\d)+$/
 
 const THROTTLE_DELAY = 60
+// Wait for the user to stop typing before showing the inverted range error,
+// so it doesn't flash while they type a valid max (e.g. 5 → 50 → 500 → 5000)
+const INVERTED_ERROR_DELAY = 500
 
 interface RecentPriceRangeEntity {
   value: string
@@ -68,6 +73,18 @@ export const PriceRangeContainer: React.FC<PriceRangeContainerProps> = ({
 
   const sliderRange = parseSliderRange(range)
   const [minValue, maxValue] = range
+  const isInverted = isPriceRangeInverted(range)
+  const [showInvertedError, setShowInvertedError] = useState(isInverted)
+
+  useEffect(() => {
+    if (!isInverted) {
+      setShowInvertedError(false)
+      return
+    }
+
+    const timeout = setTimeout(() => setShowInvertedError(true), INVERTED_ERROR_DELAY)
+    return () => clearTimeout(timeout)
+  }, [isInverted, minValue, maxValue])
 
   const shouldDisplayHistogram = histogramBars.length > 0
 
@@ -152,6 +169,7 @@ export const PriceRangeContainer: React.FC<PriceRangeContainerProps> = ({
             keyboardType="number-pad"
             value={getInputValue(maxValue)}
             onChangeText={handleTextChange(1)}
+            error={showInvertedError ? INVERTED_PRICE_RANGE_ERROR : undefined}
             testID="price-max-input"
             accessibilityLabel="Maximum Price Range Input"
           />
