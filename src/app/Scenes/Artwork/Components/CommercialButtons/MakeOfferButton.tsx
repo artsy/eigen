@@ -26,7 +26,8 @@ export interface MakeOfferButtonProps {
   disabled?: boolean
   // Called synchronously on press. Returning false cancels the press (e.g. another order is pending)
   onOrderStart?: () => boolean
-  onOrderEnd?: () => void
+  // Called once the press is over. `navigated` is true when the button opened the checkout
+  onOrderEnd?: (options?: { navigated?: boolean }) => void
 }
 
 export const MakeOfferButton: React.FC<MakeOfferButtonProps> = (props) => {
@@ -111,15 +112,20 @@ export const MakeOfferButton: React.FC<MakeOfferButtonProps> = (props) => {
         },
         onCompleted: (data) => {
           setIsCommittingCreateOfferOrderMutation(false)
-          props.onOrderEnd?.()
 
           const orderOrError = data.commerceCreateOfferOrderWithArtwork?.orderOrError
-          if (orderOrError?.__typename === "CommerceOrderWithMutationFailure") {
-            onMutationError(orderOrError.error)
-          } else if (orderOrError?.__typename === "CommerceOrderWithMutationSuccess") {
+          if (orderOrError?.__typename === "CommerceOrderWithMutationSuccess") {
+            props.onOrderEnd?.({ navigated: true })
             navigate(`/orders/${orderOrError.order.internalID}`, {
               passProps: { orderID: orderOrError.order.internalID, title: "Make Offer" },
             })
+            return
+          }
+
+          // Release the lock before the alert, so Retry can start a new order
+          props.onOrderEnd?.()
+          if (orderOrError?.__typename === "CommerceOrderWithMutationFailure") {
+            onMutationError(orderOrError.error)
           }
         },
         onError: (error) => {

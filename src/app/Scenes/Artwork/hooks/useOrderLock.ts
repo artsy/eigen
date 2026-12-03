@@ -1,6 +1,16 @@
-import { useRef, useState } from "react"
+import { NavigationContext } from "@react-navigation/native"
+import { useContext, useEffect, useRef, useState } from "react"
 
 export type OrderButton = "offer" | "buy"
+
+export interface OrderEndOptions {
+  // The order was created and the button navigated away to the checkout
+  navigated?: boolean
+}
+
+// How long to keep the lock after a successful order if the screen never regains focus, e.g.
+// when the navigation didn't happen or the buttons aren't rendered inside a screen
+export const ORDER_LOCK_RELEASE_FALLBACK_MS = 3000
 
 /**
  * Lets only one order button create an order at a time. Without this, tapping Make Offer and
@@ -8,10 +18,27 @@ export type OrderButton = "offer" | "buy"
  *
  * The ref is checked synchronously on press, so it also catches taps that land before the
  * `pendingOrderButton` state re-renders.
+ *
+ * When an order succeeds, the lock is kept until the screen regains focus (the user comes back
+ * from the checkout). Releasing it straight away would let the other button create a second order
+ * while the checkout is still opening.
  */
 export const useOrderLock = () => {
+  const navigation = useContext(NavigationContext)
   const pendingOrderRef = useRef<OrderButton | null>(null)
   const [pendingOrderButton, setPendingOrderButton] = useState<OrderButton | null>(null)
+  const releaseCleanupRef = useRef<(() => void) | null>(null)
+
+  const release = () => {
+    releaseCleanupRef.current?.()
+    releaseCleanupRef.current = null
+    pendingOrderRef.current = null
+    setPendingOrderButton(null)
+  }
+
+  useEffect(() => {
+    return () => releaseCleanupRef.current?.()
+  }, [])
 
   const startOrder = (button: OrderButton) => {
     if (pendingOrderRef.current) {
@@ -22,17 +49,30 @@ export const useOrderLock = () => {
     return true
   }
 
-  const endOrder = (button: OrderButton) => {
-    if (pendingOrderRef.current === button) {
-      pendingOrderRef.current = null
-      setPendingOrderButton(null)
+  const endOrder = (button: OrderButton, options?: OrderEndOptions) => {
+    if (pendingOrderRef.current !== button) {
+      return
+    }
+
+    if (!options?.navigated) {
+      release()
+      return
+    }
+
+    // Keep the lock until the user is back on this screen
+    releaseCleanupRef.current?.()
+    const timeout = setTimeout(release, ORDER_LOCK_RELEASE_FALLBACK_MS)
+    const unsubscribeFocus = navigation?.addListener("focus", release)
+    releaseCleanupRef.current = () => {
+      clearTimeout(timeout)
+      unsubscribeFocus?.()
     }
   }
 
   const orderButtonProps = (button: OrderButton) => ({
     disabled: !!pendingOrderButton && pendingOrderButton !== button,
     onOrderStart: () => startOrder(button),
-    onOrderEnd: () => endOrder(button),
+    onOrderEnd: (options?: OrderEndOptions) => endOrder(button, options),
   })
 
   return { orderButtonProps }
