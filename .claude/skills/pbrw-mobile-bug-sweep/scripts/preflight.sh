@@ -25,7 +25,7 @@ fi
 # iOS simulator
 udid=$(xcrun simctl list devices booted 2>/dev/null | grep -oE '[0-9A-F-]{36}' | head -1)
 if [ -z "$udid" ]; then
-  bad "no booted iOS simulator"
+  bad "no booted iOS simulator. This skill needs BOTH an iOS simulator and an Android emulator running: boot one (open -a Simulator, or yarn ios)"
 else
   name=$(xcrun simctl list devices booted | grep "$udid" | sed -E 's/^ *([^(]*[^ (]) *\(.*/\1/')
   if xcrun simctl get_app_container "$udid" "$IOS_BUNDLE" >/dev/null 2>&1; then
@@ -38,7 +38,7 @@ fi
 # Android emulator
 serial=$(adb devices 2>/dev/null | awk 'NR>1 && $2=="device"{print $1; exit}')
 if [ -z "$serial" ]; then
-  bad "no Android emulator/device connected"
+  bad "no Android emulator connected. This skill needs BOTH an iOS simulator and an Android emulator running: start one from Android Studio Device Manager (or emulator -avd <name>), then yarn android:cached"
 else
   if adb -s "$serial" shell pm list packages 2>/dev/null | grep -q "package:$ANDROID_PKG$"; then
     ok "Android: $serial, app installed"
@@ -112,5 +112,8 @@ if [ -n "$serial" ]; then
   fi
 fi
 
+if [ -z "$udid" ] || [ -z "$serial" ]; then
+  echo "🛑 STOP: the sweep needs BOTH an iOS simulator and an Android emulator running at the same time. Ask the user to start the missing one and re-run preflight. Don't continue without both."
+fi
 echo "Staging login: not checkable from here — take one downscaled screenshot per device."
 exit $problems

@@ -54,6 +54,7 @@ At the top, keep the batch-level facts a resumed session needs: the user's accou
 ## 0. Preflight
 
 Run `.claude/skills/pbrw-mobile-bug-sweep/scripts/preflight.sh`. It only checks; it never starts or builds anything. Fix what it reports, or ask the user:
+- **Both devices are required.** An iOS simulator AND an Android emulator must be booted at the same time, each with the app installed. If either is missing, stop: tell the user "this skill needs both an iOS simulator and an Android emulator running", say which one is missing, and wait for them to start it and re-run preflight. Never start a sweep, or triage, with one device only.
 
 - **Metro down** → ask the user to run `yarn start` in their own terminal. Never start Metro yourself; reset the cache only if something looks stale.
 - **App not installed / native code changed on main since the last build** → offer `yarn ios` / `yarn android:cached` in the background while triage runs. Otherwise JS reloads are enough.

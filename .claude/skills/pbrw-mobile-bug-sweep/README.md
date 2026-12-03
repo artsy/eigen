@@ -8,7 +8,7 @@ This file is for humans. Claude follows `SKILL.md`.
 
 ### One-time setup
 
-1. **React Native environment for iOS and Android**: Xcode with an iOS simulator, Android Studio with an emulator (AVD), JDK and the Android SDK. Follow the [React Native environment setup](https://reactnative.dev/docs/set-up-your-environment) for both platforms.
+1. **React Native environment for iOS and Android**: Xcode with an iOS simulator, Android Studio with an emulator (AVD), JDK and the Android SDK. Both must be running (booted, app installed) before a sweep: preflight stops if either is missing. Follow the [React Native environment setup](https://reactnative.dev/docs/set-up-your-environment) for both platforms.
 2. **Eigen on your machine**: clone it to `~/Artsy/eigen` and follow [eigen’s Getting Started](https://github.com/artsy/eigen/blob/main/docs/getting_started.md) (`yarn setup:artsy`, `yarn install:all`, `yarn relay`).
 
 ### Before every run
