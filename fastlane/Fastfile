@@ -277,6 +277,13 @@ lane :promote_beta_ios do
 
   sentry_slack_ios(build_number: formatted_build_number, version: next_app_store_version)
 
+  report_datadog_release(
+    version: next_app_store_version,
+    build: formatted_build_number,
+    platform: 'ios',
+    release_type: 'store'
+  )
+
   ensure_tag_pushed!(submission_tag) unless is_ci
 
   UI.success('All done!')
@@ -467,6 +474,13 @@ lane :promote_beta_android do
   end
 
   sentry_slack_android(build_number: vcode, version: vname)
+
+  report_datadog_release(
+    version: vname,
+    build: vcode,
+    platform: 'android',
+    release_type: 'store'
+  )
 
   ensure_tag_pushed!(submission_tag) unless is_ci
 end
@@ -701,6 +715,19 @@ lane :deploy_to_expo_updates do |options|
       # Same policy as the beta/store lanes (see upload_sentry_sourcemaps): the update is live and
       # tagged, so a Sentry failure is reported but doesn't fail the publish.
       handle_error(e, "Uploading #{p} sourcemaps to Sentry failed for #{release_name}. The update is live; JS stack traces for this release will be minified.")
+    end
+  end
+
+  unless preview
+    release_env = deployment_name == 'production' ? 'production' : 'staging'
+    platforms_to_tag.each do |p|
+      report_datadog_release(
+        version: release_version,
+        build: dist_version,
+        platform: p,
+        release_type: 'ota',
+        env: release_env
+      )
     end
   end
 

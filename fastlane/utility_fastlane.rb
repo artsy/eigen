@@ -82,6 +82,78 @@ lane :report_e2e_failure do |options|
   )
 end
 
+# Posts a Change Tracking event to Datadog so an Eigen release shows up as a deploy
+# overlay alongside the backend services (gravity, metaphysics, ...). Eigen isn't an
+# APM-traced service, so the `change`-category Events API is the first-class path for
+# this — see https://docs.datadoghq.com/change_tracking/change_types/#custom-changes.
+# Observability is best-effort: a missing key or a failed POST must never fail a release.
+desc "Reports an Eigen release to Datadog Change Tracking"
+lane :report_datadog_release do |options|
+  api_key = ENV['DATADOG_API_KEY']
+  if api_key.to_s.strip.empty?
+    UI.important("Skipping Datadog release event: DATADOG_API_KEY not set")
+    next
+  end
+
+  version       = options[:version]
+  build         = options[:build]
+  platform      = options[:platform]
+  release_type  = options[:release_type] # 'store' | 'ota'
+  env           = options[:env] || 'production'
+  site          = ENV['DATADOG_SITE'] || 'datadoghq.com'
+
+  release_label = [platform, version, build].compact.join('-')
+  tags = [
+    'service:eigen',
+    "env:#{env}",
+    "version:#{version}",
+    "platform:#{platform}",
+    "release_type:#{release_type}",
+    "commit:#{GIT_COMMIT_SHORT_HASH}"
+  ]
+  tags << "build:#{build}" if build
+
+  payload = {
+    data: {
+      type: 'event',
+      attributes: {
+        category: 'change',
+        integration_id: 'custom-events',
+        title: "Eigen #{release_type} release: #{release_label}",
+        message: "Eigen #{platform} #{version}#{build ? " (#{build})" : ''} released via #{release_type}. Commit #{GIT_COMMIT_SHORT_HASH}.",
+        tags: tags,
+        attributes: {
+          author: { type: 'automation', name: 'fastlane' },
+          changed_resource: { type: 'configuration', name: 'eigen' },
+          impacted_resources: [{ type: 'service', name: 'eigen' }],
+          new_value: { version: version, build: build, platform: platform, release_type: release_type, commit: GIT_COMMIT_HASH }
+        }
+      }
+    }
+  }
+
+  require 'net/http'
+  require 'uri'
+
+  begin
+    uri = URI("https://event-management-intake.#{site}/api/v2/events")
+    request = Net::HTTP::Post.new(uri)
+    request['Content-Type'] = 'application/json'
+    request['DD-API-KEY'] = api_key
+    request.body = JSON.generate(payload)
+
+    response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: true) { |http| http.request(request) }
+
+    if response.is_a?(Net::HTTPSuccess)
+      UI.success("✅ Reported release to Datadog: #{release_label}")
+    else
+      UI.important("⚠️ Datadog release event not accepted (#{response.code}): #{response.body}")
+    end
+  rescue StandardError => e
+    UI.important("⚠️ Failed to report release to Datadog: #{e.message}")
+  end
+end
+
 desc "Notifies in slack if a beta failed to deploy"
 lane :notify_beta_failed do |options|
   exception = options[:exception]
