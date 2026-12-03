@@ -82,11 +82,7 @@ lane :report_e2e_failure do |options|
   )
 end
 
-# Posts a Change Tracking event to Datadog so an Eigen release shows up as a deploy
-# overlay alongside the backend services (gravity, metaphysics, ...). Eigen isn't an
-# APM-traced service, so the `change`-category Events API is the first-class path for
-# this — see https://docs.datadoghq.com/change_tracking/change_types/#custom-changes.
-# Observability is best-effort: a missing key or a failed POST must never fail a release.
+
 desc "Reports an Eigen release to Datadog Change Tracking"
 lane :report_datadog_release do |options|
   api_key = ENV['DATADOG_API_KEY']
