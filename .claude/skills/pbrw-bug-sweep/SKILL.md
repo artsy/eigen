@@ -31,11 +31,11 @@ Rules that keep cost down (all learned the hard way):
 
 ## Ledger and `/clear` checkpoints
 
-Each batch's state lives in a ledger file, `~/Artsy/pbrw-evidence/batch-<YYYY-MM-DD>.md`, so the user can `/clear` between steps without losing anything. Create it at the end of triage. Update it as each step finishes, before saying anything else. One section per ticket:
+Each batch's state lives in a ledger file, `~/Artsy/pbrw-evidence/batch-<YYYY-MM-DD-HHMM>.md`, so the user can `/clear` between steps without losing anything. Create it at the end of triage. Update it as each step finishes, before saying anything else. One section per ticket:
 
 ```
 ## PBRW-<N>: <title>
-- status: picked | reproduced | not reproduced | blocked | fixed | media done | jira done | skipped (<why>)
+- status: picked | reproduced | not reproduced | blocked | fixing | fixed | fix failed (<why>) | media done | jira done | skipped (<why>)
 - platform / device / session: ios, <IOS_UDID>, pbrw-ios
 - brief: <the reproducer brief: exact path, data conditions, what the QA video shows, code leads>
 - repro: <reproducer report, as returned: steps, root cause file:line, confidence, evidence paths>
@@ -44,14 +44,14 @@ Each batch's state lives in a ledger file, `~/Artsy/pbrw-evidence/batch-<YYYY-MM
 - notes: <anything left behind on staging or the device>
 ```
 
-At the top, keep the batch-level facts a resumed session needs: the user's accountId, the gh handle, the device UDID and serial, and the tickets dropped in triage and why.
+At the top, keep the batch-level facts a resumed session needs: the user's accountId, the gh handle, the device UDID and serial, the branch the main checkout was on at the start, and the tickets dropped in triage and why.
 
 **Checkpoints.** Claude can't run `/clear` itself. At each checkpoint, update the ledger, then end the turn with one line: "Checkpoint: the ledger is up to date. You can `/clear` and run `/pbrw-bug-sweep resume`, or say continue." Then wait.
 
 1. **After step 2**, before reproducing. This is the checkpoint that saves the most: triage's Jira results, the Notion pages and the QA contact sheets make up most of the session's context, and the briefs in the ledger hold everything the later steps need.
 2. **After each fix in step 5**, before the next ticket. The next ticket only needs its own ledger section.
 
-**`resume`:** read the newest `batch-*.md` that still has unfinished tickets, and say where it stands in one line. Rerun only the Metro and device lines of preflight. Then continue from the first unfinished step: reproduce the `picked` tickets, fix the `reproduced` ones one at a time, then media, Jira and wrap-up. Never redo triage or re-read QA evidence the ledger already summarises.
+**`resume`:** read the newest `batch-*.md` that still has unfinished tickets, and say where it stands in one line. Rerun only the Metro and device lines of preflight. Then continue from the first unfinished step: reproduce the `picked` tickets, fix the `reproduced` ones one at a time, then media, Jira and wrap-up. Never redo triage or re-read QA evidence the ledger already summarises. A ticket left at `fixing` means the session ended in the middle of a fix. Before anything else, check `git status`, `git branch --list '*PBRW-<N>*'` and `gh pr list --head <branch>`. Record the PR if there is one; otherwise ask the user whether to continue the half-done branch or start the fix again.
 
 ## 0. Preflight
 
@@ -66,10 +66,11 @@ Run `.claude/skills/pbrw-bug-sweep/scripts/preflight.sh`. It only checks; it nev
 ## 1. Triage (no device)
 
 1. Query open eigen tickets (cloudId `artsyproduct.atlassian.net`, get the user's accountId once from `atlassianUserInfo`):
-   `project = PBRW AND status = "To Do" AND (labels in (mobile, eigen) OR reporter = 5a68a5c00645002e2794c344) AND summary !~ "energy" AND key not in (<keys already tried — from your memory notes>) ORDER BY priority DESC, created DESC` with fields `summary, priority, labels, created`.
+   `project = PBRW AND status = "To Do" AND (labels in (mobile, eigen) OR reporter = 5a68a5c00645002e2794c344) AND summary !~ "energy" AND (assignee is EMPTY OR assignee = currentUser()) AND key not in (<keys already tried — from your memory notes>) ORDER BY priority DESC, created DESC` with fields `summary, priority, labels, created`.
 2. Drop by title first:
    - **Web views.** Check `src/app/Navigation/routes.tsx` for `webViewRoute`. Checkout and address forms (`/orders/:orderID`) and live auctions are artsy.net, so Force bugs.
    - **Setups we don't have:** iPad, Google/Facebook/Instagram login or sharing, push notifications, live sales, data staging lacks.
+   - **Already being worked on:** an open PR that mentions the key (`gh pr list --state open --search "PBRW-<N>"`) or a branch for it (`git ls-remote origin '*PBRW-<N>*'`). Check this for the shortlist only.
    - **Feature requests / "not a bug"**, intermittent "hard to reproduce" reports, code rewritten since the report (`git log` on the file).
 3. For the ~2× shortlist, **fetch the descriptions** (`fields: ["description"]`). Applause tickets have steps and environment; internal QA tickets only link to a Notion card. Several picks only fall out at this point.
 4. Show the user the shortlist (key, title, why promising) and what was dropped and why. Assign the picked tickets to the user via `pbrw-jira`.
@@ -84,7 +85,7 @@ Titles alone are not enough: in the trial, both misses were tickets whose real s
 
 ## 3. Reproduce — `pbrw-reproducer` (Sonnet)
 
-Spawn one `pbrw-reproducer` agent per ticket with the brief: ticket text, what the QA video shows, the platform to use, code leads if you have any, and the evidence file name.
+Spawn one `pbrw-reproducer` agent per ticket with the brief: ticket text, what the QA video shows, the platform to use, code leads if you have any, and the evidence file name, `pbrw<N>_<ios|android>_before.<mp4|png>`, so the two platforms never overwrite each other.
 
 - One reproducer per device can run in parallel (one on the iOS simulator, one on the Android emulator). Tell each which device and `agent-device` session is theirs (`pbrw-ios` with the `IOS_UDID`, `pbrw-android` with the serial). Neither may reload Metro while the other runs.
 - Default platform is the one in the report; try the other only if the code suggests a platform difference.
@@ -103,10 +104,10 @@ Trial evidence (2026-12-01, blind review): on a one-prop fix Sonnet scored 8/10 
 
 **Run fixers one at a time** on the user's laptop: two fixers' tsc and jest runs overloaded it. Each fixer works in the main checkout (Metro serves the main checkout, so that's where device verification happens):
 
-1. The orchestrator checks the main checkout is clean and tells the fixer the branch name `<gh-handle>/PBRW-<N>-<slug>`, where `<gh-handle>` is the user's GitHub login (`gh api user -q .login`, look it up once per batch) (from latest `origin/main`).
+1. The orchestrator sets the ticket to `fixing` in the ledger, checks the main checkout is clean and tells the fixer the branch name `<gh-handle>/PBRW-<N>-<slug>`, where `<gh-handle>` is the user's GitHub login (`gh api user -q .login`, look it up once per batch) (from latest `origin/main`).
 2. The fixer makes the fix and a test that fails without it, runs the checks, verifies on the device the reproducer used, records the after evidence, commits `fix(PBRW-<N>): <what users now see>` and opens the draft PR.
 3. Pass it the reproducer's full report (steps, root cause, evidence names) from the ledger, so it doesn't re-investigate.
-4. When it reports back, record the model, branch and PR in the ledger. If another ticket is waiting, stop at **checkpoint 2**.
+4. When it reports back, record the model, branch and PR in the ledger. On `NO PR`, set `fix failed` with the reason and move on; don't retry with another model unless the user asks. On `NEEDS NATIVE BUILD`, ask the user to run `yarn ios` / `yarn android` and then spawn the fixer again on the same branch. If another ticket is waiting, stop at **checkpoint 2**.
 
 For model comparisons or parallel fixing on a bigger machine, use `.claude/skills/pbrw-bug-sweep/scripts/worktree_setup.sh` (isolated worktrees from `origin/main`). Metro doesn't serve worktrees, so their fixes need the branch checked out in the main checkout for device verification.
 
@@ -119,11 +120,11 @@ For model comparisons or parallel fixing on a bigger machine, use `.claude/skill
   - A file that's missing or fails to upload stays as placeholder text, and the script exits non-zero.
   - Uploading needs write access to artsy/eigen.
 
-- **Jira:** one `pbrw-jira` call for the batch: move PR tickets to In Review (31) with a comment linking the PR.
+- **Jira:** one `pbrw-jira` call for the batch: move PR tickets to In Review (31) with a comment linking the PR. Tickets already marked `jira done` in the ledger are left out, so a resumed run doesn't comment twice.
 
 ## 7. Wrap up
 
-Report a table: ticket → result → PR → model used → one-line fix. List not-reproduced and skipped tickets with reasons. **Ask** before closing not-reproduced tickets. The usual action, via `pbrw-jira`: comment "Not reproducible on <build/platforms>: <what was tried>", then Closed (51). Close the device sessions (`agent-device close --session pbrw-ios`, and the same for `pbrw-android`). Note anything left behind (test data on staging, dev toggles changed). Update your memory notes with the batch, and mark the ledger done.
+Report a table: ticket → result → PR → model used → one-line fix. List not-reproduced and skipped tickets with reasons. **Ask** before closing not-reproduced tickets. The usual action, via `pbrw-jira`: comment "Not reproducible on <build/platforms>: <what was tried>", then Closed (51). Check out the branch the main checkout started on (from the ledger), so Metro serves it again. Close the device sessions (`agent-device close --session pbrw-ios`, and the same for `pbrw-android`). Note anything left behind (test data on staging, dev toggles changed). Update your memory notes with the batch, and mark the ledger done.
 
 ## Gotchas
 

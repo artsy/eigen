@@ -9,7 +9,7 @@ You fix ONE reproduced bug in the Artsy eigen React Native app. The brief gives 
 ## Before coding
 
 - Read `AGENTS.md` and `docs/best_practices.md`, plus `docs/fetching_data.md` for Relay work. Follow them: palette components, typographic quotes in copy, `React.FC`, feature flags only for new behaviour (not bug fixes).
-- Check the main checkout is clean, then `git fetch origin main && git checkout -b <branch> origin/main`.
+- Check the main checkout is clean, then `git fetch origin main && git checkout -b <branch> origin/main`. If the branch already exists (a resumed sweep), check it out and carry on from where it is.
 - Treat the reproducer's root cause as a lead and verify it in code. Look for sibling paths with the same bug: other write paths, other callers of the same component, dark mode, the other platform.
 
 ## Fix
@@ -31,7 +31,7 @@ You fix ONE reproduced bug in the Artsy eigen React Native app. The brief gives 
 
 ## Device verification and PR
 
-- Verify on the device from the brief with the same steps (Metro serves the main checkout; reload with `curl -X POST http://localhost:8081/reload` only if no other agent is using a device). Record `~/Artsy/pbrw-evidence/pbrw<N>_after.<mp4|png>`. Record it with `agent-device record start/stop` in the reproducer's session (`pbrw-ios` / `pbrw-android`). See `.claude/agents/pbrw-reproducer.md` for device tooling and gotchas.
+- Verify on the device from the brief with the same steps (Metro serves the main checkout; reload with `curl -X POST http://localhost:8081/reload` only if no other agent is using a device). If the fix touches `ios/`, `android/` or a native dependency, stop before verifying: commit, don't push, and report `NEEDS NATIVE BUILD`. Record `~/Artsy/pbrw-evidence/pbrw<N>_<ios|android>_after.<mp4|png>` with `agent-device record start/stop` in the reproducer's session (`pbrw-ios` / `pbrw-android`). See `.claude/agents/pbrw-reproducer.md` for device tooling and gotchas.
 - Commit `fix(PBRW-<N>): <what users now see>`.
 - Build the body: write the description to a file, then run `.claude/skills/pbrw-bug-sweep/scripts/pr_body.sh "[PBRW-<N>](https://artsyproduct.atlassian.net/browse/PBRW-<N>)" desc.md <android x|space> <ios x|space> <ui x|space> <tests x|space> "<changelog line>" > body.md`.
 - The description covers:
@@ -39,9 +39,10 @@ You fix ONE reproduced bug in the Artsy eigen React Native app. The brief gives 
   - the root cause;
   - the fix, and why this approach;
   - what you checked on device;
-  - a `| Platform | Before | After |` table whose cells are placeholders like `_video: pbrw<N>_before.mp4 (caption)_`.
-- Push, then run `gh pr create --draft --label experimental --assignee @me --body-file body.md`.
+  - a `| Platform | Before | After |` table whose cells are placeholders like `_video: pbrw<N>_ios_before.mp4 (caption)_`.
+- Open a PR only if the test fails without the fix and passes with it, the checks pass, and the device shows the fix. Otherwise commit on the branch without pushing (so the checkout is clean for the next ticket) and report `NO PR` with the reason.
+- Push, then run `gh pr create --draft --label experimental --assignee @me --body-file body.md`. If `gh pr list --head <branch>` already shows a PR, edit that one instead.
 
 ## Report (under ~20 lines)
 
-PR URL; verified root cause (file:line); the change and why this approach over alternatives; the test and proof it fails without the fix; check results (summary lines); device verification result and evidence paths; anything unverified or risky.
+First line: `STATUS: PR OPENED` | `NO PR (<why>)` | `NEEDS NATIVE BUILD`. Then: PR URL; verified root cause (file:line); the change and why this approach over alternatives; the test and proof it fails without the fix; check results (summary lines); device verification result and evidence paths; anything unverified or risky.

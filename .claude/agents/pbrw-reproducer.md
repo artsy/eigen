@@ -25,7 +25,7 @@ The orchestrator's brief gives you: the ticket, what the QA video shows (trust t
 - A red screen or LogBox: `agent-device react-native dismiss-overlay`. Fresh JS state: `open net.artsy.<artsy|app> --relaunch`.
 - Video: `agent-device record start <file.mp4>` right before the steps and `record stop` right after. Taps and scrolls are drawn on the video, and Android's 180 s limit and file finalising are handled. Keep clips short.
 - To read a recording, tile frames: `ffmpeg -i in.mp4 -vf fps=10,scale=240:-2,tile=6x3 sheet.png`. Read the sheet, not single frames. `agent-device record contact-sheet` works too, but its sheet is ~1500 px wide, so downscale it first.
-- Evidence goes in `~/Artsy/pbrw-evidence/pbrw<N>_before.<mp4|png>`.
+- Evidence goes in `~/Artsy/pbrw-evidence/`, under the name the brief gives (`pbrw<N>_<ios|android>_before.<mp4|png>`).
 - Gotchas:
   - The `dev-menu` deep link opens the Artsy dev menu.
   - Popover tickets: check the dev toggle "Hide all onboarding popovers" first.
