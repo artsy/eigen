@@ -101,7 +101,14 @@ export const BidResult: React.FC<BidResultProps> = ({
     <Flex flex={1}>
       <NavigationHeader useXButton onLeftButtonPress={() => dismissModal()} />
 
-      <Flex flex={1} mx={2} mt={6} justifyContent="space-between" style={{ paddingBottom: bottom }}>
+      <Flex
+        flex={1}
+        mx={2}
+        mt={6}
+        justifyContent="space-between"
+        style={{ paddingBottom: bottom }}
+        testID="bid-result-container"
+      >
         <Flex alignItems="center">
           <Image
             height={20}

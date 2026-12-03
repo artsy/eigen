@@ -28,6 +28,16 @@ jest.mock("@stripe/stripe-react-native", () => ({
   createToken: jest.fn(),
 }))
 
+const MOCK_BOTTOM_INSET = 34
+
+jest.mock("react-native-safe-area-context", () => ({
+  ...jest.requireActual("react-native-safe-area-context/jest/mock").default,
+  SafeAreaInsetsContext: {
+    Consumer: ({ children }: { children: (insets: any) => any }) =>
+      children({ top: 0, left: 0, right: 0, bottom: MOCK_BOTTOM_INSET }),
+  },
+}))
+
 const mockNavigator = { navigate: jest.fn() }
 
 const mockPostNotificationName = LegacyNativeModules.ARNotificationsManager.postNotificationName
@@ -36,6 +46,15 @@ it("renders properly for a user without a credit card", async () => {
   await renderWithWrappers(<Registration {...initialPropsForUserWithoutCreditCardOrPhone} />)
 
   expect(screen.getByText("A valid credit card is required.")).toBeOnTheScreen()
+})
+
+it("applies the bottom safe-area inset on top of the button container padding", async () => {
+  await renderWithWrappers(<Registration {...initialPropsForUserWithoutCreditCardOrPhone} />)
+
+  // 20 = the Box's own p={2}, re-added so it survives the style override
+  expect(screen.getByTestId("register-button-container")).toHaveStyle({
+    paddingBottom: 20 + MOCK_BOTTOM_INSET,
+  })
 })
 
 describe("User does not have a valid phone number", () => {

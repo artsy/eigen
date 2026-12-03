@@ -471,7 +471,15 @@ export class Registration extends React.Component<RegistrationProps, Registratio
 
         <SafeAreaInsetsContext.Consumer>
           {(insets) => (
-            <Box p={2} mb={2} style={{ paddingBottom: insets?.bottom ?? 0 }}>
+            // paddingBottom re-adds the Box's own p={2} (20pt), which style would otherwise
+            // override — so the button keeps its padding on devices with no bottom inset.
+            // (space(2) isn't available here: this is a class component, useSpace is a hook.)
+            <Box
+              p={2}
+              mb={2}
+              style={{ paddingBottom: 20 + (insets?.bottom ?? 0) }}
+              testID="register-button-container"
+            >
               <Button
                 testID="register-button"
                 onPress={this.canCreateBidder() ? this.register.bind(this) : undefined}
