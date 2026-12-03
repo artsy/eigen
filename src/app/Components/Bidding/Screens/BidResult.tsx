@@ -14,6 +14,7 @@ import { useBackHandler } from "app/utils/hooks/useBackHandler"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { useEffect } from "react"
 import { Image, ImageRequireSource } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { graphql, useFragment } from "react-relay"
 
 const SHOW_TIMER_STATUSES = ["WINNING", "OUTBID", "RESERVE_NOT_MET"]
@@ -40,6 +41,7 @@ export const BidResult: React.FC<BidResultProps> = ({
     params: { bidderPositionResult, saleArtwork, refreshBidderInfo, refreshSaleArtwork },
   },
 }) => {
+  const { bottom } = useSafeAreaInsets()
   const enableEnrichedMarkdown = useFeatureFlag("AREnableEnrichedMarkdown")
   const biddingEndAt = BidFlowContextStore.useStoreState((state) => state.biddingEndAt)
   const setSelectedBidIndex = BidFlowContextStore.useStoreActions(
@@ -99,7 +101,7 @@ export const BidResult: React.FC<BidResultProps> = ({
     <Flex flex={1}>
       <NavigationHeader useXButton onLeftButtonPress={() => dismissModal()} />
 
-      <Flex flex={1} mx={2} mt={6} justifyContent="space-between">
+      <Flex flex={1} mx={2} mt={6} justifyContent="space-between" style={{ paddingBottom: bottom }}>
         <Flex alignItems="center">
           <Image
             height={20}

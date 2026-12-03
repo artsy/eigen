@@ -29,6 +29,7 @@ import { Schema, screenTrack } from "app/utils/track"
 import { get, isEmpty } from "lodash"
 import React, { useCallback } from "react"
 import { Alert, ScrollView, View, ViewProps } from "react-native"
+import { SafeAreaInsetsContext } from "react-native-safe-area-context"
 import {
   QueryRenderer,
   RelayProp,
@@ -468,17 +469,21 @@ export class Registration extends React.Component<RegistrationProps, Registratio
           </Checkbox>
         </Flex>
 
-        <Box p={2} mb={2}>
-          <Button
-            testID="register-button"
-            onPress={this.canCreateBidder() ? this.register.bind(this) : undefined}
-            loading={isLoading}
-            block
-            disabled={!this.canCreateBidder()}
-          >
-            Complete registration
-          </Button>
-        </Box>
+        <SafeAreaInsetsContext.Consumer>
+          {(insets) => (
+            <Box p={2} mb={2} style={{ paddingBottom: insets?.bottom ?? 0 }}>
+              <Button
+                testID="register-button"
+                onPress={this.canCreateBidder() ? this.register.bind(this) : undefined}
+                loading={isLoading}
+                block
+                disabled={!this.canCreateBidder()}
+              >
+                Complete registration
+              </Button>
+            </Box>
+          )}
+        </SafeAreaInsetsContext.Consumer>
       </ScrollView>
     )
   }
