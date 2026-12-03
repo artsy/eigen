@@ -281,7 +281,8 @@ lane :promote_beta_ios do
     version: next_app_store_version,
     build: formatted_build_number,
     platform: 'ios',
-    release_type: 'store'
+    release_type: 'store',
+    commit: resolve_release_commit(platform: 'ios', build_number: formatted_build_number)
   )
 
   ensure_tag_pushed!(submission_tag) unless is_ci
@@ -479,7 +480,8 @@ lane :promote_beta_android do
     version: vname,
     build: vcode,
     platform: 'android',
-    release_type: 'store'
+    release_type: 'store',
+    commit: resolve_release_commit(platform: 'android', build_number: vcode)
   )
 
   ensure_tag_pushed!(submission_tag) unless is_ci
@@ -726,7 +728,8 @@ lane :deploy_to_expo_updates do |options|
         build: dist_version,
         platform: p,
         release_type: 'ota',
-        env: release_env
+        env: release_env,
+        channel: deployment_name
       )
     end
   end

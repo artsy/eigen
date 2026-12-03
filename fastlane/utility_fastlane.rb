@@ -96,7 +96,17 @@ lane :report_datadog_release do |options|
   platform      = options[:platform]
   release_type  = options[:release_type] # 'store' | 'ota'
   env           = options[:env] || 'production'
+  channel       = options[:channel] # OTA channel (staging/production/canary); nil for store
   site          = ENV['DATADOG_SITE'] || 'datadoghq.com'
+
+  # The caller resolves the commit of the *build being released*. Store promotions run locally
+  # off an older build, so HEAD is the wrong commit — fall back to it only if nothing was passed.
+  commit_full  = (options[:commit].to_s.strip.empty? ? GIT_COMMIT_HASH : options[:commit])
+  commit_short = commit_full[0, 10]
+
+  # iOS reports at submit-for-review and Android at the start of a staged rollout — neither is
+  # "released" at that moment — whereas an OTA update is already live when we report it.
+  action = release_type == 'ota' ? 'released' : 'submitted'
 
   release_label = [platform, version, build].compact.join('-')
   tags = [
@@ -105,9 +115,10 @@ lane :report_datadog_release do |options|
     "version:#{version}",
     "platform:#{platform}",
     "release_type:#{release_type}",
-    "commit:#{GIT_COMMIT_SHORT_HASH}"
+    "commit:#{commit_short}"
   ]
   tags << "build:#{build}" if build
+  tags << "channel:#{channel}" if channel
 
   payload = {
     data: {
@@ -115,14 +126,14 @@ lane :report_datadog_release do |options|
       attributes: {
         category: 'change',
         integration_id: 'custom-events',
-        title: "Eigen #{release_type} release: #{release_label}",
-        message: "Eigen #{platform} #{version}#{build ? " (#{build})" : ''} released via #{release_type}. Commit #{GIT_COMMIT_SHORT_HASH}.",
+        title: "Eigen #{release_type} #{action}: #{release_label}",
+        message: "Eigen #{platform} #{version}#{build ? " (#{build})" : ''} #{action} via #{release_type}. Commit #{commit_short}.",
         tags: tags,
         attributes: {
           author: { type: 'automation', name: 'fastlane' },
           changed_resource: { type: 'configuration', name: 'eigen' },
           impacted_resources: [{ type: 'service', name: 'eigen' }],
-          new_value: { version: version, build: build, platform: platform, release_type: release_type, commit: GIT_COMMIT_HASH }
+          new_value: { version: version, build: build, platform: platform, release_type: release_type, channel: channel, commit: commit_full }
         }
       }
     }
@@ -138,7 +149,7 @@ lane :report_datadog_release do |options|
     request['DD-API-KEY'] = api_key
     request.body = JSON.generate(payload)
 
-    response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: true) { |http| http.request(request) }
+    response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: true, open_timeout: 5, read_timeout: 10) { |http| http.request(request) }
 
     if response.is_a?(Net::HTTPSuccess)
       UI.success("✅ Reported release to Datadog: #{release_label}")
@@ -624,6 +635,22 @@ def resolve_promoted_fingerprint(platform:, build_number:)
   end
 
   promoted_fingerprint
+end
+
+def resolve_release_commit(platform:, build_number:)
+  # Resolves the commit of the exact build being promoted from its ship-time tag
+  # (ios-*-<build_number> / android-*-<build_number>), so Change Tracking points at the code in
+  # the release rather than whatever HEAD happens to be on the machine running the promotion.
+  # Returns the full SHA, or nil if the tag can't be found unambiguously (caller falls back to HEAD).
+  `git fetch --tags 2>/dev/null`
+  ship_tags = `git tag -l '#{platform}-*-#{build_number}'`.split("\n")
+  if ship_tags.length != 1
+    UI.important("⚠️ Could not resolve a release commit for #{platform} build #{build_number} (found #{ship_tags.length} matching tag(s)); Datadog will fall back to HEAD.")
+    return nil
+  end
+
+  commit = `git rev-list -n1 #{ship_tags.first} 2>/dev/null`.chomp
+  commit.match?(/\A[0-9a-f]{40}\z/) ? commit : nil
 end
 
 def should_silence_beta_failure?
