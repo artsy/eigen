@@ -13,6 +13,7 @@ import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
 import { navigate } from "app/system/navigation/navigate"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
 import { Alert, BackHandler } from "react-native"
+import { SafeAreaInsetsContext } from "react-native-safe-area-context"
 import relay from "react-relay"
 import { Disposable, MutationConfig, MutationParameters } from "relay-runtime"
 
@@ -30,14 +31,6 @@ jest.mock("@stripe/stripe-react-native", () => ({
 
 const MOCK_BOTTOM_INSET = 34
 
-jest.mock("react-native-safe-area-context", () => ({
-  ...jest.requireActual("react-native-safe-area-context/jest/mock").default,
-  SafeAreaInsetsContext: {
-    Consumer: ({ children }: { children: (insets: any) => any }) =>
-      children({ top: 0, left: 0, right: 0, bottom: MOCK_BOTTOM_INSET }),
-  },
-}))
-
 const mockNavigator = { navigate: jest.fn() }
 
 const mockPostNotificationName = LegacyNativeModules.ARNotificationsManager.postNotificationName
@@ -49,7 +42,13 @@ it("renders properly for a user without a credit card", async () => {
 })
 
 it("applies the bottom safe-area inset on top of the button container padding", async () => {
-  await renderWithWrappers(<Registration {...initialPropsForUserWithoutCreditCardOrPhone} />)
+  await renderWithWrappers(
+    <SafeAreaInsetsContext.Provider
+      value={{ top: 0, left: 0, right: 0, bottom: MOCK_BOTTOM_INSET }}
+    >
+      <Registration {...initialPropsForUserWithoutCreditCardOrPhone} />
+    </SafeAreaInsetsContext.Provider>
+  )
 
   // 20 = the Box's own p={2}, re-added so it survives the style override
   expect(screen.getByTestId("register-button-container")).toHaveStyle({
