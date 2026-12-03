@@ -21,6 +21,10 @@ export type SellCourierHandoff = Exclude<ResaleSubmissionCourierHandoff, "%futur
 export interface SellLocationStoreModel {
   address: SellSavedAddress | null
   phoneNumber: string
+  /** Set while the phone number is the one filled from an address, which may have no dial code */
+  phoneNumberCountryCode: string | null
+  /** The address that last filled the phone number */
+  phoneNumberAddressID: string | null
   packaging: SellPackaging | null
   packer: SellPacker | null
   courierHandoff: SellCourierHandoff | null
@@ -39,13 +43,20 @@ export interface SellLocationStoreModel {
 export const sellLocationStoreModel: SellLocationStoreModel = {
   address: null,
   phoneNumber: "",
+  phoneNumberCountryCode: null,
+  phoneNumberAddressID: null,
   packaging: null,
   packer: null,
   courierHandoff: null,
   addressPicked: false,
   setAddress: action((state, address) => {
     state.address = address
-    state.phoneNumber ||= address.phoneNumber ?? ""
+
+    if (!state.phoneNumber && address.phoneNumber) {
+      state.phoneNumber = address.phoneNumber
+      state.phoneNumberCountryCode = address.phoneNumberCountryCode ?? null
+      state.phoneNumberAddressID = address.internalID
+    }
   }),
   pickAddress: action((state, address) => {
     state.address = address
@@ -54,6 +65,7 @@ export const sellLocationStoreModel: SellLocationStoreModel = {
   }),
   setPhoneNumber: action((state, phoneNumber) => {
     state.phoneNumber = phoneNumber
+    state.phoneNumberCountryCode = null
   }),
   setPackaging: action((state, packaging) => {
     state.packaging = packaging

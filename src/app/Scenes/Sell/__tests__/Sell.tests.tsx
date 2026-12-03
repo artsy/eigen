@@ -24,6 +24,8 @@ jest.mock("app/utils/getConvertedImageUrlFromS3", () => ({
 }))
 
 jest.mock("app/utils/requestPhotos", () => ({ showPhotoActionSheet: jest.fn() }))
+// PhoneInput checks numbers with a query of its own, which would take the place of the step’s
+jest.mock("app/utils/validatePhoneNumber", () => ({ validatePhoneNumber: jest.fn(() => true) }))
 
 jest.mock("app/utils/validatePhoneNumber", () => ({ validatePhoneNumber: jest.fn(() => true) }))
 
@@ -46,7 +48,8 @@ const SAVED_ADDRESS = {
   postalCode: "10013",
   country: "US",
   isDefault: true,
-  phoneNumber: "555 0100",
+  phoneNumber: "212 555 0100",
+  phoneNumberCountryCode: "US",
 }
 
 const NEW_PLACE = { id: "place-2", name: "1 Main St, Brooklyn, NY, USA" }
@@ -691,12 +694,12 @@ describe("Sell", () => {
 
     await fireEvent.press(screen.getByRole("radio", { name: /^Courier needs to collect\./ }))
     await waitFor(() =>
-      expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("555 0100")
+      expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0100")
     )
     await fireEvent.changeText(screen.getByLabelText("Mobile number"), "")
     expect(screen.getByText("List Artwork")).toBeDisabled()
 
-    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "555 0199")
+    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "212 555 0199")
     await waitFor(() => expect(screen.getByText("List Artwork")).toBeEnabled())
     await fireEvent.press(screen.getByText("List Artwork"))
     expect(
@@ -713,6 +716,8 @@ describe("Sell", () => {
     ).toEqual({
       id: "resaleSubmission-id-a2",
       userAddressID: "address-1",
+      // PhoneInput adds the dial code once the number is typed
+      phoneNumber: "+1 (212) 555-0199",
       packaging: "FRAMED",
       packer: "COURIER",
       courierHandoff: "COURIER_PICKUP",
@@ -1350,6 +1355,9 @@ describe("Sell", () => {
     expect(await resolveSave(view, "failure")).toEqual({
       id: "resaleSubmission-id-a2",
       userAddressID: "address-1",
+      // A number filled from the address keeps the address’s country code
+      phoneNumber: "212 555 0100",
+      phoneNumberCountryCode: "US",
       packaging: "NO_PREFERENCE",
       packer: "NO_PREFERENCE",
       courierHandoff: "NO_PREFERENCE",
@@ -1383,7 +1391,7 @@ describe("Sell", () => {
     )
     // The saved address's phone number fills the empty field
     await waitFor(() =>
-      expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("555 0100")
+      expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0100")
     )
 
     await fireEvent.changeText(screen.getByLabelText("Mobile number"), "")
@@ -1391,11 +1399,12 @@ describe("Sell", () => {
     expect(screen.getByText("Submit for Review")).toBeDisabled()
     expect(await screen.findByText("Phone number is required")).toBeOnTheScreen()
 
-    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "555 0199")
+    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "212 555 0199")
     await fireEvent.press(screen.getByText("Submit for Review"))
     expect(await resolveSave(view)).toEqual({
       id: "resaleSubmission-id-b4",
       userAddressID: "address-1",
+      phoneNumber: "+1 (212) 555-0199",
     })
     expect(await screen.findByText("Submitted!")).toBeOnTheScreen()
     expect(screen.getByText(/One of our specialists will reach out/)).toBeOnTheScreen()
@@ -1418,14 +1427,14 @@ describe("Sell", () => {
     await resolveSave(view)
     await resolveLocationStep(view, { internalID: "id-b4", artistNames: "Artist C" })
     await screen.findByText("Step 3 · Location & Contact")
-    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "555 0199")
+    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "212 555 0199")
 
     await fireEvent.press(screen.getByLabelText("Add new address"))
     expect(await screen.findByText("Add address")).toBeOnTheScreen()
     // The step header has its own close button, so take the modal’s, which renders last
     await fireEvent.press(screen.getAllByLabelText("Close").at(-1)!)
     await waitFor(() => expect(screen.queryByText("Add address")).not.toBeOnTheScreen())
-    expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("555 0199")
+    expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0199")
 
     await fireEvent.press(screen.getByLabelText("Add new address"))
     await screen.findByText("Add address")
@@ -1459,7 +1468,7 @@ describe("Sell", () => {
       expect(screen.getByRole("radio", { name: /^Collector, 1 Main St/ })).toBeChecked()
     )
     expect(screen.queryByText("Add address")).not.toBeOnTheScreen()
-    expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("555 0199")
+    expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0199")
   })
 
   it("goes back from the works summary to the work selection, then leaves the flow", async () => {

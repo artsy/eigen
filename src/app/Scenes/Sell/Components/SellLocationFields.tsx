@@ -81,6 +81,7 @@ const sellLocationFieldsFragment = graphql`
           country
           isDefault
           phoneNumber
+          phoneNumberCountryCode
         }
       }
     }
