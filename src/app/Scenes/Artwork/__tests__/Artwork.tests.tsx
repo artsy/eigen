@@ -16,6 +16,7 @@ import { mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
 import { resolveMostRecentRelayOperation } from "app/utils/tests/resolveMostRecentRelayOperation"
 import { merge } from "lodash"
+import { useState } from "react"
 import { createMockEnvironment } from "relay-test-utils"
 
 jest.mock("app/Components/Bidding/Context/TimeOffsetProvider", () => {
@@ -376,6 +377,54 @@ describe("Artwork", () => {
 
     // ArtworkMarkAsRecentlyViewedQuery
     await resolveMostRecentRelayOperation(environment)
+  })
+
+  it("refetches the artwork with its ID when the screen regains focus, e.g. after closing the checkout", async () => {
+    let setFocused: (focused: boolean) => void = () => undefined
+    const useIsFocusedSpy = jest
+      .spyOn(jest.requireMock("@react-navigation/native"), "useIsFocused")
+      .mockImplementation(() => {
+        const [focused, setFocusedState] = useState(true)
+        setFocused = setFocusedState
+        return focused
+      })
+
+    await renderWithWrappers(<TestRenderer />)
+
+    // ArtworkAboveTheFoldQuery
+    await resolveMostRecentRelayOperation(environment, {
+      Artwork() {
+        return { internalID: "artwork-internal-id", isSold: false }
+      },
+    })
+    // ArtworkMarkAsRecentlyViewedQuery
+    await resolveMostRecentRelayOperation(environment)
+    // ArtworkBelowTheFoldQuery
+    await resolveMostRecentRelayOperation(environment, {
+      Artwork() {
+        return { internalID: "artwork-internal-id" }
+      },
+    })
+    await flushPromiseQueue()
+
+    const getRefetchOperation = () =>
+      environment.mock
+        .getAllOperations()
+        .find((operation) => operation.request.node.operation.name === "ArtworkRefetchQuery")
+
+    // The checkout is pushed on top of the artwork
+    await act(() => setFocused(false))
+    await flushPromiseQueue()
+    expect(getRefetchOperation()).toBeUndefined()
+
+    // The checkout is closed
+    await act(() => setFocused(true))
+    await flushPromiseQueue()
+    expect(getRefetchOperation()?.request.variables).toEqual({
+      artworkID: "artwork-internal-id",
+    })
+
+    useIsFocusedSpy.mockRestore()
   })
 
   describe("Live Auction States", () => {

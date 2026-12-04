@@ -1,6 +1,6 @@
 import { ContextModule, OwnerType } from "@artsy/cohesion"
 import { Box, Separator, SpacingUnit, useSpace } from "@artsy/palette-mobile"
-import { useNavigation } from "@react-navigation/native"
+import { useIsFocused, useNavigation } from "@react-navigation/native"
 import { ArtworkAboveTheFoldQuery } from "__generated__/ArtworkAboveTheFoldQuery.graphql"
 import { ArtworkBelowTheFoldQuery } from "__generated__/ArtworkBelowTheFoldQuery.graphql"
 import { ArtworkMarkAsRecentlyViewedQuery } from "__generated__/ArtworkMarkAsRecentlyViewedQuery.graphql"
@@ -189,6 +189,18 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
     }
   }, [])
 
+  // Closing the checkout web view (or any screen pushed over this one) with its X button
+  // doesn't go through `dismissModal`, so `modalDismissed` never fires on iOS. Refetch whenever
+  // this screen regains focus so the sold/on hold state is up to date.
+  const isFocused = useIsFocused()
+  const wasFocused = usePrevious(isFocused)
+
+  useEffect(() => {
+    if (isFocused && wasFocused === false) {
+      handleModalDismissed()
+    }
+  }, [isFocused])
+
   // This is a hack to make useEffect behave exactly like didComponentUpdate.
   const firstUpdate = useRef(true)
   const previousIsVisible = usePrevious(isVisible)
@@ -237,14 +249,14 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
 
     setRefreshing(true)
 
-    relay.refetch({ artistID: internalID }, null, () => {
+    relay.refetch({ artworkID: internalID }, null, () => {
       setRefreshing(false)
       cb?.()
     })
   }
 
   const refetch = (cb?: () => any) => {
-    relay.refetch({ artistID: internalID }, null, () => {
+    relay.refetch({ artworkID: internalID }, null, () => {
       cb?.()
     })
   }
