@@ -113,12 +113,9 @@ interface FormProps {
 }
 
 /** Step 3’s address and phone number as the resale submission stores them */
-const toContactAnswers = (
-  answers: Pick<SellLocationStoreModel, "address" | "phoneNumber" | "phoneNumberCountryCode">
-) => ({
+const toContactAnswers = (answers: Pick<SellLocationStoreModel, "address" | "phoneNumber">) => ({
   userAddressID: answers.address?.internalID,
   phoneNumber: answers.phoneNumber.trim(),
-  ...(answers.phoneNumberCountryCode && { phoneNumberCountryCode: answers.phoneNumberCountryCode }),
 })
 
 const AuctionLocationForm: React.FC<FormProps> = ({ artwork, me, resaleSubmission, onSubmit }) => {

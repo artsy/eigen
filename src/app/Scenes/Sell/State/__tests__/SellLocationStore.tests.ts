@@ -1,4 +1,8 @@
-import { SellSavedAddress, sellLocationStoreModel } from "app/Scenes/Sell/State/SellLocationStore"
+import {
+  SellSavedAddress,
+  sellLocationStoreModel,
+  withDialCode,
+} from "app/Scenes/Sell/State/SellLocationStore"
 import { createStore } from "easy-peasy"
 
 const ADDRESS: SellSavedAddress = {
@@ -21,8 +25,7 @@ describe("SellLocationStore", () => {
 
     store.getActions().setAddress(ADDRESS)
     expect(store.getState()).toMatchObject({
-      phoneNumber: "555 0100",
-      phoneNumberCountryCode: "US",
+      phoneNumber: "+1 5550100",
       phoneNumberAddressID: "address-1",
     })
 
@@ -30,8 +33,17 @@ describe("SellLocationStore", () => {
     store.getActions().setAddress({ ...ADDRESS, internalID: "address-2", phoneNumber: "555 0123" })
     expect(store.getState()).toMatchObject({
       phoneNumber: "+1 555 0199",
-      phoneNumberCountryCode: null,
       phoneNumberAddressID: "address-1",
     })
+  })
+})
+
+describe("withDialCode", () => {
+  it("adds the dial code of the address’s country", () => {
+    expect(withDialCode("20 7946 0958", "GB")).toBe("+44 2079460958")
+  })
+
+  it("keeps a number that already has a country prefix", () => {
+    expect(withDialCode(" +1 212 555 0100 ", "US")).toBe("+1 212 555 0100")
   })
 })

@@ -4,6 +4,8 @@ import {
   ResaleSubmissionPackaging,
   ResaleSubmissionPacker,
 } from "__generated__/useUpdateResaleSubmissionMutation.graphql"
+import { cleanUserPhoneNumber } from "app/Components/Input/PhoneInput/cleanUserPhoneNumber"
+import { countryIndex } from "app/Components/Input/PhoneInput/countries"
 import { ExtractNodeType } from "app/utils/relayHelpers"
 import { Action, action, createContextStore } from "easy-peasy"
 
@@ -21,8 +23,6 @@ export type SellCourierHandoff = Exclude<ResaleSubmissionCourierHandoff, "%futur
 export interface SellLocationStoreModel {
   address: SellSavedAddress | null
   phoneNumber: string
-  /** Set while the phone number is the one filled from an address, which may have no dial code */
-  phoneNumberCountryCode: string | null
   /** The address that last filled the phone number */
   phoneNumberAddressID: string | null
   packaging: SellPackaging | null
@@ -36,10 +36,23 @@ export interface SellLocationStoreModel {
   setCourierHandoff: Action<this, SellCourierHandoff>
 }
 
+/**
+ * Adds the country prefix to a saved address's phone number, so it matches what PhoneInput sends.
+ * Without the address's country code it falls back to the device's region, as PhoneInput does.
+ */
+export const withDialCode = (phoneNumber: string, countryCode?: string | null) => {
+  if (phoneNumber.trim().startsWith("+")) {
+    return phoneNumber.trim()
+  }
+  const parsed = cleanUserPhoneNumber(phoneNumber)
+  const dialCode = countryIndex[countryCode?.toLowerCase() ?? parsed.countryCode]?.dialCode
+
+  return dialCode ? `+${dialCode} ${parsed.phoneNumber}` : phoneNumber.trim()
+}
+
 export const sellLocationStoreModel: SellLocationStoreModel = {
   address: null,
   phoneNumber: "",
-  phoneNumberCountryCode: null,
   phoneNumberAddressID: null,
   packaging: null,
   packer: null,
@@ -48,14 +61,12 @@ export const sellLocationStoreModel: SellLocationStoreModel = {
     state.address = address
 
     if (!state.phoneNumber && address.phoneNumber) {
-      state.phoneNumber = address.phoneNumber
-      state.phoneNumberCountryCode = address.phoneNumberCountryCode ?? null
+      state.phoneNumber = withDialCode(address.phoneNumber, address.phoneNumberCountryCode)
       state.phoneNumberAddressID = address.internalID
     }
   }),
   setPhoneNumber: action((state, phoneNumber) => {
     state.phoneNumber = phoneNumber
-    state.phoneNumberCountryCode = null
   }),
   setPackaging: action((state, packaging) => {
     state.packaging = packaging
