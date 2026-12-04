@@ -25,6 +25,10 @@ const RATINGS: SellOption<SellConditionRating>[] = [
   },
 ]
 
+export const isSellConditionRating = (
+  value: string | null | undefined
+): value is SellConditionRating => RATINGS.some((rating) => rating.value === value)
+
 interface SellConditionRatingPickerProps {
   value: SellConditionRating | null
   onChange: (rating: SellConditionRating) => void
