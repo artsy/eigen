@@ -38,5 +38,9 @@ group :test do
   gem 'xcpretty' # Makes CI readable
 end
 
+# Pinned to master for the `google_play_api` action (reads Play track releases/rollout via a
+# throwaway edit). Drop this pin once it ships in a release >= 2.242.0. See HACKS.md.
+gem 'fastlane', git: 'https://github.com/fastlane/fastlane.git', ref: '72518691c05fbe1a46f039c453ff1c3f856b0518'
+
 plugins_path = File.join(File.dirname(__FILE__), 'fastlane', 'Pluginfile')
 eval_gemfile(plugins_path) if File.exist?(plugins_path)

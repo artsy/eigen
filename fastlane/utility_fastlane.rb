@@ -470,6 +470,21 @@ def testflight_build_already_shipped?(bundle_version)
   format_build_number(latest_build_number.to_s) == bundle_version
 end
 
+# The Play API only exposes a track's releases inside an edit, so this opens and discards a throwaway one.
+def google_play_track_rollout_percentages(track: 'production')
+  result = google_play_api(
+    path: "/androidpublisher/v3/applications/net.artsy.app/edits/{edit}/tracks/#{track}",
+    edit: true
+  )
+  (result[:json]['releases'] || []).map do |release|
+    {
+      name: release['name'],
+      version_codes: (release['versionCodes'] || []).join(', '),
+      user_fraction: release['userFraction']
+    }
+  end
+end
+
 def play_store_version_already_shipped?(version_code, track: 'alpha')
   # Same idea as testflight_build_already_shipped? above, but for the Play Store alpha track.
   # version_code is normally current-max + 1 (see set_build_version_android), so this only
