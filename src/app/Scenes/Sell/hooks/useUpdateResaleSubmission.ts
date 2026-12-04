@@ -29,6 +29,10 @@ export const useUpdateResaleSubmission = () => {
                 ...conditionPhotos_resaleSubmission
                 # Step 2 prefills the notes from the store, so they must not go stale
                 notes
+                # Step 3 prefills the phone number from the store too
+                phoneNumber {
+                  originalNumber
+                }
               }
             }
             ... on UpdateResaleSubmissionFailure {
