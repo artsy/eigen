@@ -70,6 +70,7 @@ export const ArtAssistant: React.FC<ArtAssistantProps> = ({
     retry,
     startNewConversation,
     submit,
+    trackAddImageTapped,
     trackSuggestedReplyTapped,
     trackVoiceInputTapped,
   } = useArtAssistantConversation()
@@ -134,6 +135,7 @@ export const ArtAssistant: React.FC<ArtAssistantProps> = ({
   }
 
   const handleAddImage = () => {
+    trackAddImageTapped()
     dismissComposerKeyboard()
     voiceInput.cancel()
     void pickImage()

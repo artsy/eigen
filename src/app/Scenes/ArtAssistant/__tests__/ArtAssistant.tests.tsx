@@ -649,7 +649,11 @@ describe("ArtAssistant", () => {
     await fireEvent.press(screen.getByLabelText("Send"))
 
     expect(mockTrackEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ action: "sentArtAssistantMessage", type: "typed" })
+      expect.objectContaining({
+        action: "sentArtAssistantMessage",
+        has_image: false,
+        type: "typed",
+      })
     )
   })
 
@@ -686,6 +690,20 @@ describe("ArtAssistant", () => {
 
       expect(mockPickImage).toHaveBeenCalled()
       expect(TextInput.prototype.focus).not.toHaveBeenCalled()
+    })
+
+    it("tracks the tap on the camera button", async () => {
+      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtAssistantImageSearch: true })
+      await renderWithWrappers(<ArtAssistant />)
+
+      await fireEvent.press(screen.getByRole("button", { name: "Add an image" }))
+
+      expect(mockTrackEvent).toHaveBeenCalledWith({
+        action: "tappedArtAssistantAddImage",
+        context_module: "artAssistant",
+        context_screen_owner_type: "artAssistant",
+        conversation_id: expect.any(String),
+      })
     })
 
     it("keeps Send disabled while the image uploads", async () => {
@@ -814,6 +832,22 @@ describe("ArtAssistant", () => {
       })
       expect(screen.getByTestId("art-assistant-attached-image")).toBeOnTheScreen()
       expect(mockRemoveImage).toHaveBeenCalled()
+    })
+
+    it("reports a sent image", async () => {
+      mockImageAttachment({ status: "ready", uri: image.uri, image })
+      const environment = createMockEnvironment()
+      await renderWithHookWrappersTL(<ArtAssistant />, environment)
+
+      await fireEvent.press(screen.getByLabelText("Send"))
+
+      expect(mockTrackEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: "sentArtAssistantMessage",
+          character_count: 0,
+          has_image: true,
+        })
+      )
     })
 
     it("removes the image", async () => {
