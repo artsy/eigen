@@ -100,6 +100,11 @@ const resaleSubmissionFor = (artworkID: string) => ({
   recommendedPriceMax: null,
   conditionPhotos: [],
   notes: null,
+  condition: null,
+  priceListed: null,
+  packaging: null,
+  packer: null,
+  courierHandoff: null,
   ...RESALE_SUBMISSIONS[artworkID],
 })
 
@@ -211,11 +216,12 @@ const resolveWhenPending = async (
 
 // Steps 2 and 3 load the active resale submission and its work. The shared ids keep generated
 // ones from overwriting another work or submission in step 1.
-const activeWorkResolvers = (artwork: ActiveArtwork) => ({
+const activeWorkResolvers = (artwork: ActiveArtwork, submission: object = {}) => ({
   Me: () => ({ id: "me" }),
   ResaleSubmission: () => ({
     id: `submission-${artwork.internalID}`,
     ...resaleSubmissionFor(artwork.internalID),
+    ...submission,
   }),
   Artwork: () => ({ id: artwork.internalID, ...artwork }),
 })
@@ -224,19 +230,15 @@ const resolveActiveArtwork = (view: SellView, artwork: ActiveArtwork) =>
   resolveWhenPending(view, "ConditionQuery", activeWorkResolvers(artwork))
 
 // Step 3 also loads the saved addresses, which the earlier steps never asked for
-const resolveLocationStep = (view: SellView, artwork: ActiveArtwork) => {
-  const resolvers = activeWorkResolvers(artwork)
-
-  return resolveWhenPending(view, "LocationAndContactQuery", {
-    ...resolvers,
-    ResaleSubmission: () => ({
-      ...resolvers.ResaleSubmission(),
+const resolveLocationStep = (view: SellView, artwork: ActiveArtwork, submission: object = {}) =>
+  resolveWhenPending(view, "LocationAndContactQuery", {
+    ...activeWorkResolvers(artwork, {
       priceListed: { major: 3200, display: "US$3,200" },
+      ...submission,
     }),
     // A fixed id lets a saved address update this list
     Me: () => ({ id: "me", addressConnection: { edges: [{ node: SAVED_ADDRESS }] } }),
   })
-}
 
 const openAuctionConditionStep = async (view: SellView) => {
   await fireEvent.press(screen.getByTestId("artworkGridItem-Auction Work"))
@@ -282,6 +284,38 @@ describe("Sell", () => {
     expect(await screen.findByText("Step 2 · Condition & Price")).toBeOnTheScreen()
     expect(screen.getByLabelText("Step 2 of 3")).toBeOnTheScreen()
     expect(screen.queryByText("Step 1 · Decide Which Works to Sell")).not.toBeOnTheScreen()
+  })
+
+  it("fills steps 2 and 3 in with the answers saved on the submission", async () => {
+    const savedAnswers = {
+      condition: { value: "GOOD" },
+      priceListed: { major: 3200 },
+      notes: "Signed on the back",
+      packaging: "FRAMED",
+      packer: "SELLER",
+      courierHandoff: "COURIER_PICKUP",
+    }
+    const artwork = { internalID: "id-a2", artistNames: "Artist A" }
+    const view = await renderWithRelay(activeWorkResolvers(artwork, savedAnswers), {
+      resaleSubmissionID: "resaleSubmission-id-a2",
+    })
+
+    expect(await screen.findByRole("radio", { name: /^Good\./ })).toBeChecked()
+    expect(screen.getByLabelText("Asking price")).toHaveDisplayValue("3,200")
+    expect(screen.getByLabelText("Notes")).toHaveDisplayValue("Signed on the back")
+    await fireEvent.press(screen.getByText("Confirm Listing Price"))
+    expect(await resolveSave(view)).toEqual({
+      id: "resaleSubmission-id-a2",
+      condition: "GOOD",
+      notes: "Signed on the back",
+      priceListed: "3200",
+    })
+
+    await resolveLocationStep(view, artwork, savedAnswers)
+    for (const option of [/^Framed\./, /^I’ll pack it\./, /^Courier needs to collect\./]) {
+      await waitFor(() => expect(screen.getByRole("radio", { name: option })).toBeChecked())
+    }
+    await waitFor(() => expect(screen.getByText("List Artwork")).toBeEnabled())
   })
 
   it("asks for confirmation before closing a flow opened on the second step", async () => {
@@ -1062,7 +1096,7 @@ describe("Sell", () => {
       })
     })
 
-    it("shows the edited notes when step 2 opens again after a save", async () => {
+    it("shows the saved answers when step 2 opens again after a save", async () => {
       const alertSpy = jest.spyOn(Alert, "alert")
       const view = await renderSell()
       await openStepWithSavedPhotos(view, [], { notes: "Signed on the back" })
@@ -1079,24 +1113,30 @@ describe("Sell", () => {
             resaleSubmission: {
               id: "submission-id-b4",
               ...resaleSubmissionFor("id-b4"),
+              condition: { value: "FAIR" },
               notes: "Small tear",
             },
           },
         }),
       })
-      await resolveLocationStep(view, { internalID: "id-b4", artistNames: "Artist C" })
+      // Step 3 loads the same submission, so it must hold the saved answers too
+      await resolveLocationStep(
+        view,
+        { internalID: "id-b4", artistNames: "Artist C" },
+        { condition: { value: "FAIR" }, notes: "Small tear" }
+      )
       await screen.findByText("Step 3 · Location & Contact")
 
       await fireEvent.press(screen.getByLabelText("Go back"))
       await screen.findByText("Step 2 · Condition")
-      // The rating isn't prefilled yet, so leaving still asks
+      // Every answer is saved, so leaving loses nothing and doesn't ask
       await fireEvent.press(screen.getByLabelText("Go back"))
-      const buttons = alertSpy.mock.calls[0][2]!
-      await act(() => buttons.find((button) => button.text === "Go back")?.onPress?.())
+      expect(alertSpy).not.toHaveBeenCalled()
 
-      // Step 2 opens again from the Relay store, which must hold the saved notes
+      // Step 2 opens again from the Relay store, which must hold the saved answers
       await fireEvent.press(await screen.findByText("Start Submission"))
       expect(await screen.findByLabelText("Notes")).toHaveDisplayValue("Small tear")
+      expect(screen.getByRole("radio", { name: /^Fair\./ })).toBeChecked()
     })
 
     it("leaves step 2 without asking when only saved photos are there", async () => {

@@ -1,0 +1,66 @@
+import { savedAnswers_conditionStep$key } from "__generated__/savedAnswers_conditionStep.graphql"
+import { savedAnswers_shippingStep$key } from "__generated__/savedAnswers_shippingStep.graphql"
+import { isSellConditionRating } from "app/Scenes/Sell/Components/SellConditionRatingPicker"
+import { SellConditionSavedAnswers } from "app/Scenes/Sell/State/SellConditionStore"
+import {
+  SellCourierHandoff,
+  SellPackaging,
+  SellPacker,
+} from "app/Scenes/Sell/State/SellLocationStore"
+import { graphql, readInlineData } from "react-relay"
+
+type KnownValue<T extends string> = Exclude<T, "%future added value">
+
+const known = <T extends string>(value: T | null | undefined): KnownValue<T> | null =>
+  value && value !== "%future added value" ? (value as KnownValue<T>) : null
+
+/** Step 2’s answers saved on a resale submission, to fill the step in again */
+export const toSavedConditionAnswers = (
+  key: savedAnswers_conditionStep$key
+): SellConditionSavedAnswers => {
+  const { condition, priceListed, notes } = readInlineData(conditionStepFragment, key)
+  const dollars = Math.round(priceListed?.major ?? 0)
+
+  return {
+    rating: isSellConditionRating(condition?.value) ? condition.value : null,
+    askingPrice: dollars > 0 ? String(dollars) : "",
+    notes: notes ?? "",
+  }
+}
+
+/** Step 3’s shipping answers saved on a resale submission, to fill the step in again */
+export const toSavedShippingAnswers = (
+  key: savedAnswers_shippingStep$key
+): {
+  packaging: SellPackaging | null
+  packer: SellPacker | null
+  courierHandoff: SellCourierHandoff | null
+} => {
+  const { packaging, packer, courierHandoff } = readInlineData(shippingStepFragment, key)
+
+  return {
+    packaging: known(packaging),
+    packer: known(packer),
+    courierHandoff: known(courierHandoff),
+  }
+}
+
+const conditionStepFragment = graphql`
+  fragment savedAnswers_conditionStep on ResaleSubmission @inline {
+    condition {
+      value
+    }
+    priceListed {
+      major
+    }
+    notes
+  }
+`
+
+const shippingStepFragment = graphql`
+  fragment savedAnswers_shippingStep on ResaleSubmission @inline {
+    packaging
+    packer
+    courierHandoff
+  }
+`

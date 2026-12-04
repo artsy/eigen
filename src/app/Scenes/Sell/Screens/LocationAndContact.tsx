@@ -20,6 +20,7 @@ import {
   isResaleSubmissionSellable,
   toResaleSubmission,
 } from "app/Scenes/Sell/utils/resaleSubmission"
+import { toSavedShippingAnswers } from "app/Scenes/Sell/utils/savedAnswers"
 // eslint-disable-next-line no-restricted-imports
 import { dismissModal, navigate } from "app/system/navigation/navigate"
 import { SpinnerFallback, withSuspense } from "app/utils/hooks/withSuspense"
@@ -40,11 +41,7 @@ export const LocationAndContact: React.FC = () => {
     return null
   }
 
-  return (
-    <SellLocationStore.Provider>
-      <LocationAndContactContent resaleSubmissionID={resaleSubmissionID} />
-    </SellLocationStore.Provider>
-  )
+  return <LocationAndContactContent resaleSubmissionID={resaleSubmissionID} />
 }
 
 const LocationAndContactContent: React.FC<{ resaleSubmissionID: string }> = withSuspense({
@@ -53,7 +50,6 @@ const LocationAndContactContent: React.FC<{ resaleSubmissionID: string }> = with
       resaleSubmissionID,
     })
     const [submitted, setSubmitted] = useState(false)
-    const address = SellLocationStore.useStoreState((state) => state.address)
     const { resaleSubmission: submission } = me ?? {}
     const resaleSubmission = submission && toResaleSubmission(submission)
     const artwork = submission?.submittedArtwork
@@ -65,7 +61,7 @@ const LocationAndContactContent: React.FC<{ resaleSubmissionID: string }> = with
     const isAuction = resaleSubmission.channel === "AUCTION"
 
     return (
-      <>
+      <SellLocationStore.Provider runtimeModel={toSavedShippingAnswers(submission)}>
         {isAuction ? (
           <AuctionLocationForm
             artwork={artwork}
@@ -90,23 +86,14 @@ const LocationAndContactContent: React.FC<{ resaleSubmissionID: string }> = with
               onDismiss={() => setSubmitted(false)}
             />
           ) : (
-            <SellSubmittedBottomSheet
-              visible
-              {...marketplaceConfirmation(artwork)}
-              action={{
-                label: "View listing",
-                // The Sell flow is a modal, so it closes before the listing opens behind it
-                onPress: () =>
-                  dismissModal(() =>
-                    navigate(`/my-collection/resale-submissions/${resaleSubmission.internalID}`)
-                  ),
-              }}
+            <MarketplaceConfirmation
+              artwork={artwork}
+              resaleSubmission={submission}
+              resaleSubmissionID={resaleSubmission.internalID}
               onDismiss={() => setSubmitted(false)}
-            >
-              <SellListingCard artwork={artwork} resaleSubmission={submission} address={address} />
-            </SellSubmittedBottomSheet>
+            />
           ))}
-      </>
+      </SellLocationStore.Provider>
     )
   },
   LoadingFallback: SpinnerFallback,
@@ -125,6 +112,36 @@ const marketplaceConfirmation = ({ artistNames, title }: Artwork) => ({
       ? `${artistNames}’s ${title} has been submitted for sale.`
       : "Your work has been submitted for sale.",
 })
+
+type Submission = NonNullable<
+  NonNullable<LocationAndContactQuery["response"]["me"]>["resaleSubmission"]
+>
+
+/** Sits inside the store’s provider, since the listing card shows the picked address */
+const MarketplaceConfirmation: React.FC<{
+  artwork: Artwork
+  resaleSubmission: Submission
+  resaleSubmissionID: string
+  onDismiss: () => void
+}> = ({ artwork, resaleSubmission, resaleSubmissionID, onDismiss }) => {
+  const address = SellLocationStore.useStoreState((state) => state.address)
+
+  return (
+    <SellSubmittedBottomSheet
+      visible
+      {...marketplaceConfirmation(artwork)}
+      action={{
+        label: "View listing",
+        // The Sell flow is a modal, so it closes before the listing opens behind it
+        onPress: () =>
+          dismissModal(() => navigate(`/my-collection/resale-submissions/${resaleSubmissionID}`)),
+      }}
+      onDismiss={onDismiss}
+    >
+      <SellListingCard artwork={artwork} resaleSubmission={resaleSubmission} address={address} />
+    </SellSubmittedBottomSheet>
+  )
+}
 
 interface FormProps {
   artwork: Artwork
@@ -229,6 +246,7 @@ const locationAndContactQuery = graphql`
       resaleSubmission(id: $resaleSubmissionID) {
         ...resaleSubmission_resaleSubmission
         ...SellListingCard_resaleSubmission
+        ...savedAnswers_shippingStep
         submittedArtwork {
           internalID
           artistNames
