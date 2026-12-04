@@ -1,10 +1,11 @@
 import { Flex, Text, Touchable } from "@artsy/palette-mobile"
+import { SellInsightsBottomSheet_artwork$key } from "__generated__/SellInsightsBottomSheet_artwork.graphql"
 import { MoneyInput } from "app/Components/Input/MoneyInput/MoneyInput"
 import { SellFeeInfoBottomSheet } from "app/Scenes/Sell/Components/SellFeeInfoBottomSheet"
+import { SellInsightsBottomSheet } from "app/Scenes/Sell/Components/SellInsightsBottomSheet"
 import { SellPayoutBreakdown } from "app/Scenes/Sell/Components/SellPayoutBreakdown"
 import { SellConditionStore } from "app/Scenes/Sell/State/SellConditionStore"
 import { useState } from "react"
-import { Alert } from "react-native"
 
 // Under US$1B, and well inside what Number holds exactly
 const MAX_PRICE_LENGTH = "999,999,999".length
@@ -12,18 +13,21 @@ const MAX_PRICE_LENGTH = "999,999,999".length
 const UNIT_WIDTH = 70
 
 interface SellPriceSectionProps {
+  artwork: SellInsightsBottomSheet_artwork$key
   artistNames: string | null | undefined
   /** From the resale submission; the recommendation is hidden without one */
   recommendedPriceRange: string | null
 }
 
 export const SellPriceSection: React.FC<SellPriceSectionProps> = ({
+  artwork,
   artistNames,
   recommendedPriceRange,
 }) => {
   const { rating, askingPrice } = SellConditionStore.useStoreState((state) => state)
   const setAskingPrice = SellConditionStore.useStoreActions((actions) => actions.setAskingPrice)
   const [showFeeInfo, setShowFeeInfo] = useState(false)
+  const [showInsights, setShowInsights] = useState(false)
   // The price depends on the condition, so it waits for a rating
   const disabled = !rating
 
@@ -59,7 +63,7 @@ export const SellPriceSection: React.FC<SellPriceSectionProps> = ({
               <Touchable
                 accessibilityRole="link"
                 disabled={disabled}
-                onPress={() => Alert.alert("See more Insights", "Not yet implemented.")}
+                onPress={() => setShowInsights(true)}
               >
                 <Text variant="xs" color="blue100" underline>
                   See more Insights {">"}
@@ -90,6 +94,11 @@ export const SellPriceSection: React.FC<SellPriceSectionProps> = ({
         />
       </Flex>
 
+      <SellInsightsBottomSheet
+        artwork={artwork}
+        visible={showInsights}
+        onDismiss={() => setShowInsights(false)}
+      />
       <SellFeeInfoBottomSheet visible={showFeeInfo} onDismiss={() => setShowFeeInfo(false)} />
     </Flex>
   )
