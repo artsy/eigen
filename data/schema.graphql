@@ -27511,6 +27511,9 @@ type Mutation {
   Delete an Artist Story, its videos and its images
   """
   deleteArtistStory(input: deleteArtistStoryInput!): deleteArtistStoryPayload
+  deleteArtistStoryHeaderImage(
+    input: deleteArtistStoryHeaderImageInput!
+  ): deleteArtistStoryHeaderImagePayload
   deleteArtistStoryVideo(input: deleteArtistStoryVideoInput!): deleteArtistStoryVideoPayload
 
   """
@@ -48651,6 +48654,16 @@ input deleteAlertInput {
 type deleteAlertPayload {
   clientMutationId: String
   responseOrError: DeleteAlertResponseOrError
+}
+
+input deleteArtistStoryHeaderImageInput {
+  clientMutationId: String
+  id: String!
+}
+
+type deleteArtistStoryHeaderImagePayload {
+  artistStoryOrError: ArtistStoryMutationResponseOrError
+  clientMutationId: String
 }
 
 input deleteArtistStoryInput {
