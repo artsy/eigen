@@ -1355,9 +1355,8 @@ describe("Sell", () => {
     expect(await resolveSave(view, "failure")).toEqual({
       id: "resaleSubmission-id-a2",
       userAddressID: "address-1",
-      // A number filled from the address keeps the address’s country code
-      phoneNumber: "212 555 0100",
-      phoneNumberCountryCode: "US",
+      // A number filled from the address gets the address’s country prefix
+      phoneNumber: "+1 2125550100",
       packaging: "NO_PREFERENCE",
       packer: "NO_PREFERENCE",
       courierHandoff: "NO_PREFERENCE",
