@@ -96,6 +96,7 @@ lane :report_datadog_release do |options|
   release_type  = options[:release_type] # 'store' | 'ota'
   env           = options[:env] || 'production'
   channel       = options[:channel] # OTA channel (staging/production/canary); nil for store
+  timestamp     = options[:timestamp] # ISO 8601; omit to use receipt time. Datadog rejects >18h old.
   site          = ENV['DATADOG_SITE'] || 'datadoghq.com'
 
   # Resolve the commit of the *build being released*. Store promotions run locally off an older
@@ -153,6 +154,7 @@ lane :report_datadog_release do |options|
       }
     }
   }
+  payload[:data][:attributes][:timestamp] = timestamp if timestamp
 
   require 'net/http'
   require 'uri'
