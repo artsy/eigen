@@ -19,6 +19,7 @@ import {
   isResaleSubmissionSellable,
   toResaleSubmission,
 } from "app/Scenes/Sell/utils/resaleSubmission"
+import { toSavedShippingAnswers } from "app/Scenes/Sell/utils/savedAnswers"
 import { SpinnerFallback, withSuspense } from "app/utils/hooks/withSuspense"
 import { useState } from "react"
 import { graphql, useLazyLoadQuery } from "react-relay"
@@ -37,11 +38,7 @@ export const LocationAndContact: React.FC = () => {
     return null
   }
 
-  return (
-    <SellLocationStore.Provider>
-      <LocationAndContactContent resaleSubmissionID={resaleSubmissionID} />
-    </SellLocationStore.Provider>
-  )
+  return <LocationAndContactContent resaleSubmissionID={resaleSubmissionID} />
 }
 
 const LocationAndContactContent: React.FC<{ resaleSubmissionID: string }> = withSuspense({
@@ -61,7 +58,7 @@ const LocationAndContactContent: React.FC<{ resaleSubmissionID: string }> = with
     const isAuction = resaleSubmission.channel === "AUCTION"
 
     return (
-      <>
+      <SellLocationStore.Provider runtimeModel={toSavedShippingAnswers(submission)}>
         {isAuction ? (
           <AuctionLocationForm
             artwork={artwork}
@@ -85,7 +82,7 @@ const LocationAndContactContent: React.FC<{ resaleSubmissionID: string }> = with
             onDismiss={() => setSubmitted(false)}
           />
         )}
-      </>
+      </SellLocationStore.Provider>
     )
   },
   LoadingFallback: SpinnerFallback,
@@ -194,6 +191,7 @@ const locationAndContactQuery = graphql`
       ...SellLocationFields_me
       resaleSubmission(id: $resaleSubmissionID) {
         ...resaleSubmission_resaleSubmission
+        ...savedAnswers_shippingStep
         submittedArtwork {
           internalID
           artistNames

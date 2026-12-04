@@ -43,19 +43,42 @@ describe("SellConditionStore", () => {
   })
 })
 
-describe("SellConditionStore notes", () => {
-  it("counts the notes as an answer only once they differ from the saved ones", () => {
-    const store = createStore({
-      ...sellConditionStoreModel,
-      notes: "Signed on the back",
-      savedNotes: "Signed on the back",
-    })
-    expect(store.getState().hasAnswers).toBe(false)
+describe("SellConditionStore saved answers", () => {
+  const SAVED_ANSWERS = {
+    rating: "GOOD" as const,
+    askingPrice: "3200",
+    notes: "Signed on the back",
+  }
 
-    store.getActions().setNotes("Signed on the back, small tear")
+  const storeWithSavedAnswers = () =>
+    createStore({ ...sellConditionStoreModel, ...SAVED_ANSWERS, saved: SAVED_ANSWERS })
+
+  it("doesn’t count answers loaded from the submission as new", () => {
+    expect(storeWithSavedAnswers().getState().hasAnswers).toBe(false)
+  })
+
+  it.each([
+    [
+      "rating",
+      (store: ReturnType<typeof storeWithSavedAnswers>) => store.getActions().setRating("FAIR"),
+    ],
+    [
+      "asking price",
+      (store: ReturnType<typeof storeWithSavedAnswers>) =>
+        store.getActions().setAskingPrice("3500"),
+    ],
+    [
+      "notes",
+      (store: ReturnType<typeof storeWithSavedAnswers>) =>
+        store.getActions().setNotes("Small tear"),
+    ],
+  ])("counts a changed %s as new until it’s saved", (_, change) => {
+    const store = storeWithSavedAnswers()
+    change(store)
     expect(store.getState().hasAnswers).toBe(true)
 
-    store.getActions().setSavedNotes("Signed on the back, small tear")
+    const { rating, askingPrice, notes } = store.getState()
+    store.getActions().setSaved({ rating, askingPrice, notes })
     expect(store.getState().hasAnswers).toBe(false)
   })
 
@@ -63,7 +86,7 @@ describe("SellConditionStore notes", () => {
     const store = createStore({
       ...sellConditionStoreModel,
       notes: "Signed on the back\n",
-      savedNotes: "Signed on the back\n",
+      saved: { rating: null, askingPrice: "", notes: "Signed on the back\n" },
     })
     expect(store.getState().hasAnswers).toBe(false)
   })
