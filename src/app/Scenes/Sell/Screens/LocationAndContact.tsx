@@ -19,7 +19,6 @@ import {
   isResaleSubmissionSellable,
   toResaleSubmission,
 } from "app/Scenes/Sell/utils/resaleSubmission"
-import { toShippingAnswers } from "app/Scenes/Sell/utils/shippingAnswers"
 import { SpinnerFallback, withSuspense } from "app/utils/hooks/withSuspense"
 import { useState } from "react"
 import { graphql, useLazyLoadQuery } from "react-relay"
@@ -149,8 +148,9 @@ const MarketplaceShippingForm: React.FC<FormProps> = ({
 
   // Listing the work, the address and the phone number wait on backend support
   const saveAndSubmit = () => {
-    const { packaging, packer, delivery } = sellMarketplaceShippingSchema.validateSync(answers)
-    save({ id: resaleSubmission.internalID, ...toShippingAnswers({ packaging, packer, delivery }) })
+    const { packaging, packer, courierHandoff } =
+      sellMarketplaceShippingSchema.validateSync(answers)
+    save({ id: resaleSubmission.internalID, packaging, packer, courierHandoff })
   }
 
   return (

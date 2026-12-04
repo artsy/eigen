@@ -1,4 +1,8 @@
-import { SellDelivery, SellPackaging, SellPacker } from "app/Scenes/Sell/State/SellLocationStore"
+import {
+  SellCourierHandoff,
+  SellPackaging,
+  SellPacker,
+} from "app/Scenes/Sell/State/SellLocationStore"
 import * as Yup from "yup"
 
 const locationFields = {
@@ -13,8 +17,10 @@ export const sellAuctionLocationSchema = Yup.object().shape(locationFields).requ
 export const sellMarketplaceShippingSchema = Yup.object()
   .shape({
     ...locationFields,
-    packaging: Yup.mixed<SellPackaging>().oneOf(["FRAMED", "ROLLED", "EITHER"]).required(),
-    packer: Yup.mixed<SellPacker>().oneOf(["SELLER", "COURIER", "EITHER"]).required(),
-    delivery: Yup.mixed<SellDelivery>().oneOf(["DROP_OFF", "COLLECTION", "EITHER"]).required(),
+    packaging: Yup.mixed<SellPackaging>().oneOf(["FRAMED", "ROLLED", "NO_PREFERENCE"]).required(),
+    packer: Yup.mixed<SellPacker>().oneOf(["SELLER", "COURIER", "NO_PREFERENCE"]).required(),
+    courierHandoff: Yup.mixed<SellCourierHandoff>()
+      .oneOf(["SELLER_DROPOFF", "COURIER_PICKUP", "NO_PREFERENCE"])
+      .required(),
   })
   .required()

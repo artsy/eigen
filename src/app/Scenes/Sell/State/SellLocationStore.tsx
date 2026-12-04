@@ -1,4 +1,9 @@
 import { SellLocationFields_me$data } from "__generated__/SellLocationFields_me.graphql"
+import {
+  ResaleSubmissionCourierHandoff,
+  ResaleSubmissionPackaging,
+  ResaleSubmissionPacker,
+} from "__generated__/useUpdateResaleSubmissionMutation.graphql"
 import { ExtractNodeType } from "app/utils/relayHelpers"
 import { Action, action, createContextStore } from "easy-peasy"
 
@@ -7,9 +12,10 @@ export type SellSavedAddress = ExtractNodeType<SellLocationFields_me$data["addre
 /** The Sell flow is US only, so other addresses show but can't be picked */
 export const isSellableAddress = (address: SellSavedAddress) => address.country === "US"
 
-export type SellPackaging = "FRAMED" | "ROLLED" | "EITHER"
-export type SellPacker = "SELLER" | "COURIER" | "EITHER"
-export type SellDelivery = "DROP_OFF" | "COLLECTION" | "EITHER"
+// The shipping answers use the resale submission's own values, so they save as they are
+export type SellPackaging = Exclude<ResaleSubmissionPackaging, "%future added value">
+export type SellPacker = Exclude<ResaleSubmissionPacker, "%future added value">
+export type SellCourierHandoff = Exclude<ResaleSubmissionCourierHandoff, "%future added value">
 
 /** Step 3's answers. The provider lives on the LocationAndContact screen. */
 export interface SellLocationStoreModel {
@@ -17,13 +23,13 @@ export interface SellLocationStoreModel {
   phoneNumber: string
   packaging: SellPackaging | null
   packer: SellPacker | null
-  delivery: SellDelivery | null
+  courierHandoff: SellCourierHandoff | null
   /** Also fills an empty phone number from the address */
   setAddress: Action<this, SellSavedAddress>
   setPhoneNumber: Action<this, string>
   setPackaging: Action<this, SellPackaging>
   setPacker: Action<this, SellPacker>
-  setDelivery: Action<this, SellDelivery>
+  setCourierHandoff: Action<this, SellCourierHandoff>
 }
 
 export const sellLocationStoreModel: SellLocationStoreModel = {
@@ -31,7 +37,7 @@ export const sellLocationStoreModel: SellLocationStoreModel = {
   phoneNumber: "",
   packaging: null,
   packer: null,
-  delivery: null,
+  courierHandoff: null,
   setAddress: action((state, address) => {
     state.address = address
     state.phoneNumber ||= address.phoneNumber ?? ""
@@ -45,8 +51,8 @@ export const sellLocationStoreModel: SellLocationStoreModel = {
   setPacker: action((state, packer) => {
     state.packer = packer
   }),
-  setDelivery: action((state, delivery) => {
-    state.delivery = delivery
+  setCourierHandoff: action((state, courierHandoff) => {
+    state.courierHandoff = courierHandoff
   }),
 }
 

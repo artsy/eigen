@@ -4,7 +4,7 @@ import {
 } from "app/Scenes/Sell/State/sellLocationSchema"
 
 const LOCATION = { address: { internalID: "address-1" }, phoneNumber: "555 0100" }
-const SHIPPING = { packaging: "FRAMED", packer: "COURIER", delivery: "EITHER" }
+const SHIPPING = { packaging: "FRAMED", packer: "COURIER", courierHandoff: "NO_PREFERENCE" }
 
 describe("sellAuctionLocationSchema", () => {
   it("passes with an address and a phone number", () => {
@@ -25,7 +25,7 @@ describe("sellMarketplaceShippingSchema", () => {
     expect(sellMarketplaceShippingSchema.isValidSync({ ...LOCATION, ...SHIPPING })).toBe(true)
   })
 
-  it.each(["packaging", "packer", "delivery"])("needs %s", (field) => {
+  it.each(["packaging", "packer", "courierHandoff"])("needs %s", (field) => {
     expect(
       sellMarketplaceShippingSchema.isValidSync({ ...LOCATION, ...SHIPPING, [field]: null })
     ).toBe(false)
