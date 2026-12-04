@@ -23,6 +23,11 @@ export interface MakeOfferButtonProps {
   variant?: ButtonProps["variant"]
   buttonText?: string
   partnerOffer?: PartnerOffer
+  disabled?: boolean
+  // Called synchronously on press. Returning false cancels the press (e.g. another order is pending)
+  onOrderStart?: () => boolean
+  // Called once the press is over. `navigated` is true when the button opened the checkout
+  onOrderEnd?: (options?: { navigated?: boolean }) => void
 }
 
 export const MakeOfferButton: React.FC<MakeOfferButtonProps> = (props) => {
@@ -53,6 +58,17 @@ export const MakeOfferButton: React.FC<MakeOfferButtonProps> = (props) => {
   }
 
   const handleCreateOfferOrder = () => {
+    const { relay, artwork, editionSetID, partnerOffer } = props
+    const { internalID } = artwork
+
+    if (isCommittingCreateOfferOrderMutation) {
+      return
+    }
+
+    if (props.onOrderStart && !props.onOrderStart()) {
+      return
+    }
+
     tracking.trackEvent({
       action: ActionType.tappedMakeOffer,
       context_module: analytics.contextModule,
@@ -60,13 +76,6 @@ export const MakeOfferButton: React.FC<MakeOfferButtonProps> = (props) => {
       context_owner_id: analytics.contextScreenOwnerId,
       context_owner_slug: analytics.contextScreenOwnerSlug,
     })
-
-    const { relay, artwork, editionSetID, partnerOffer } = props
-    const { internalID } = artwork
-
-    if (isCommittingCreateOfferOrderMutation) {
-      return
-    }
 
     setIsCommittingCreateOfferOrderMutation(true)
 
@@ -108,16 +117,23 @@ export const MakeOfferButton: React.FC<MakeOfferButtonProps> = (props) => {
             // @ts-expect-error STRICTNESS_MIGRATION --- 🚨 Unsafe legacy code 🚨 Please delete this and fix any type errors if you have time 🙏
             commerceCreateOfferOrderWithArtwork: { orderOrError },
           } = data
-          if (orderOrError.__typename === "CommerceOrderWithMutationFailure") {
-            onMutationError(orderOrError.error)
-          } else if (orderOrError.__typename === "CommerceOrderWithMutationSuccess") {
+          if (orderOrError.__typename === "CommerceOrderWithMutationSuccess") {
+            props.onOrderEnd?.({ navigated: true })
             navigate(`/orders/${orderOrError.order.internalID}`, {
               passProps: { orderID: orderOrError.order.internalID, title: "Make Offer" },
             })
+            return
+          }
+
+          // Release the lock before the alert, so Retry can start a new order
+          props.onOrderEnd?.()
+          if (orderOrError.__typename === "CommerceOrderWithMutationFailure") {
+            onMutationError(orderOrError.error)
           }
         },
         onError: (error) => {
           setIsCommittingCreateOfferOrderMutation(false)
+          props.onOrderEnd?.()
           onMutationError(error)
         },
       })
@@ -128,6 +144,7 @@ export const MakeOfferButton: React.FC<MakeOfferButtonProps> = (props) => {
     <Button
       onPress={handleCreateOfferOrder}
       loading={isCommittingCreateOfferOrderMutation}
+      disabled={props.disabled}
       size="large"
       block
       width={100}
