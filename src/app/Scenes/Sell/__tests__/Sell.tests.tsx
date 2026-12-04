@@ -489,6 +489,7 @@ describe("Sell", () => {
     await fireEvent.press(screen.getByText("List Artwork"))
     expect(await resolveSave(view)).toEqual({
       id: "resaleSubmission-id-a2",
+      userAddressID: "address-1",
       packaging: "FRAMED",
       packer: "COURIER",
       courierHandoff: "COURIER_PICKUP",
@@ -1093,6 +1094,7 @@ describe("Sell", () => {
 
     expect(await resolveSave(view, "failure")).toEqual({
       id: "resaleSubmission-id-a2",
+      userAddressID: "address-1",
       packaging: "NO_PREFERENCE",
       packer: "NO_PREFERENCE",
       courierHandoff: "NO_PREFERENCE",
@@ -1136,6 +1138,10 @@ describe("Sell", () => {
 
     await fireEvent.changeText(screen.getByLabelText("Mobile number"), "555 0199")
     await fireEvent.press(screen.getByText("Submit for Review"))
+    expect(await resolveSave(view)).toEqual({
+      id: "resaleSubmission-id-b4",
+      userAddressID: "address-1",
+    })
     expect(await screen.findByText("Submitted!")).toBeOnTheScreen()
     expect(screen.getByText(/One of our specialists will reach out/)).toBeOnTheScreen()
   })
