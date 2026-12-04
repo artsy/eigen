@@ -2,6 +2,7 @@ import { Flex, Text } from "@artsy/palette-mobile"
 import { LocationAndContactQuery } from "__generated__/LocationAndContactQuery.graphql"
 import { SellContactFields } from "app/Scenes/Sell/Components/SellContactFields"
 import { SellFormLayout } from "app/Scenes/Sell/Components/SellFormLayout"
+import { SellListingCard } from "app/Scenes/Sell/Components/SellListingCard"
 import { SellLocationFields } from "app/Scenes/Sell/Components/SellLocationFields"
 import { SellShippingQuestions } from "app/Scenes/Sell/Components/SellShippingQuestions"
 import { SellStepIntro } from "app/Scenes/Sell/Components/SellStepIntro"
@@ -19,6 +20,8 @@ import {
   isResaleSubmissionSellable,
   toResaleSubmission,
 } from "app/Scenes/Sell/utils/resaleSubmission"
+// eslint-disable-next-line no-restricted-imports
+import { dismissModal, navigate } from "app/system/navigation/navigate"
 import { SpinnerFallback, withSuspense } from "app/utils/hooks/withSuspense"
 import { useState } from "react"
 import { graphql, useLazyLoadQuery } from "react-relay"
@@ -78,13 +81,30 @@ const LocationAndContactContent: React.FC<{ resaleSubmissionID: string }> = with
           />
         )}
 
-        {!!submitted && (
-          <SellSubmittedBottomSheet
-            visible
-            {...(isAuction ? auctionConfirmation() : marketplaceConfirmation(artwork))}
-            onDismiss={() => setSubmitted(false)}
-          />
-        )}
+        {!!submitted &&
+          (isAuction ? (
+            <SellSubmittedBottomSheet
+              visible
+              {...auctionConfirmation()}
+              onDismiss={() => setSubmitted(false)}
+            />
+          ) : (
+            <SellSubmittedBottomSheet
+              visible
+              {...marketplaceConfirmation(artwork)}
+              action={{
+                label: "View listing",
+                // The Sell flow is a modal, so it closes before the listing opens behind it
+                onPress: () =>
+                  dismissModal(() =>
+                    navigate(`/my-collection/resale-submissions/${resaleSubmission.internalID}`)
+                  ),
+              }}
+              onDismiss={() => setSubmitted(false)}
+            >
+              <SellListingCard artwork={artwork} resaleSubmission={submission} />
+            </SellSubmittedBottomSheet>
+          ))}
       </>
     )
   },
@@ -97,12 +117,13 @@ const auctionConfirmation = () => ({
   message: "One of our specialists will reach out to you directly to discuss next steps.",
 })
 
+// Says “submitted” rather than “live” until the flow lists the work
 const marketplaceConfirmation = ({ artistNames, title }: Artwork) => ({
-  title: "Your listing is live!",
+  title: "Your listing is submitted!",
   message:
     artistNames && title
-      ? `${artistNames}’s ${title} has been submitted for sale.`
-      : "Your work has been submitted for sale.",
+      ? `We’re reviewing ${artistNames}’s ${title} before it goes live.`
+      : "We’re reviewing your work before it goes live.",
 })
 
 interface FormProps {
@@ -194,11 +215,13 @@ const locationAndContactQuery = graphql`
       ...SellLocationFields_me
       resaleSubmission(id: $resaleSubmissionID) {
         ...resaleSubmission_resaleSubmission
+        ...SellListingCard_resaleSubmission
         submittedArtwork {
           internalID
           artistNames
           title
           ...SellWorkCard_artwork
+          ...SellListingCard_artwork
         }
       }
     }
