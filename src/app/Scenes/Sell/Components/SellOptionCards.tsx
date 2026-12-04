@@ -1,4 +1,5 @@
-import { Flex, Pill, Text, Touchable, useSpace } from "@artsy/palette-mobile"
+import { Flex, Text, Touchable, useSpace } from "@artsy/palette-mobile"
+import { SellBadge } from "app/Scenes/Sell/Components/SellBadge"
 import { ScrollView } from "react-native"
 
 const CARD_WIDTH = 160
@@ -65,9 +66,7 @@ export const SellOptionCards = <T extends string>({
               </Text>
               {!!option.tag && (
                 <Flex flexDirection="row">
-                  <Pill variant="badge" disabled>
-                    {option.tag}
-                  </Pill>
+                  <SellBadge>{option.tag}</SellBadge>
                 </Flex>
               )}
             </Flex>

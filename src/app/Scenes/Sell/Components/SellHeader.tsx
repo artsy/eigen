@@ -1,6 +1,7 @@
 import { BackButton, Flex, Text, useSpace } from "@artsy/palette-mobile"
 import { CommonActions, NavigationContainerRefWithCurrent, Route } from "@react-navigation/native"
 import { ICON_HIT_SLOP } from "app/Components/constants"
+import { SellBadge } from "app/Scenes/Sell/Components/SellBadge"
 import { SellStepper } from "app/Scenes/Sell/Components/SellStepper"
 import { SellNavigationRoutes } from "app/Scenes/Sell/Sell"
 import { SELL_STEPS } from "app/Scenes/Sell/sellSteps"
@@ -65,11 +66,7 @@ export const SellHeader: React.FC<SellHeaderProps> = ({ route, navigationRef }) 
       <Flex flexDirection="row" justifyContent="center" alignItems="center" gap={1} px={4}>
         <Text variant="sm-display">Sell</Text>
 
-        <Flex backgroundColor="blue10" borderRadius={15} px={1} py={0.5}>
-          <Text variant="xxs" color="blue100">
-            Beta
-          </Text>
-        </Flex>
+        <SellBadge>Beta</SellBadge>
 
         {!isFirstScreen && (
           <Flex position="absolute" left={0}>
