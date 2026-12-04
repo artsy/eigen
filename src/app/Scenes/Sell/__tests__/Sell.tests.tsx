@@ -107,6 +107,7 @@ const resaleSubmissionFor = (artworkID: string) => ({
   notes: null,
   condition: null,
   priceListed: null,
+  phoneNumber: null,
   packaging: null,
   packer: null,
   courierHandoff: null,
@@ -1407,6 +1408,30 @@ describe("Sell", () => {
     })
     expect(await screen.findByText("Submitted!")).toBeOnTheScreen()
     expect(screen.getByText(/One of our specialists will reach out/)).toBeOnTheScreen()
+  })
+
+  it("prefills the phone number saved on the submission rather than the address’s", async () => {
+    const view = await renderSell()
+    await openAuctionConditionStep(view)
+    await fireEvent.press(screen.getByRole("radio", { name: /^Fair\./ }))
+    await fireEvent.press(screen.getByText("Continue"))
+    await resolveSave(view)
+    await resolveLocationStep(
+      view,
+      { internalID: "id-b4", artistNames: "Artist C" },
+      { phoneNumber: { originalNumber: "+12125550123" } }
+    )
+    await waitFor(() =>
+      expect(screen.getByRole("radio", { name: /^Collector, 401 Broadway/ })).toBeChecked()
+    )
+
+    expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0123")
+    await fireEvent.press(screen.getByText("Submit for Review"))
+    expect(await resolveSave(view)).toEqual({
+      id: "resaleSubmission-id-b4",
+      userAddressID: "address-1",
+      phoneNumber: "+12125550123",
+    })
   })
 
   it("adds an address from step 3 and selects it there", async () => {

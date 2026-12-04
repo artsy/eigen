@@ -61,6 +61,7 @@ const LocationAndContactContent: React.FC<{ resaleSubmissionID: string }> = with
     const isAuction = resaleSubmission.channel === "AUCTION"
 
     return (
+      // Starts from the saved answers, a saved phone number included
       <SellLocationStore.Provider runtimeModel={toSavedShippingAnswers(submission)}>
         {isAuction ? (
           <AuctionLocationForm

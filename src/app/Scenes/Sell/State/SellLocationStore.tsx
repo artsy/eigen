@@ -30,7 +30,7 @@ export interface SellLocationStoreModel {
   courierHandoff: SellCourierHandoff | null
   /** Whether the seller chose the address, rather than the form picking their default */
   addressPicked: boolean
-  /** Also fills an empty phone number from the address */
+  /** Also fills the phone number from the address when the submission has none yet */
   setAddress: Action<this, SellSavedAddress>
   /** Like `setAddress`, for an address the seller chose */
   pickAddress: Action<this, SellSavedAddress>
@@ -54,6 +54,19 @@ export const withDialCode = (phoneNumber: string, countryCode?: string | null) =
   return dialCode ? `+${dialCode} ${parsed.phoneNumber}` : phoneNumber.trim()
 }
 
+/** Selects the address, and fills the phone number from it when there is none yet */
+const selectAddress = (
+  state: Pick<SellLocationStoreModel, "address" | "phoneNumber" | "phoneNumberAddressID">,
+  address: SellSavedAddress
+) => {
+  state.address = address
+
+  if (!state.phoneNumber && address.phoneNumber) {
+    state.phoneNumber = withDialCode(address.phoneNumber, address.phoneNumberCountryCode)
+    state.phoneNumberAddressID = address.internalID
+  }
+}
+
 export const sellLocationStoreModel: SellLocationStoreModel = {
   address: null,
   phoneNumber: "",
@@ -63,16 +76,10 @@ export const sellLocationStoreModel: SellLocationStoreModel = {
   courierHandoff: null,
   addressPicked: false,
   setAddress: action((state, address) => {
-    state.address = address
-
-    if (!state.phoneNumber && address.phoneNumber) {
-      state.phoneNumber = withDialCode(address.phoneNumber, address.phoneNumberCountryCode)
-      state.phoneNumberAddressID = address.internalID
-    }
+    selectAddress(state, address)
   }),
   pickAddress: action((state, address) => {
-    state.address = address
-    state.phoneNumber ||= address.phoneNumber ?? ""
+    selectAddress(state, address)
     state.addressPicked = true
   }),
   setPhoneNumber: action((state, phoneNumber) => {
