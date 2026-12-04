@@ -82,6 +82,100 @@ lane :report_e2e_failure do |options|
   )
 end
 
+desc "Reports an Eigen release to Datadog Change Tracking"
+lane :report_datadog_release do |options|
+  api_key = ENV['DATADOG_API_KEY']
+  if api_key.to_s.strip.empty?
+    UI.important("Skipping Datadog release event: DATADOG_API_KEY not set")
+    next
+  end
+
+  version       = options[:version]
+  build         = options[:build]
+  platform      = options[:platform]
+  release_type  = options[:release_type] # 'store' | 'ota'
+  env           = options[:env] || 'production'
+  channel       = options[:channel] # OTA channel (staging/production/canary); nil for store
+  site          = ENV['DATADOG_SITE'] || 'datadoghq.com'
+
+  # Resolve the commit of the *build being released*. Store promotions run locally off an older
+  # build, so HEAD is the wrong commit — resolve it from the ship tag (resolve_commit: true) and
+  # use 'unknown' rather than silently tagging HEAD if the tag can't be found. OTA publishes from
+  # HEAD, so HEAD is correct there. Done here (not at the call site) so the git fetch inside
+  # resolve_release_commit only runs when we're actually going to send the event.
+  commit_full =
+    if !options[:commit].to_s.strip.empty?
+      options[:commit]
+    elsif options[:resolve_commit]
+      resolve_release_commit(platform: platform, build_number: build) || 'unknown'
+    else
+      GIT_COMMIT_HASH
+    end
+  commit_short = commit_full[0, 10]
+
+  # iOS reports at submit-for-review and Android at the start of a staged rollout — neither is
+  # "released" at that moment — whereas an OTA update is already live when we report it.
+  action = release_type == 'ota' ? 'released' : 'submitted'
+
+  release_label = [platform, version, build].compact.join('-')
+  tags = [
+    'service:eigen',
+    "env:#{env}",
+    "version:#{version}",
+    "platform:#{platform}",
+    "release_type:#{release_type}",
+    "commit:#{commit_short}"
+  ]
+  tags << "build:#{build}" if build
+  tags << "channel:#{channel}" if channel
+
+  # Datadog rejects null values in new_value, so drop any unset keys (e.g. channel on store events).
+  new_value = {
+    version: version, build: build, platform: platform,
+    release_type: release_type, channel: channel, commit: commit_full
+  }.compact
+
+  payload = {
+    data: {
+      type: 'event',
+      attributes: {
+        category: 'change',
+        integration_id: 'custom-events',
+        title: "Eigen #{release_type} #{action}: #{release_label}",
+        message: "Eigen #{platform} #{version}#{build ? " (#{build})" : ''} #{action} via #{release_type}. Commit #{commit_short}.",
+        tags: tags,
+        attributes: {
+          author: { type: 'automation', name: 'fastlane' },
+          changed_resource: { type: 'configuration', name: 'eigen' },
+          impacted_resources: [{ type: 'service', name: 'eigen' }],
+          new_value: new_value
+        }
+      }
+    }
+  }
+
+  require 'net/http'
+  require 'uri'
+
+  begin
+    uri = URI("https://event-management-intake.#{site}/api/v2/events")
+    request = Net::HTTP::Post.new(uri)
+    request['Content-Type'] = 'application/json'
+    request['DD-API-KEY'] = api_key
+    request.body = JSON.generate(payload)
+
+    response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: true, open_timeout: 5, read_timeout: 10) { |http| http.request(request) }
+
+    if response.is_a?(Net::HTTPSuccess)
+      UI.success("✅ Reported release to Datadog: #{release_label}")
+    else
+      UI.important("⚠️ Datadog release event not accepted (#{response.code}): #{response.body}")
+    end
+  rescue StandardError => e
+    UI.important("⚠️ Failed to report release to Datadog: #{e.message}")
+  end
+end
+
 desc "Notifies in slack if a beta failed to deploy"
 lane :notify_beta_failed do |options|
   exception = options[:exception]
@@ -556,6 +650,22 @@ def resolve_promoted_fingerprint(platform:, build_number:)
   end
 
   promoted_fingerprint
+end
+
+def resolve_release_commit(platform:, build_number:)
+  # Resolves the commit of the exact build being promoted from its ship-time tag
+  # (ios-*-<build_number> / android-*-<build_number>), so Change Tracking points at the code in
+  # the release rather than whatever HEAD happens to be on the machine running the promotion.
+  # Returns the full SHA, or nil if the tag can't be found unambiguously (caller tags 'unknown').
+  `git fetch --tags 2>/dev/null`
+  ship_tags = `git tag -l '#{platform}-*-#{build_number}'`.split("\n")
+  if ship_tags.length != 1
+    UI.important("⚠️ Could not resolve a release commit for #{platform} build #{build_number} (found #{ship_tags.length} matching tag(s)); Datadog commit will be 'unknown'.")
+    return nil
+  end
+
+  commit = `git rev-list -n1 #{ship_tags.first} 2>/dev/null`.chomp
+  commit.match?(/\A[0-9a-f]{40}\z/) ? commit : nil
 end
 
 def should_silence_beta_failure?
