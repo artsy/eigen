@@ -18813,6 +18813,33 @@ enum EmailBackfillRunStatus {
 
 type EmailMessage {
   """
+  The HTML with scripts, event handlers, forms, embedded objects and unsafe URLs removed by Gravity. This is a baseline, so clients should still render it sandboxed. Remote images may remain. Only available when the message is fetched on its own. Null if the body was withheld or purged.
+  """
+  bodyHTML: String
+
+  """
+  When the body was purged, if it was. Only available when the message is fetched on its own.
+  """
+  bodyPurgedAt(
+    format: String
+
+    """
+    A tz database time zone, otherwise falls back to "X-TIMEZONE" header. See http://www.iana.org/time-zones, https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+    """
+    timezone: String
+  ): String
+
+  """
+  Only available when the message is fetched on its own. Null if the body was withheld or purged.
+  """
+  bodyText: String
+
+  """
+  Whether the body was withheld from the viewer. Null when the message comes through `crmActivitiesConnection`.
+  """
+  bodyWithheld: Boolean
+
+  """
   Whether the viewer may read the subject and snippet. True for the mailbox owner, and for colleagues once the owner shares content with the partner.
   """
   contentVisible: Boolean!
@@ -18830,6 +18857,11 @@ type EmailMessage {
   A type-specific ID likely used as a database ID.
   """
   internalID: ID!
+
+  """
+  Only available when the message is fetched on its own
+  """
+  labels: [String!]
 
   """
   Bcc participants are only included when the viewer may read the message
@@ -35347,6 +35379,16 @@ type Query {
   ): EmailBackfillRun
 
   """
+  An email message with its content. Fails with a 403 unless the viewer may read it: the mailbox owner, or a colleague once the owner shares content with the partner.
+  """
+  emailMessage(
+    """
+    The internal ID of the email message
+    """
+    id: String!
+  ): EmailMessage
+
+  """
   A pending, approved or skipped email sender review
   """
   emailSenderReview(
@@ -46593,6 +46635,16 @@ type Viewer {
     """
     emailAccountId: String!
   ): EmailBackfillRun
+
+  """
+  An email message with its content. Fails with a 403 unless the viewer may read it: the mailbox owner, or a colleague once the owner shares content with the partner.
+  """
+  emailMessage(
+    """
+    The internal ID of the email message
+    """
+    id: String!
+  ): EmailMessage
 
   """
   A pending, approved or skipped email sender review
