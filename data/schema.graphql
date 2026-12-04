@@ -30315,6 +30315,11 @@ type Partner implements Node {
   ): ArtnetArtworkDriftConnection
 
   """
+  Whether ArtOS uses this partner’s grants. Only for a single partner: null anywhere under a list, such as artworks { partner }. Requires access to the partner’s grants; null with an error when that’s refused.
+  """
+  artosPermissionsEnabled: Boolean
+
+  """
   An Artwork belonging to this partner, scoped so it can only resolve artworks this partner owns and the current user can manage. Requires authentication.
   """
   artwork(
