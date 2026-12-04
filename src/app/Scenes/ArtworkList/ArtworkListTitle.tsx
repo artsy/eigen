@@ -25,7 +25,9 @@ export const ArtworkListTitle: React.FC<ArtworkListTitleProps> = ({
     <Flex mx={2} mb={1} flexDirection="row" alignItems="center">
       {!shareableWithPartners && !!isArtworkListOfferabilityEnabled ? (
         <>
-          <Text variant="lg">{title}</Text>
+          <Text variant="lg" style={{ flexShrink: 1 }}>
+            {title}
+          </Text>
           {/*
             Deliberately not an `OnboardingPopover`: this is user-initiated (it toggles on
             tap) and has no progressive-onboarding key, so it must not be dismissible-once
