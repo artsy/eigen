@@ -46,6 +46,17 @@ describe("MarkdownText", () => {
 })
 
 describe(sanitizeMarkdown, () => {
+  it("escapes the period after a leading year so it is not parsed as a list", () => {
+    expect(sanitizeMarkdown("2020. Transforming\n2021. Film Works")).toEqual(
+      "2020\\. Transforming\n2021\\. Film Works"
+    )
+  })
+
+  it("keeps real numbered lists and mid-line years untouched", () => {
+    const text = "1. foo\n2. bar\nShown in 2020. Then more"
+    expect(sanitizeMarkdown(text)).toEqual(text)
+  })
+
   it("strips images", () => {
     expect(sanitizeMarkdown("Before ![alt](https://example.com/a.jpg) after")).toEqual(
       "Before  after"
