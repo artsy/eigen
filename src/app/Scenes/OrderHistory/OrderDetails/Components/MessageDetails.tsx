@@ -5,8 +5,12 @@ import { useOrderDetailsTracking } from "app/Scenes/OrderHistory/OrderDetails/ho
 import { RouterLink } from "app/system/navigation/RouterLink"
 // eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
+import { getTimeZoneLabel } from "app/utils/getTimeZoneLabel"
 import { sendEmail } from "app/utils/sendEmail"
 import { DateTime } from "luxon"
+
+const formatExpireTime = (dateTime: DateTime) =>
+  `${dateTime.toFormat("MMM d, h:mm a")} ${getTimeZoneLabel(dateTime)}`
 
 interface MessageDetailsProps {
   order: OrderDetailsMessage_order$data
@@ -18,9 +22,7 @@ export const MessageDetails: React.FC<MessageDetailsProps> = ({ order }) => {
 
   const formattedStateExpireTime =
     order.buyerStateExpiresAt &&
-    DateTime.fromISO(order.buyerStateExpiresAt)
-      .setLocale(DateTime.now().locale)
-      .toFormat("MMM d, h:mm a ZZZZ")
+    formatExpireTime(DateTime.fromISO(order.buyerStateExpiresAt).setLocale(DateTime.now().locale))
 
   switch (messageType) {
     case "SUBMITTED_ORDER":
