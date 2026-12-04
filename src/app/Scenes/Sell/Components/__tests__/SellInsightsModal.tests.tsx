@@ -1,20 +1,20 @@
 import { fireEvent, screen } from "@testing-library/react-native"
-import { SellInsightsBottomSheetTestsQuery } from "__generated__/SellInsightsBottomSheetTestsQuery.graphql"
-import { SellInsightsBottomSheet } from "app/Scenes/Sell/Components/SellInsightsBottomSheet"
+import { SellInsightsModalTestsQuery } from "__generated__/SellInsightsModalTestsQuery.graphql"
+import { SellInsightsModal } from "app/Scenes/Sell/Components/SellInsightsModal"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
 import { graphql } from "react-relay"
 
-describe("SellInsightsBottomSheet", () => {
+describe("SellInsightsModal", () => {
   const onDismiss = jest.fn()
 
-  const { renderWithRelay } = setupTestWrapper<SellInsightsBottomSheetTestsQuery>({
+  const { renderWithRelay } = setupTestWrapper<SellInsightsModalTestsQuery>({
     Component: ({ artwork }) => (
-      <SellInsightsBottomSheet artwork={artwork!} visible onDismiss={onDismiss} />
+      <SellInsightsModal artwork={artwork!} visible onDismiss={onDismiss} />
     ),
     query: graphql`
-      query SellInsightsBottomSheetTestsQuery @relay_test_operation {
+      query SellInsightsModalTestsQuery @relay_test_operation {
         artwork(id: "the-artwork") {
-          ...SellInsightsBottomSheet_artwork
+          ...SellInsightsModal_artwork
         }
       }
     `,

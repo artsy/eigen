@@ -1,8 +1,8 @@
 import { Flex, Text, Touchable } from "@artsy/palette-mobile"
-import { SellInsightsBottomSheet_artwork$key } from "__generated__/SellInsightsBottomSheet_artwork.graphql"
+import { SellInsightsModal_artwork$key } from "__generated__/SellInsightsModal_artwork.graphql"
 import { MoneyInput } from "app/Components/Input/MoneyInput/MoneyInput"
 import { SellFeeInfoBottomSheet } from "app/Scenes/Sell/Components/SellFeeInfoBottomSheet"
-import { SellInsightsBottomSheet } from "app/Scenes/Sell/Components/SellInsightsBottomSheet"
+import { SellInsightsModal } from "app/Scenes/Sell/Components/SellInsightsModal"
 import { SellPayoutBreakdown } from "app/Scenes/Sell/Components/SellPayoutBreakdown"
 import { SellConditionStore } from "app/Scenes/Sell/State/SellConditionStore"
 import { useState } from "react"
@@ -13,7 +13,7 @@ const MAX_PRICE_LENGTH = "999,999,999".length
 const UNIT_WIDTH = 70
 
 interface SellPriceSectionProps {
-  artwork: SellInsightsBottomSheet_artwork$key
+  artwork: SellInsightsModal_artwork$key
   artistNames: string | null | undefined
   /** From the resale submission; the recommendation is hidden without one */
   recommendedPriceRange: string | null
@@ -94,7 +94,7 @@ export const SellPriceSection: React.FC<SellPriceSectionProps> = ({
         />
       </Flex>
 
-      <SellInsightsBottomSheet
+      <SellInsightsModal
         artwork={artwork}
         visible={showInsights}
         onDismiss={() => setShowInsights(false)}
