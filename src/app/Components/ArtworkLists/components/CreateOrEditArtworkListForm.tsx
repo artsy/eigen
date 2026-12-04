@@ -72,18 +72,16 @@ export const CreateOrEditArtworkListForm: FC<CreateOrEditArtworkListFormProps> =
             <CreateNewArtworkListInput
               placeholder="Name your list"
               value={formik.values.name}
-              error={formik.errors.name}
+              error={formik.touched.name ? formik.errors.name : undefined}
               maxLength={MAX_NAME_LENGTH}
               onBlur={() => {
                 formik.handleBlur("name")
               }}
-              onChangeText={formik.handleChange("name")}
-              onSubmitEditing={() => {
-                formik.validateForm()
-                if (formik.values.name) {
-                  formik.handleSubmit()
-                }
+              onChangeText={(text) => {
+                formik.setFieldTouched("name", true, false)
+                formik.setFieldValue("name", text)
               }}
+              onSubmitEditing={() => formik.handleSubmit()}
               returnKeyType="done"
               autoFocus
             />

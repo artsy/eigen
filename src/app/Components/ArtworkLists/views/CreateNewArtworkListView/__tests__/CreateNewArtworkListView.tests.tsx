@@ -67,6 +67,23 @@ describe("CreateNewArtworkListView", () => {
       expect(await screen.findByText("Name is required"))
     })
 
+    it("does not show when sharing is switched off before the name is edited", async () => {
+      __globalStoreTestUtils__?.injectFeatureFlags({
+        AREnableArtworkListOfferability: true,
+      })
+
+      await renderWithRelay()
+
+      await fireEvent(screen.getByRole("switch"), "valueChange", false)
+
+      await waitFor(() => expect(screen.getByRole("switch")).not.toBeChecked())
+      expect(screen.queryByText("Name is required")).not.toBeOnTheScreen()
+
+      await fireEvent(screen.getByPlaceholderText(inputPlaceholder), "submitEditing")
+
+      expect(await screen.findByText("Name is required")).toBeOnTheScreen()
+    })
+
     it("when mutation returned error", async () => {
       console.error = jest.fn() // Silences component logging.
 
