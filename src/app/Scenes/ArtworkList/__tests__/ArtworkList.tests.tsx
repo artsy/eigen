@@ -1,10 +1,11 @@
 import { Text } from "@artsy/palette-mobile"
-import { fireEvent, screen, waitFor } from "@testing-library/react-native"
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native"
 import { ArtworkList_Test_Query } from "__generated__/ArtworkList_Test_Query.graphql"
 import { ArtworkListScreen } from "app/Scenes/ArtworkList/ArtworkList"
 import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
 import { graphql } from "react-relay"
+import { MockPayloadGenerator } from "relay-test-utils"
 
 const CONTEXTUAL_MENU_LABEL = "Contextual Menu Button"
 
@@ -96,6 +97,45 @@ describe("ArtworkList", () => {
       await waitFor(() => {
         expect(env.mock.getMostRecentOperation().request.variables.sort).toBe("SAVED_AT_DESC")
       })
+    })
+
+    it("starts a fresh grid at the top when switching back to an already-fetched sort", async () => {
+      // Stable IDs, so the refetched list is the same record and the first order stays cached
+      const meWithIDs = { ...me, artworkList: { ...defaultArtworkList, id: "artwork-list-id" } }
+      const { env, mockResolveLastOperation } = await renderWithRelay()
+
+      await mockResolveLastOperation({ Me: () => meWithIDs })
+
+      await selectSortOption("First Added")
+
+      await waitFor(() => {
+        expect(env.mock.getMostRecentOperation().request.variables.sort).toBe("SAVED_AT_ASC")
+      })
+
+      // The refetch queries `node(id:)`, so answer it as the same Me record
+      await act(() => {
+        env.mock.resolveMostRecentOperation((operation) =>
+          MockPayloadGenerator.generate(operation, {
+            Node: () => ({ __typename: "Me" }),
+            Me: () => ({ ...meWithIDs, id: operation.request.variables.id }),
+          })
+        )
+      })
+
+      const gridBefore = await screen.findByTestId("masonry-artwork-grid")
+
+      // "Recently Added" is still in the store, so the artworks are reordered in place, without a
+      // loading state. FlashList would keep the previous first artwork in view and leave the list
+      // scrolled past its header, unless a fresh grid (scrolled to the top) is rendered.
+      await selectSortOption("Recently Added")
+
+      await waitFor(() => {
+        expect(env.mock.getMostRecentOperation().request.variables.sort).toBe("SAVED_AT_DESC")
+      })
+
+      expect(screen.getByTestId("masonry-artwork-grid")).not.toBe(gridBefore)
+      expect(screen.getByText("Saved Artworks")).toBeOnTheScreen()
+      expect(screen.getByText("Artwork Title 1")).toBeOnTheScreen()
     })
 
     it("does not refetch when re-selecting the already-selected sort value", async () => {
