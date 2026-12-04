@@ -6,6 +6,7 @@ import {
   TappedGene,
   TappedShowGroup,
 } from "@artsy/cohesion"
+import { ToggledAccordion } from "@artsy/cohesion/dist/Schema/Events/UserExperienceInteractions"
 import { screen } from "app/utils/track/helpers"
 import { useMemo } from "react"
 import { useTracking } from "react-tracking"
@@ -19,6 +20,11 @@ interface TappedShowGroupProps extends ArtistProps {
   showID: string
   showSlug: string
   index: number
+}
+
+interface ToggledAccordionProps {
+  subject: string
+  expand: boolean
 }
 
 interface TappedGeneProps extends ArtistProps {
@@ -74,6 +80,18 @@ export const useArtistAboutTracking = () => {
           destination_screen_owner_type: OwnerType.gene,
           destination_screen_owner_id: geneID,
           subject: geneName,
+        }
+
+        trackEvent(payload)
+      },
+
+      toggledAccordion: ({ subject, expand }: ToggledAccordionProps) => {
+        const payload: ToggledAccordion = {
+          action: ActionType.toggledAccordion,
+          context_module: ContextModule.artistAchievements,
+          context_owner_type: OwnerType.artistAbout,
+          subject,
+          expand,
         }
 
         trackEvent(payload)
