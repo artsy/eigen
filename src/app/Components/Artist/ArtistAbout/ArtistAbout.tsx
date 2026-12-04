@@ -21,7 +21,6 @@ import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 import { ArtistAboutShowsFragmentContainer } from "./ArtistAboutShows"
 import { ArtistCVLink } from "./ArtistCVLink"
 import { ArtistCareerHighlights } from "./ArtistCareerHighlights"
-import { ArtistHighlightsAndAchievements } from "./ArtistHighlightsAndAchievements"
 import { ArtistPullQuote } from "./ArtistPullQuote"
 
 interface ArtistAboutProps {
@@ -103,17 +102,10 @@ export const ArtistAbout: React.FC<ArtistAboutProps> = ({ artist: artistProp }) 
       ),
     },
 
-    !enableArtistStory &&
-      hasInsights && {
-        key: "insights",
-        content: <ArtistCareerHighlights artist={artist} />,
-      },
-
-    enableArtistStory &&
-      hasAchievements && {
-        key: "achievements",
-        content: <ArtistHighlightsAndAchievements artist={artist} />,
-      },
+    (enableArtistStory ? hasAchievements : hasInsights) && {
+      key: "insights",
+      content: <ArtistCareerHighlights artist={artist} />,
+    },
 
     !!hasArtistSeries && {
       key: "artistSeries",
@@ -200,8 +192,7 @@ const artistAboutFragment = graphql`
     ...ArtistSeriesMoreSeries_artist
     ...Articles_artist
     ...ArtistAboutShows_artist
-    ...ArtistCareerHighlights_artist
-    ...ArtistHighlightsAndAchievements_artist @include(if: $enableArtistStory)
+    ...ArtistCareerHighlights_artist @arguments(includeShows: $enableArtistStory)
     ...ArtistPullQuote_artist @include(if: $enableArtistStory)
     ...ArtistAboutRelatedGenes_artist
     ...RelatedArtistsRailCell_artist
