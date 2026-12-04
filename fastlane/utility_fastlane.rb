@@ -96,6 +96,7 @@ lane :report_datadog_release do |options|
   release_type  = options[:release_type] # 'store' | 'ota'
   env           = options[:env] || 'production'
   channel       = options[:channel] # OTA channel (staging/production/canary); nil for store
+  timestamp     = options[:timestamp] # ISO 8601; omit to use receipt time. Datadog rejects >18h old.
   site          = ENV['DATADOG_SITE'] || 'datadoghq.com'
 
   # Resolve the commit of the *build being released*. Store promotions run locally off an older
@@ -153,6 +154,7 @@ lane :report_datadog_release do |options|
       }
     }
   }
+  payload[:data][:attributes][:timestamp] = timestamp if timestamp
 
   require 'net/http'
   require 'uri'
@@ -622,15 +624,29 @@ def current_expo_fingerprint
   hash
 end
 
-def resolve_promoted_fingerprint(platform:, build_number:)
-  # Looks up the ship-time tag for the exact build being promoted (ios-*-<build_number> /
-  # android-*-<build_number>) and reads back the fingerprint from its annotation message.
-  # Falls back to an interactive confirm-and-recompute if the tag can't be found unambiguously.
+def find_ship_tag(platform:, build_number:)
+  # Finds the single ship-time build tag for a promotion, e.g. ios-8.78.0-2026.12.04.16 /
+  # android-8.78.0-2026120416. Returns the tag, or nil if there isn't exactly one match.
+  # The [0-9] anchor after <platform> keeps the glob from also matching OTA tags
+  # (ios-expo-<channel>-<version>-<build_number>), whose segment there is a letter and whose
+  # build number shares the same hour format.
   `git fetch --tags 2>/dev/null`
-  ship_tags = `git tag -l '#{platform}-*-#{build_number}'`.split("\n")
+  tags = `git tag -l '#{platform}-[0-9]*-#{build_number}'`.split("\n")
+  if tags.length != 1
+    UI.important("⚠️ Expected exactly one ship tag for #{platform} build #{build_number}, found #{tags.length}: #{tags.join(', ')}")
+    return nil
+  end
+  tags.first
+end
+
+def resolve_promoted_fingerprint(platform:, build_number:)
+  # Looks up the ship-time tag for the exact build being promoted and reads back the fingerprint
+  # from its annotation message. Falls back to an interactive confirm-and-recompute if the tag
+  # can't be found unambiguously.
+  ship_tag = find_ship_tag(platform: platform, build_number: build_number)
   promoted_fingerprint = nil
-  if ship_tags.length == 1
-    tag_message = `git for-each-ref refs/tags/#{ship_tags.first} --format='%(contents)'`.strip
+  if ship_tag
+    tag_message = `git for-each-ref refs/tags/#{ship_tag} --format='%(contents)'`.strip
     if tag_message.start_with?('fingerprint:')
       candidate = tag_message.sub('fingerprint:', '').strip
       # Rejects malformed annotations (e.g. an error message baked in by a past bug) rather than
@@ -640,7 +656,7 @@ def resolve_promoted_fingerprint(platform:, build_number:)
   end
 
   if promoted_fingerprint.nil? || promoted_fingerprint.empty?
-    UI.important("⚠️ Could not find a fingerprint tag for build #{build_number} (found #{ship_tags.length} matching tag(s)).")
+    UI.important("⚠️ Could not find a fingerprint tag for build #{build_number}.")
     if UI.confirm("Is your current local checkout the exact release-candidate commit for this build? Only confirm if you're certain — this computes the fingerprint from whatever's currently checked out, as a fallback.")
       promoted_fingerprint = current_expo_fingerprint
       UI.important("Computed fallback fingerprint from current checkout: #{promoted_fingerprint}")
@@ -653,18 +669,14 @@ def resolve_promoted_fingerprint(platform:, build_number:)
 end
 
 def resolve_release_commit(platform:, build_number:)
-  # Resolves the commit of the exact build being promoted from its ship-time tag
-  # (ios-*-<build_number> / android-*-<build_number>), so Change Tracking points at the code in
-  # the release rather than whatever HEAD happens to be on the machine running the promotion.
-  # Returns the full SHA, or nil if the tag can't be found unambiguously (caller tags 'unknown').
-  `git fetch --tags 2>/dev/null`
-  ship_tags = `git tag -l '#{platform}-*-#{build_number}'`.split("\n")
-  if ship_tags.length != 1
-    UI.important("⚠️ Could not resolve a release commit for #{platform} build #{build_number} (found #{ship_tags.length} matching tag(s)); Datadog commit will be 'unknown'.")
-    return nil
-  end
+  # Resolves the commit of the exact build being promoted from its ship-time tag, so Change
+  # Tracking points at the code in the release rather than whatever HEAD happens to be on the
+  # machine running the promotion. Returns the full SHA, or nil if the tag can't be found
+  # unambiguously (the caller tags the release commit 'unknown').
+  ship_tag = find_ship_tag(platform: platform, build_number: build_number)
+  return nil unless ship_tag
 
-  commit = `git rev-list -n1 #{ship_tags.first} 2>/dev/null`.chomp
+  commit = `git rev-list -n1 #{ship_tag} 2>/dev/null`.chomp
   commit.match?(/\A[0-9a-f]{40}\z/) ? commit : nil
 end
 
