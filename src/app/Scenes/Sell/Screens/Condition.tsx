@@ -169,7 +169,7 @@ const conditionQuery = graphql`
           internalID
           artistNames
           ...SellWorkCard_artwork
-          ...SellInsightsBottomSheet_artwork
+          ...SellInsightsModal_artwork
         }
       }
     }

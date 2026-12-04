@@ -39,7 +39,7 @@ const { renderWithRelay } = setupTestWrapper<SellPriceSectionTestsQuery, TestPri
   query: graphql`
     query SellPriceSectionTestsQuery @relay_test_operation {
       artwork(id: "the-artwork") {
-        ...SellInsightsBottomSheet_artwork
+        ...SellInsightsModal_artwork
       }
     }
   `,
