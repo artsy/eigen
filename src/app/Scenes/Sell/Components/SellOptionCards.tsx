@@ -1,4 +1,4 @@
-import { Flex, Text, Touchable, useSpace } from "@artsy/palette-mobile"
+import { Flex, Pill, Text, Touchable, useSpace } from "@artsy/palette-mobile"
 import { ScrollView } from "react-native"
 
 const CARD_WIDTH = 160
@@ -7,6 +7,8 @@ export interface SellOption<T extends string> {
   value: T
   title: string
   description: string
+  /** A short benefit shown under the description */
+  tag?: string
 }
 
 interface SellOptionCardsProps<T extends string> {
@@ -41,7 +43,9 @@ export const SellOptionCards = <T extends string>({
             key={option.value}
             accessibilityRole="radio"
             accessibilityState={{ checked, disabled }}
-            accessibilityLabel={`${option.title}. ${option.description}`}
+            accessibilityLabel={`${option.title}. ${option.description}${
+              option.tag ? ` ${option.tag}.` : ""
+            }`}
             disabled={disabled}
             onPress={() => onChange(option.value)}
           >
@@ -59,6 +63,13 @@ export const SellOptionCards = <T extends string>({
               <Text variant="xs" color="mono60">
                 {option.description}
               </Text>
+              {!!option.tag && (
+                <Flex flexDirection="row">
+                  <Pill variant="badge" disabled>
+                    {option.tag}
+                  </Pill>
+                </Flex>
+              )}
             </Flex>
           </Touchable>
         )

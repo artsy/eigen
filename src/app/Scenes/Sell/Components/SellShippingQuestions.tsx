@@ -20,7 +20,12 @@ const PACKAGING_OPTIONS: SellOption<SellPackaging>[] = [
 ]
 
 const PACKER_OPTIONS: SellOption<SellPacker>[] = [
-  { value: "SELLER", title: "I’ll pack it", description: "You pack the work securely." },
+  {
+    value: "SELLER",
+    title: "I’ll pack it",
+    description: "You pack the work securely.",
+    tag: "Often sells faster",
+  },
   {
     value: "COURIER",
     title: "Courier packs",
@@ -34,6 +39,7 @@ const COURIER_HANDOFF_OPTIONS: SellOption<SellCourierHandoff>[] = [
     value: "SELLER_DROPOFF",
     title: "I’ll drop off to courier",
     description: "Bring the packed work to a courier.",
+    tag: "Saves on shipping",
   },
   {
     value: "COURIER_PICKUP",
