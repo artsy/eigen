@@ -1,13 +1,13 @@
 import { Flex, Text } from "@artsy/palette-mobile"
 import { SellOption, SellOptionCards } from "app/Scenes/Sell/Components/SellOptionCards"
 import {
-  SellDelivery,
+  SellCourierHandoff,
   SellLocationStore,
   SellPackaging,
   SellPacker,
 } from "app/Scenes/Sell/State/SellLocationStore"
 
-const EITHER_DESCRIPTION = "Either option works for you."
+const NO_PREFERENCE_DESCRIPTION = "Either option works for you."
 
 const PACKAGING_OPTIONS: SellOption<SellPackaging>[] = [
   { value: "FRAMED", title: "Framed", description: "Sold and shipped framed." },
@@ -16,42 +16,48 @@ const PACKAGING_OPTIONS: SellOption<SellPackaging>[] = [
     title: "Rolled",
     description: "Removed from the frame and shipped in a tube.",
   },
-  { value: "EITHER", title: "Open to both", description: EITHER_DESCRIPTION },
+  { value: "NO_PREFERENCE", title: "Open to both", description: NO_PREFERENCE_DESCRIPTION },
 ]
 
 const PACKER_OPTIONS: SellOption<SellPacker>[] = [
-  { value: "SELLER", title: "I’ll pack it", description: "You pack the work securely." },
+  {
+    value: "SELLER",
+    title: "I’ll pack it",
+    description: "You pack the work securely.",
+    tag: "Often sells faster",
+  },
   {
     value: "COURIER",
     title: "Courier packs",
     description: "The courier packs the work for you.",
   },
-  { value: "EITHER", title: "Open to both", description: EITHER_DESCRIPTION },
+  { value: "NO_PREFERENCE", title: "Open to both", description: NO_PREFERENCE_DESCRIPTION },
 ]
 
-const DELIVERY_OPTIONS: SellOption<SellDelivery>[] = [
+const COURIER_HANDOFF_OPTIONS: SellOption<SellCourierHandoff>[] = [
   {
-    value: "DROP_OFF",
+    value: "SELLER_DROPOFF",
     title: "I’ll drop off to courier",
     description: "Bring the packed work to a courier.",
+    tag: "Saves on shipping",
   },
   {
-    value: "COLLECTION",
+    value: "COURIER_PICKUP",
     title: "Courier needs to collect",
     description: "A courier collects the artwork from your location.",
   },
-  { value: "EITHER", title: "Open to both", description: EITHER_DESCRIPTION },
+  { value: "NO_PREFERENCE", title: "Open to both", description: NO_PREFERENCE_DESCRIPTION },
 ]
 
 /** Locked until the location is complete, then each question waits for the one before it */
 export const SellShippingQuestions: React.FC = () => {
-  const { locationComplete, packaging, packer, delivery } = SellLocationStore.useStoreState(
+  const { address, packaging, packer, courierHandoff } = SellLocationStore.useStoreState(
     (state) => state
   )
-  const { setPackaging, setPacker, setDelivery } = SellLocationStore.useStoreActions(
+  const { setPackaging, setPacker, setCourierHandoff } = SellLocationStore.useStoreActions(
     (actions) => actions
   )
-  const disabled = !locationComplete
+  const disabled = !address
 
   return (
     <Flex gap={4}>
@@ -71,9 +77,9 @@ export const SellShippingQuestions: React.FC = () => {
       />
       <SellShippingQuestion
         question="How will the work get to its buyer?"
-        options={DELIVERY_OPTIONS}
-        value={delivery}
-        onChange={setDelivery}
+        options={COURIER_HANDOFF_OPTIONS}
+        value={courierHandoff}
+        onChange={setCourierHandoff}
         disabled={disabled || !packaging || !packer}
       />
     </Flex>
