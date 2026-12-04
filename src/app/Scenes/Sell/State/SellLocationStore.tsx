@@ -28,7 +28,7 @@ export interface SellLocationStoreModel {
   packaging: SellPackaging | null
   packer: SellPacker | null
   courierHandoff: SellCourierHandoff | null
-  /** Also fills an empty phone number from the address */
+  /** Also fills the phone number from the address when the submission has none yet */
   setAddress: Action<this, SellSavedAddress>
   setPhoneNumber: Action<this, string>
   setPackaging: Action<this, SellPackaging>
@@ -79,7 +79,11 @@ export const sellLocationStoreModel: SellLocationStoreModel = {
   }),
 }
 
-export const SellLocationStore = createContextStore<SellLocationStoreModel>((runtimeModel) => ({
+export const SellLocationStore = createContextStore<
+  SellLocationStoreModel,
+  {},
+  Partial<SellLocationStoreModel>
+>((runtimeModel) => ({
   ...sellLocationStoreModel,
   ...runtimeModel,
 }))

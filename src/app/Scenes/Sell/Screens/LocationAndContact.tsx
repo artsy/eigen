@@ -37,11 +37,7 @@ export const LocationAndContact: React.FC = () => {
     return null
   }
 
-  return (
-    <SellLocationStore.Provider>
-      <LocationAndContactContent resaleSubmissionID={resaleSubmissionID} />
-    </SellLocationStore.Provider>
-  )
+  return <LocationAndContactContent resaleSubmissionID={resaleSubmissionID} />
 }
 
 const LocationAndContactContent: React.FC<{ resaleSubmissionID: string }> = withSuspense({
@@ -61,7 +57,10 @@ const LocationAndContactContent: React.FC<{ resaleSubmissionID: string }> = with
     const isAuction = resaleSubmission.channel === "AUCTION"
 
     return (
-      <>
+      // A phone number already saved on the submission comes before the address's
+      <SellLocationStore.Provider
+        runtimeModel={{ phoneNumber: submission.phoneNumber?.originalNumber ?? "" }}
+      >
         {isAuction ? (
           <AuctionLocationForm
             artwork={artwork}
@@ -85,7 +84,7 @@ const LocationAndContactContent: React.FC<{ resaleSubmissionID: string }> = with
             onDismiss={() => setSubmitted(false)}
           />
         )}
-      </>
+      </SellLocationStore.Provider>
     )
   },
   LoadingFallback: SpinnerFallback,
@@ -213,6 +212,9 @@ const locationAndContactQuery = graphql`
       ...SellLocationFields_me
       resaleSubmission(id: $resaleSubmissionID) {
         ...resaleSubmission_resaleSubmission
+        phoneNumber {
+          originalNumber
+        }
         submittedArtwork {
           internalID
           artistNames

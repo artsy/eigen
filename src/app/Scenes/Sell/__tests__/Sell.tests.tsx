@@ -223,12 +223,23 @@ const resolveActiveArtwork = (view: SellView, artwork: ActiveArtwork) =>
   resolveWhenPending(view, "ConditionQuery", activeWorkResolvers(artwork))
 
 // Step 3 also loads the saved addresses, which the earlier steps never asked for
-const resolveLocationStep = (view: SellView, artwork: ActiveArtwork) =>
-  resolveWhenPending(view, "LocationAndContactQuery", {
-    ...activeWorkResolvers(artwork),
+const resolveLocationStep = (
+  view: SellView,
+  artwork: ActiveArtwork,
+  savedPhoneNumber: string | null = null
+) => {
+  const resolvers = activeWorkResolvers(artwork)
+
+  return resolveWhenPending(view, "LocationAndContactQuery", {
+    ...resolvers,
+    ResaleSubmission: () => ({
+      ...resolvers.ResaleSubmission(),
+      phoneNumber: savedPhoneNumber && { originalNumber: savedPhoneNumber },
+    }),
     // A fixed id lets a saved address update this list
     Me: () => ({ id: "me", addressConnection: { edges: [{ node: SAVED_ADDRESS }] } }),
   })
+}
 
 const openAuctionConditionStep = async (view: SellView) => {
   await fireEvent.press(screen.getByTestId("artworkGridItem-Auction Work"))
@@ -1152,6 +1163,30 @@ describe("Sell", () => {
     })
     expect(await screen.findByText("Submitted!")).toBeOnTheScreen()
     expect(screen.getByText(/One of our specialists will reach out/)).toBeOnTheScreen()
+  })
+
+  it("prefills the phone number saved on the submission rather than the address’s", async () => {
+    const view = await renderSell()
+    await openAuctionConditionStep(view)
+    await fireEvent.press(screen.getByRole("radio", { name: /^Fair\./ }))
+    await fireEvent.press(screen.getByText("Continue"))
+    await resolveSave(view)
+    await resolveLocationStep(
+      view,
+      { internalID: "id-b4", artistNames: "Artist C" },
+      "+12125550123"
+    )
+    await waitFor(() =>
+      expect(screen.getByRole("radio", { name: /^Collector, 401 Broadway/ })).toBeChecked()
+    )
+
+    expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0123")
+    await fireEvent.press(screen.getByText("Submit for Review"))
+    expect(await resolveSave(view)).toEqual({
+      id: "resaleSubmission-id-b4",
+      userAddressID: "address-1",
+      phoneNumber: "+12125550123",
+    })
   })
 
   it("adds an address from step 3 and selects it there", async () => {
