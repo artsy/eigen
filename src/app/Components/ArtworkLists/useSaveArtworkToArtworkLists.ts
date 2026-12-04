@@ -1,4 +1,9 @@
-import { ActionType, AddedArtworkToArtworkList, OwnerType } from "@artsy/cohesion"
+import {
+  ActionType,
+  AddedArtworkToArtworkList,
+  OpenedArtworkListsModal,
+  OwnerType,
+} from "@artsy/cohesion"
 import { useSaveArtworkToArtworkLists_artwork$key } from "__generated__/useSaveArtworkToArtworkLists_artwork.graphql"
 import { useArtworkListContext } from "app/Components/ArtworkLists/ArtworkListContext"
 import { ArtworkListsStore } from "app/Components/ArtworkLists/ArtworkListsStore"
@@ -65,6 +70,23 @@ export const useSaveArtworkToArtworkLists = (options: Options) => {
     }
   }
 
+  const trackOpenedArtworkListsModal = () => {
+    const event: OpenedArtworkListsModal = {
+      action: ActionType.openedArtworkListsModal,
+      context_owner_id: analytics.contextScreenOwnerId,
+      context_owner_slug: analytics.contextScreenOwnerSlug,
+      context_owner_type: analytics.contextScreenOwnerType || OwnerType.artwork,
+      artwork_id: artwork.internalID,
+    }
+
+    trackEvent(event)
+  }
+
+  const openSelectArtworkListsForArtworkView = () => {
+    trackOpenedArtworkListsModal()
+    openSelectArtworkListsView(artworkEntity)
+  }
+
   const saveArtworkToDefaultArtworkList = useSaveArtwork({
     ...restOptions,
     id: artwork.id,
@@ -96,7 +118,7 @@ export const useSaveArtworkToArtworkLists = (options: Options) => {
 
       if (isArtworkSaved) {
         toast.savedToDefaultArtworkList({
-          onToastPress: () => openSelectArtworkListsView(artworkEntity),
+          onToastPress: openSelectArtworkListsForArtworkView,
           isInAuction: !!artworkEntity.isInAuction,
         })
 
@@ -106,10 +128,6 @@ export const useSaveArtworkToArtworkLists = (options: Options) => {
       toast.removedFromDefaultArtworkList()
     },
   })
-
-  const openSelectArtworkListsForArtworkView = () => {
-    openSelectArtworkListsView(artworkEntity)
-  }
 
   const trackAddedArtworkToArtworkList = (artworkListID: string) => {
     const event: AddedArtworkToArtworkList = {
