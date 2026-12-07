@@ -1,7 +1,8 @@
 name: 🧹 Clean up released feature flags
 
-# Once a week, finds feature flags that have been released (`readyForRelease: true`) for more than
-# two months and are on in Echo, then has a Claude Sonnet agent remove each one in its own PR.
+# Every two weeks, on release weeks, finds feature flags that have been released
+# (`readyForRelease: true`) for more than two months and are on in Echo, then has a Claude Sonnet
+# agent remove each one in its own PR.
 #
 # - Candidates come from scripts/feature-flags/find-stale-released-flags.js, oldest first.
 # - A flag that already has a cleanup PR, open or closed, is skipped. To keep a flag, close its PR.
@@ -12,7 +13,8 @@ name: 🧹 Clean up released feature flags
 
 on:
   schedule:
-    # Tuesdays, 10:23 UTC
+    # Tuesdays, 10:23 UTC. Cron can't say "every other week", so find-flags skips the weeks
+    # that aren't release weeks.
     - cron: "23 10 * * 2"
   workflow_dispatch:
     inputs:
@@ -81,6 +83,14 @@ jobs:
           MIN_AGE_DAYS: ${{ inputs.min_age_days || '60' }}
         run: |
           set -euo pipefail
+          # We release every two weeks, so scheduled runs only go ahead on release weeks. Same
+          # week parity as scripts/check-flags/biweekly-flag-check.sh. Manual runs always go ahead.
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ $(( $(date +%s) / 604800 % 2 )) -ne 1 ]; then
+            echo "Not a release week, skipping."
+            echo "flags=[]" >> "$GITHUB_OUTPUT"
+            echo "Not a release week, skipped." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           if [ -n "$FLAG" ]; then
             if ! [[ "$FLAG" =~ ^[A-Za-z0-9_]+$ ]]; then
               echo "::error::Invalid flag name: $FLAG"
