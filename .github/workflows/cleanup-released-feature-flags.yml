@@ -48,6 +48,8 @@ env:
   LITELLM_BASE_URL: https://litellm-staging.artsy.net
   MODEL: claude-sonnet-5-5
   BRANCH_PREFIX: feature-flag-cleanup/
+  # Added as co-author of every cleanup commit
+  CO_AUTHOR: Mounir Dhahri <11945712+MounirDhahri@users.noreply.github.com>
 
 jobs:
   find-flags:
@@ -163,15 +165,17 @@ jobs:
             1. Find every use of the flag: `git grep -n "${{ matrix.flag }}"`. Also look up its
                `echoFlagKey` in src/app/store/config/features.ts and search for that key if it differs.
             2. Delete the flag's entry from the `features` object in src/app/store/config/features.ts.
-            3. Wherever the code reads the flag (`useFeatureFlag("${{ matrix.flag }}")`,
-               `unsafe_getFeatureFlag("${{ matrix.flag }}")`, `flags.${{ matrix.flag }}`, ...),
-               keep the "on" behaviour and delete the "off" behaviour:
-               - Replace the read with `true` and simplify: remove the dead branch, the condition
-                 and any variable that only held the flag value.
-               - Delete components, hooks, files, styles, Relay fragments and fields that only the
-                 "off" path used. Check with `git grep` that nothing else uses them before you delete
-                 them.
-               - Remove imports that become unused (for example `useFeatureFlag`).
+            3. Remove the code the flag was gating. Removing the flag is not just deleting the flag
+               check: the old code it switched between must go too. Wherever the code reads the flag
+               (`useFeatureFlag("${{ matrix.flag }}")`, `unsafe_getFeatureFlag("${{ matrix.flag }}")`,
+               `flags.${{ matrix.flag }}`, ...), keep the "on" behaviour and delete the "off" one:
+               - Delete the read, the condition, and the "off" branch. Don't leave `true &&`,
+                 `if (true)` or a variable that always holds `true` behind.
+               - Delete the old code the "off" branch ran: components, screens, hooks, utils, files,
+                 styles, routes, tracking, Relay fragments and fields that nothing else uses any
+                 more. Check with `git grep` that nothing else uses them before you delete them, and
+                 follow the chain: when deleting something leaves other code unused, delete that too.
+               - Remove imports and props that become unused (for example `useFeatureFlag`).
             4. Update the tests:
                - Delete tests and `describe` blocks that only cover the flag being off.
                - Keep the tests for the flag being on, and remove the flag from
@@ -255,7 +259,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          HUSKY=0 git commit --no-verify -m "chore: remove released feature flag $FLAG"
+          HUSKY=0 git commit --no-verify -F - <<EOF
+          chore: remove released feature flag $FLAG
+
+          Co-authored-by: ${CO_AUTHOR}
+          EOF
 
           # The branch belongs to this workflow. find-flags checked there's no PR for it, so a
           # leftover from a failed run can be overwritten.
