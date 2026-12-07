@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Prints which Jest tests a CI run should cover:
+#   "all"   - run the whole suite
+#   <sha>   - only tests related to files changed since this commit (for `jest --changedSince`)
+#
+# The whole suite runs on main, in the echo workflow, and whenever a PR touches files whose
+# effect on tests Jest's dependency graph can't follow (setup files, mocks, config, dependencies,
+# the GraphQL schema, CI config).
+
+if [ "${CIRCLE_BRANCH:-}" = "main" ] || [ "${FORCE_ALL_TESTS:-false}" = "true" ]; then
+  echo "all"
+  exit 0
+fi
+
+if ! git fetch --quiet origin main 2>/dev/null; then
+  echo "all"
+  exit 0
+fi
+
+BASE=$(git merge-base FETCH_HEAD HEAD 2>/dev/null || true)
+if [ -z "$BASE" ]; then
+  echo "all"
+  exit 0
+fi
+
+GLOBAL_PATHS='^(package\.json|yarn\.lock|\.yarnrc\.yml|patches/|\.yarn/|jest\.config\.js|babel\.config\.js|relay\.config\.js|alias\.js|tsconfig\.json|data/|\.circleci/|scripts/ci/)|^src/setupJest\.tsx$|(^|/)__mocks__/'
+
+if git diff --name-only "$BASE" HEAD | grep -qE "$GLOBAL_PATHS"; then
+  echo "all"
+  exit 0
+fi
+
+echo "$BASE"
