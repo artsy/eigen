@@ -451,3 +451,15 @@ When `ORStackView` publishes a release newer than 2.0.3 with the missing `UIKit`
 `ios/patches/ORStackView+2.0.3.diff` is applied by the `cocoapods-patch` plugin (`plugin 'cocoapods-patch'` in `ios/Podfile`, gem pinned in the `Gemfile`), the same mechanism as the AFNetworking patch above.
 
 ORStackView's public headers (`ORStackView.h`, `ORStackScrollView.h`, `ORSplitStackView.h`, `ORTagBasedAutoStackView.h`, `ORStackView+Private.h`) reference `UIView` / `UIScrollView` without importing UIKit, relying on it being pulled in transitively by the prefix header. Under modular/framework builds that no longer holds and the pod fails to compile. The patch just adds `#import <UIKit/UIKit.h>` to each header.
+
+## FLKAutoLayout patch in ios/patches
+
+#### When can we remove this:
+
+When we migrate the remaining native Objective-C view controllers off `FLKAutoLayout` (~30 files still import it) and drop the pod. `FLKAutoLayout` is abandoned (last release `1.0.1`), so no upstream release will carry the fix — the fix is in upstream PR https://github.com/floriankugler/FLKAutoLayout/pull/55 but that is unlikely to ever be published.
+
+#### Explanation/Context:
+
+`ios/patches/FLKAutoLayout+1.0.1.diff` is applied by the `cocoapods-patch` plugin (`plugin 'cocoapods-patch'` in `ios/Podfile`, gem pinned in the `Gemfile`), the same mechanism as the AFNetworking and ORStackView patches above.
+
+In DEBUG builds, `NSLayoutConstraint+FLKAutoLayoutDebug.m` overrides `-[NSLayoutConstraint description]` and calls the private `asciiArtDescription`. That private method exists on `NSLayoutConstraint` but not on the private subclass `NSAutoresizingMaskLayoutConstraint`, so anything that logs or describes an autoresizing-mask constraint crashes with `-[NSAutoresizingMaskLayoutConstraint asciiArtDescription]: unrecognized selector sent to instance`. The patch (upstream PR #55) drops the `asciiArtDescription` call from the overridden `description`, keeping the rest of the debug output.
