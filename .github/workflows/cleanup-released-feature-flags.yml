@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       flag:
-        description: "Clean up this flag only (skips the age, Echo and existing-PR checks)"
+        description: "Clean up this flag only (skips the age and Echo checks, and closed cleanup PRs)"
         required: false
         type: string
       max_flags:
@@ -98,6 +98,11 @@ jobs:
             fi
             if ! grep -qE "^  ${FLAG}: \{" src/app/store/config/features.ts; then
               echo "::error::$FLAG is not in src/app/store/config/features.ts"
+              exit 1
+            fi
+            open_prs="$(gh api "repos/${GITHUB_REPOSITORY}/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:${BRANCH_PREFIX}${FLAG}" --jq length)"
+            if [ "$open_prs" != "0" ]; then
+              echo "::error::$FLAG already has an open cleanup PR."
               exit 1
             fi
             flags="$(jq -cn --arg flag "$FLAG" '[$flag]')"
@@ -269,8 +274,13 @@ jobs:
           git add -A
           HUSKY=0 git commit --no-verify -m "chore: remove released feature flag $FLAG"
 
-          # The branch belongs to this workflow. find-flags checked there's no PR for it, so a
-          # leftover from a failed run can be overwritten.
+          # Never overwrite a branch behind an open PR: people may have pushed fixes to it.
+          # A branch with no open PR is a leftover from a failed or closed run, so it can go.
+          open_prs="$(gh api "repos/${GITHUB_REPOSITORY}/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:${BRANCH}" --jq length)"
+          if [ "$open_prs" != "0" ]; then
+            echo "::error::$BRANCH already has an open PR. Not pushing."
+            exit 1
+          fi
           git push --force \
             "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
             "HEAD:refs/heads/${BRANCH}"
