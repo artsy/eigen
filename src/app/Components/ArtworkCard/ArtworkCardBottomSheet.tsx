@@ -14,7 +14,6 @@ import { FC, useEffect, useState } from "react"
 import { Dimensions } from "react-native"
 import { IndexChangeEventData } from "react-native-collapsible-tab-view/lib/typescript/src/types"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { graphql } from "react-relay"
 import { useTracking } from "react-tracking"
 
 interface ArtworkCardBottomSheetProps {
@@ -98,23 +97,6 @@ export const ArtworkCardBottomSheet: FC<ArtworkCardBottomSheetProps> = ({
 }
 
 const { height } = Dimensions.get("screen")
-
-export const aboutTheWorkQuery = graphql`
-  query ArtworkCardBottomSheetTabsQuery($id: String!, $artistIDs: [String!]!) {
-    ...InfiniteDiscoveryMoreWorksTab_artworks @arguments(artistIDs: $artistIDs)
-
-    me {
-      ...useSendInquiry_me
-      ...MyProfileEditModal_me
-      ...BidButton_me
-      ...ArtworkCardBottomSheetFooter_me
-    }
-    artwork(id: $id) {
-      ...InfiniteDiscoveryAboutTheWorkTab_artwork
-      ...ArtworkCardBottomSheetFooter_artwork
-    }
-  }
-`
 
 const tracks = {
   swipedUp: (artworkId: string, artworkSlug: string, contextModule: ContextModule) => ({

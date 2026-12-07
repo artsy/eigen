@@ -1,20 +1,15 @@
-import { OwnerType } from "@artsy/cohesion"
 import { Button, Flex, Separator, SkeletonBox, Spacer, Tabs } from "@artsy/palette-mobile"
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { refresh } from "@react-native-community/netinfo"
 import { InfiniteScrollArtworksGrid_myCollectionConnection$data } from "__generated__/InfiniteScrollArtworksGrid_myCollectionConnection.graphql"
 import { MyCollectionLegacyFetchAuctionResultsQuery } from "__generated__/MyCollectionLegacyFetchAuctionResultsQuery.graphql"
-import { MyCollectionLegacyQuery } from "__generated__/MyCollectionLegacyQuery.graphql"
 import { MyCollectionLegacy_me$data } from "__generated__/MyCollectionLegacy_me.graphql"
 import { ArtworkFilterNavigator, FilterModalMode } from "app/Components/ArtworkFilter"
-import { ArtworkFiltersStoreProvider } from "app/Components/ArtworkFilter/ArtworkFilterStore"
 import { useSelectedFiltersCount } from "app/Components/ArtworkFilter/useArtworkFilters"
 import { PlaceholderGrid } from "app/Components/ArtworkGrids/GenericGrid"
-import { LoadFailureView } from "app/Components/LoadFailureView"
 import { TabsFlatList } from "app/Components/TabsFlatlist"
 import { useToast } from "app/Components/Toast/toastHook"
 import { PAGE_SIZE } from "app/Components/constants"
-import { MyCollectionArtworksKeywordStore } from "app/Scenes/MyCollection/Components/MyCollectionArtworksKeywordStore"
 import { MyCollectionCollectedArtists } from "app/Scenes/MyCollection/Components/MyCollectionCollectedArtists"
 import { ARTIST_CIRCLE_DIAMETER } from "app/Scenes/MyCollection/Components/MyCollectionCollectedArtistsRail"
 import { MyCollectionStickyHeader } from "app/Scenes/MyCollection/Components/MyCollectionStickyHeader"
@@ -34,14 +29,10 @@ import {
   useRefreshFetchKey,
 } from "app/utils/refreshHelpers"
 import { ExtractNodeType } from "app/utils/relayHelpers"
-import { renderWithPlaceholder } from "app/utils/renderWithPlaceholder"
-import { ProvideScreenTrackingWithCohesionSchema } from "app/utils/track"
-import { screen } from "app/utils/track/helpers"
 import { times } from "lodash"
 import React, { useEffect, useState } from "react"
 import { RefreshControl } from "react-native"
 import {
-  QueryRenderer,
   RelayPaginationProp,
   createPaginationContainer,
   fetchQuery,
@@ -317,49 +308,6 @@ export const FetchAuctionResultsQuery = graphql`
     }
   }
 `
-
-export const myCollectionScreenQuery = graphql`
-  query MyCollectionLegacyQuery {
-    me {
-      ...MyCollectionLegacy_me
-    }
-  }
-`
-
-export const MyCollectionQueryRenderer: React.FC = () => {
-  return (
-    <ProvideScreenTrackingWithCohesionSchema
-      info={screen({
-        context_screen_owner_type: OwnerType.myCollection,
-      })}
-    >
-      <MyCollectionArtworksKeywordStore.Provider>
-        <ArtworkFiltersStoreProvider>
-          <QueryRenderer<MyCollectionLegacyQuery>
-            environment={getRelayEnvironment()}
-            query={myCollectionScreenQuery}
-            variables={{}}
-            fetchPolicy="store-and-network"
-            render={renderWithPlaceholder({
-              Container: MyCollectionContainer,
-              renderPlaceholder: () => <MyCollectionPlaceholder />,
-              renderFallback: ({ retry, error }) => (
-                // align at the end with bottom margin to prevent the header to overlap the unable to load screen.
-                <LoadFailureView
-                  error={error}
-                  trackErrorBoundary={false}
-                  onRetry={retry || (() => {})}
-                  justifyContent="flex-end"
-                  mb="100px"
-                />
-              ),
-            })}
-          />
-        </ArtworkFiltersStoreProvider>
-      </MyCollectionArtworksKeywordStore.Provider>
-    </ProvideScreenTrackingWithCohesionSchema>
-  )
-}
 
 export const MyCollectionPlaceholder: React.FC = () => {
   return (

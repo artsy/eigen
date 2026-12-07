@@ -17,12 +17,9 @@ import { AnalyticsContextProvider } from "app/system/analytics/AnalyticsContext"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { ArtworkActionTrackingProps } from "app/utils/track/ArtworkActions"
 import { memo, useRef, useState } from "react"
-import { GestureResponderEvent, PixelRatio, Platform } from "react-native"
+import { GestureResponderEvent, Platform } from "react-native"
 import { graphql, useFragment } from "react-relay"
 import { useTracking } from "react-tracking"
-
-const fontScale = PixelRatio.getFontScale()
-export const ARTWORK_RAIL_TEXT_CONTAINER_HEIGHT = fontScale * 100
 
 export interface ArtworkRailCardProps
   extends ArtworkActionTrackingProps,

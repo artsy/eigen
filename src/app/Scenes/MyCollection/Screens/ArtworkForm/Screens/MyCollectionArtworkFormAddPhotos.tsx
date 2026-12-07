@@ -171,11 +171,6 @@ const DeletePhotoButton: React.FC<{ photo: ImageProps; onDelete: () => void }> =
   )
 }
 
-export const tests = {
-  AddPhotosButton,
-  DeletePhotoButton,
-}
-
 const LoadingOverlay: React.FC = () => {
   const color = useColor()
   return (

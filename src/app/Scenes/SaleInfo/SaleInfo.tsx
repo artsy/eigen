@@ -281,5 +281,3 @@ export const SaleInfoQueryRenderer: React.FC<{ saleID: string }> = ({ saleID: sa
     />
   )
 }
-
-export const tests = { AuctionSupport, AuctionIsLive }

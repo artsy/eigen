@@ -1,9 +1,6 @@
 import { AddIcon } from "@artsy/icons/native"
 import { Box, Button, Flex, Input, Spacer, Text, Touchable } from "@artsy/palette-mobile"
-import {
-  ArtistAutosuggestQuery,
-  ArtistAutosuggestQuery$data,
-} from "__generated__/ArtistAutosuggestQuery.graphql"
+import { ArtistAutosuggestQuery } from "__generated__/ArtistAutosuggestQuery.graphql"
 import {
   AutosuggestResult,
   AutosuggestResults,
@@ -14,16 +11,10 @@ import { filterArtistsByKeyword } from "app/Scenes/MyCollection/utils/filterArti
 import { SearchContext, useSearchProviderValues } from "app/Scenes/Search/SearchContext"
 import { IMAGE_SIZE } from "app/Scenes/Search/components/SearchResultImage"
 import { extractNodes } from "app/utils/extractNodes"
-import { ExtractNodeType } from "app/utils/relayHelpers"
 import { sortBy } from "lodash"
 import { ReactElement, isValidElement } from "react"
 import { graphql, useLazyLoadQuery } from "react-relay"
 
-export type ArtistAutoSuggestNode = NonNullable<
-  ExtractNodeType<
-    NonNullable<NonNullable<ArtistAutosuggestQuery$data["me"]>["userInterestsConnection"]>
-  >
->
 interface ArtistAutosuggestProps {
   disableCustomArtists?: boolean
   hideCollectedArtists?: boolean

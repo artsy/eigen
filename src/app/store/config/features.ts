@@ -360,7 +360,3 @@ export const devToggles: { [key: string]: DevToggleDescriptor } = {
       "Disable navigation state rehydration. This change only affects DEV builds. In release builds, navigation state is never rehydrated.",
   },
 }
-
-export const isDevToggle = (name: FeatureName | DevToggleName): name is DevToggleName => {
-  return Object.keys(devToggles).includes(name as string)
-}

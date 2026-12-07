@@ -25,12 +25,6 @@ interface ArtworkHeaderProps {
   artworkOfferExpired?: boolean
 }
 
-export enum VisibilityLevels {
-  DRAFT = "DRAFT",
-  LISTED = "LISTED",
-  UNLISTED = "UNLISTED",
-}
-
 export const CARD_HEIGHT = Dimensions.get("window").width >= 375 ? 340 : 290
 
 export const ArtworkHeader: React.FC<ArtworkHeaderProps> = (props) => {

@@ -6,9 +6,6 @@ import { memo } from "react"
 import { GestureResponderEvent, ViewProps } from "react-native"
 import { createFragmentContainer, graphql } from "react-relay"
 
-export const ARTICLE_CARD_IMAGE_WIDTH = 295
-export const ARTICLE_CARD_IMAGE_HEIGHT = 230
-
 interface ArticleCardProps extends ViewProps {
   article: ArticleCard_article$data
   isFluid?: boolean
