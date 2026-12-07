@@ -48,8 +48,6 @@ env:
   LITELLM_BASE_URL: https://litellm-staging.artsy.net
   MODEL: claude-sonnet-5-5
   BRANCH_PREFIX: feature-flag-cleanup/
-  # Added as co-author of every cleanup commit
-  CO_AUTHOR: Mounir Dhahri <11945712+MounirDhahri@users.noreply.github.com>
 
 jobs:
   find-flags:
@@ -259,11 +257,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          HUSKY=0 git commit --no-verify -F - <<EOF
-          chore: remove released feature flag $FLAG
-
-          Co-authored-by: ${CO_AUTHOR}
-          EOF
+          HUSKY=0 git commit --no-verify -m "chore: remove released feature flag $FLAG"
 
           # The branch belongs to this workflow. find-flags checked there's no PR for it, so a
           # leftover from a failed run can be overwritten.
