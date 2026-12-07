@@ -1,9 +1,19 @@
 import { ActionType, ContextModule, OwnerType } from "@artsy/cohesion"
-import { Button, Flex, Screen, SimpleMessage, Text } from "@artsy/palette-mobile"
+import { FilterIcon } from "@artsy/icons/native"
+import {
+  Button,
+  Flex,
+  RoundSearchInput,
+  Screen,
+  SimpleMessage,
+  Text,
+  Touchable,
+} from "@artsy/palette-mobile"
 import { CityEventListScreenQuery } from "__generated__/CityEventListScreenQuery.graphql"
 import { CityGuideFair_fair$key } from "__generated__/CityGuideFair_fair.graphql"
 import { CityGuideShow_show$key } from "__generated__/CityGuideShow_show.graphql"
 import { LoadFailureView } from "app/Components/LoadFailureView"
+import { ICON_HIT_SLOP } from "app/Components/constants"
 import { AddToItineraryProvider } from "app/Scenes/CityGuide/Components/AddToItinerarySheet/AddToItineraryProvider"
 import {
   CityEventRowContext,
@@ -11,11 +21,18 @@ import {
   renderShowRow,
 } from "app/Scenes/CityGuide/Components/CityEventRows"
 import { CityEventSectionHeader } from "app/Scenes/CityGuide/Components/CityEventSectionHeader"
+import { CityShowsFilterSheet } from "app/Scenes/CityGuide/Components/CityShowsFilterSheet"
 import { MapView } from "app/Scenes/CityGuide/Components/Map/MapView"
+import {
+  countActiveShowsFilters,
+  defaultShowsFilters,
+  ShowsFilters,
+} from "app/Scenes/CityGuide/Screens/CityEventList/utils/cityEventListFilters"
 import {
   CityEventListItem,
   toCityEventListItems,
 } from "app/Scenes/CityGuide/Screens/CityEventList/utils/cityEventListItems"
+import { filterShowsByKeyword } from "app/Scenes/CityGuide/Screens/CityEventList/utils/filterShowsByKeyword"
 import { useShowsForYou } from "app/Scenes/CityGuide/hooks/useShowsForYou"
 import { cityGuideFairFragment } from "app/Scenes/CityGuide/utils/CityGuideFair"
 import { cityGuideShowFragment } from "app/Scenes/CityGuide/utils/CityGuideShow"
@@ -38,7 +55,8 @@ import { ProvideScreenTrackingWithCohesionSchema, Schema } from "app/utils/track
 import { screen } from "app/utils/track/helpers"
 import { DateTime } from "luxon"
 import { MotiView } from "moti"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react"
+import { KeyboardController } from "react-native-keyboard-controller"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 import { useTracking } from "react-tracking"
 import type { Fair, Show } from "app/Scenes/CityGuide/utils/types"
@@ -63,20 +81,38 @@ const CityEventList: React.FC<Props> = ({ citySlug, section: rawSection }) => {
   const section = parseCityEventSection(rawSection)
   const { trackEvent } = useTracking<Schema.PageView>()
   const showsForYou = useShowsForYou()
-  // Ranking only applies to the current shows section; "Opening Soon" stays date-ordered.
-  const forYou = section === "shows" && showsForYou
+  const searchEnabled = section === "shows"
+  const defaultFilters = useMemo(() => defaultShowsFilters(showsForYou), [showsForYou])
+  // `filters` is what the sheet shows and updates immediately; `queryFilters` is what the query
+  // runs with, committed in a transition so a refetch keeps the current list (and the open
+  // sheet) on screen instead of swapping the whole screen for the suspense fallback.
+  const [filters, setFilters] = useState<ShowsFilters>(defaultFilters)
+  const [queryFilters, setQueryFilters] = useState<ShowsFilters>(defaultFilters)
+  const [isRefetching, startTransition] = useTransition()
+  const changeFilters = useCallback((next: ShowsFilters) => {
+    setFilters(next)
+    startTransition(() => setQueryFilters(next))
+  }, [])
+  const [isFilterSheetVisible, setIsFilterSheetVisible] = useState(false)
+  // Ranking and the filters only apply to the current shows section; "Opening Soon" keeps its
+  // own status and date order.
+  const forYou = section === "shows" && showsForYou && queryFilters.sort === "FOR_YOU"
 
   const data = useLazyLoadQuery<CityEventListScreenQuery>(Query, {
     citySlug,
     includeFairs: section === "fairs",
     includeShows: section !== "fairs",
-    showStatus: section === "opening" ? "UPCOMING" : "RUNNING",
+    showStatus:
+      section === "opening" ? "UPCOMING" : section === "shows" ? queryFilters.status : "RUNNING",
+    sort:
+      section === "shows" && queryFilters.sort !== "FOR_YOU" ? queryFilters.sort : "START_AT_ASC",
     forYou,
   })
 
   const [collapsedSectionIds, setCollapsedSectionIds] = useState<Set<string>>(new Set())
   const [isMapView, setIsMapView] = useState(false)
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null)
+  const [keyword, setKeyword] = useState("")
   const { trackEvent: trackEntity } = useTracking<Schema.Entity>()
   const { trackEvent: trackCohesionEvent } = useTracking()
 
@@ -99,9 +135,16 @@ const CityEventList: React.FC<Props> = ({ citySlug, section: rawSection }) => {
     cityGuideFairFragment,
     extractNodes(data.city?.fairsConnection)
   )
-  const shows = useFragment<CityGuideShow_show$key>(
+  const allShows = useFragment<CityGuideShow_show$key>(
     cityGuideShowFragment,
     extractNodes(data.city?.showsConnection)
+  )
+  const activeFiltersCount = countActiveShowsFilters(filters, defaultFilters)
+  const isSearching = searchEnabled && keyword.trim().length > 0
+  // Client-side only: narrows the shows the query already returned.
+  const shows = useMemo(
+    () => (isSearching ? filterShowsByKeyword(allShows, keyword) : allShows),
+    [allShows, isSearching, keyword]
   )
 
   const totalCount =
@@ -228,10 +271,56 @@ const CityEventList: React.FC<Props> = ({ citySlug, section: rawSection }) => {
           )}
 
           <Screen.Body fullwidth>
+            {/*
+              Rendered outside the list/empty-state branches so the input keeps focus (and the
+              keyword) when a search matches nothing.
+            */}
+            {!!searchEnabled && !isMapView && (
+              <Flex px={2} pb={1} flexDirection="row" alignItems="center" gap={1}>
+                <Flex flex={1}>
+                  {/* Uncontrolled by design: RoundSearchInput rejects a `value` prop. */}
+                  <RoundSearchInput
+                    testID="city-event-list-search-input"
+                    placeholder="Search by show or gallery name"
+                    accessibilityLabel="Search current shows by show or gallery name"
+                    onChangeText={setKeyword}
+                    // The left icon turns into a back arrow while focused; here it just
+                    // dismisses the keyboard.
+                    onLeftIconPress={() => KeyboardController.dismiss()}
+                  />
+                </Flex>
+
+                <Touchable
+                  testID="city-event-list-filter-button"
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    activeFiltersCount > 0 ? `Filter, ${activeFiltersCount} applied` : "Filter"
+                  }
+                  hitSlop={ICON_HIT_SLOP}
+                  onPress={() => setIsFilterSheetVisible(true)}
+                >
+                  <FilterIcon width={22} height={22} />
+                  {activeFiltersCount > 0 && (
+                    <Flex
+                      position="absolute"
+                      top={-4}
+                      right={-4}
+                      width={8}
+                      height={8}
+                      borderRadius={4}
+                      backgroundColor="blue100"
+                    />
+                  )}
+                </Touchable>
+              </Flex>
+            )}
+
             {items.length === 0 ? (
               <Flex px={2} py={2}>
                 <SimpleMessage>
-                  {`There is nothing to show here yet. Check back later to see events in ${cityName}.`}
+                  {isSearching
+                    ? `No shows match “${keyword.trim()}”.`
+                    : `There is nothing to show here yet. Check back later to see events in ${cityName}.`}
                 </SimpleMessage>
               </Flex>
             ) : isMapView ? (
@@ -253,9 +342,10 @@ const CityEventList: React.FC<Props> = ({ citySlug, section: rawSection }) => {
                 data={items}
                 renderItem={renderItem}
                 keyExtractor={cityEventListKey}
+                style={{ opacity: isRefetching ? 0.5 : 1 }}
                 contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
                 ListFooterComponent={
-                  totalCount > PAGE_SIZE ? (
+                  totalCount > PAGE_SIZE && !isSearching ? (
                     <Flex py={2}>
                       <Text variant="xs" color="mono60">
                         {`Showing ${fetchedCount} of ${totalCount}`}
@@ -314,6 +404,17 @@ const CityEventList: React.FC<Props> = ({ citySlug, section: rawSection }) => {
               </MotiView>
             )}
           </Screen.Body>
+
+          {!!searchEnabled && (
+            <CityShowsFilterSheet
+              visible={isFilterSheetVisible}
+              filters={filters}
+              canRankForYou={showsForYou}
+              onChange={changeFilters}
+              onReset={() => changeFilters(defaultFilters)}
+              onClose={() => setIsFilterSheetVisible(false)}
+            />
+          )}
         </Screen>
       </AddToItineraryProvider>
     </ProvideScreenTrackingWithCohesionSchema>
@@ -333,6 +434,7 @@ const Query = graphql`
     $includeFairs: Boolean!
     $includeShows: Boolean!
     $showStatus: EventStatus!
+    $sort: ShowSorts!
     $forYou: Boolean!
   ) {
     city(slug: $citySlug) {
@@ -355,7 +457,7 @@ const Query = graphql`
         first: 100
         status: $showStatus
         dayThreshold: 14
-        sort: START_AT_ASC
+        sort: $sort
         forYou: $forYou
         includeStubShows: false
       ) @include(if: $includeShows) {
