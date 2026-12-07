@@ -1,0 +1,273 @@
+name: 🧹 Clean up released feature flags
+
+# Once a week, finds feature flags that have been released (`readyForRelease: true`) for more than
+# two months and are on in Echo, then has a Claude Sonnet agent remove each one in its own PR.
+#
+# - Candidates come from scripts/feature-flags/find-stale-released-flags.js, oldest first.
+# - A flag that already has a cleanup PR, open or closed, is skipped. To keep a flag, close its PR.
+# - The agent only edits files. It has no GitHub token: the workflow commits, pushes and opens the
+#   PR afterwards, from the branch `feature-flag-cleanup/<FlagName>`.
+# - Claude is called through Artsy's LiteLLM gateway with the AI review's LiteLLM key, as in
+#   artsy/duchamp's litellm-experiment.
+
+on:
+  schedule:
+    # Tuesdays, 10:23 UTC
+    - cron: "23 10 * * 2"
+  workflow_dispatch:
+    inputs:
+      flag:
+        description: "Clean up this flag only (skips the age, Echo and existing-PR checks)"
+        required: false
+        type: string
+      max_flags:
+        description: "How many flags (and PRs) at most"
+        required: false
+        default: "3"
+        type: string
+      min_age_days:
+        description: "How long a flag must have been released, in days"
+        required: false
+        default: "60"
+        type: string
+      dry_run:
+        description: "Only list the flags that would be cleaned up"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cleanup-released-feature-flags
+  cancel-in-progress: false
+
+env:
+  # The gateway the AI review uses (artsy/duchamp litellm-experiment/participants.yml).
+  LITELLM_BASE_URL: https://litellm-staging.artsy.net
+  MODEL: claude-sonnet-5-5
+  BRANCH_PREFIX: feature-flag-cleanup/
+
+jobs:
+  find-flags:
+    if: github.repository == 'artsy/eigen'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      flags: ${{ steps.find.outputs.flags }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          # git blame needs the full history of features.ts to date each release.
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Setup node.js
+        uses: ./.github/actions/setup-node
+        with:
+          package-manager-cache: "false"
+
+      - name: Find flags to clean up
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FLAG: ${{ inputs.flag }}
+          MAX_FLAGS: ${{ inputs.max_flags || '3' }}
+          MIN_AGE_DAYS: ${{ inputs.min_age_days || '60' }}
+        run: |
+          set -euo pipefail
+          if [ -n "$FLAG" ]; then
+            if ! [[ "$FLAG" =~ ^[A-Za-z0-9_]+$ ]]; then
+              echo "::error::Invalid flag name: $FLAG"
+              exit 1
+            fi
+            if ! grep -qE "^  ${FLAG}: \{" src/app/store/config/features.ts; then
+              echo "::error::$FLAG is not in src/app/store/config/features.ts"
+              exit 1
+            fi
+            flags="$(jq -cn --arg flag "$FLAG" '[$flag]')"
+          else
+            flags="$(node scripts/feature-flags/find-stale-released-flags.js \
+              --min-age-days "$MIN_AGE_DAYS" --max "$MAX_FLAGS")"
+          fi
+          echo "Flags to clean up: $flags"
+          echo "flags=$flags" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Flags to clean up"
+            echo
+            echo "$flags" | jq -r 'if length == 0 then "None" else .[] | "- `\(.)`" end'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  cleanup-flag:
+    needs: find-flags
+    if: needs.find-flags.outputs.flags != '[]' && needs.find-flags.outputs.flags != '' && !inputs.dry_run
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      # claude-code-action fetches an OIDC token on startup
+      id-token: write
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        flag: ${{ fromJSON(needs.find-flags.outputs.flags) }}
+    env:
+      FLAG: ${{ matrix.flag }}
+      BRANCH: feature-flag-cleanup/${{ matrix.flag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          # The agent runs shell commands, so leave no token in .git/config.
+          persist-credentials: false
+
+      - name: Setup JavaScript environment
+        uses: ./.github/actions/setup-javascript-environment
+
+      - name: Set up env files for tests
+        run: |
+          touch .env.shared
+          cp keys.example.json keys.shared.json
+          cp metaflags.example.json metaflags.json
+
+      - name: Remove the flag with Claude
+        uses: anthropics/claude-code-action@v1
+        env:
+          ANTHROPIC_BASE_URL: ${{ env.LITELLM_BASE_URL }}
+          ANTHROPIC_CUSTOM_HEADERS: |-
+            x-litellm-tags: feature-flag-cleanup,repo:${{ github.repository }}
+          HUSKY: "0"
+        with:
+          anthropic_api_key: ${{ secrets.AI_REVIEW_LITELLM_API_KEY }}
+          github_token: ${{ github.token }}
+          claude_args: >-
+            --model ${{ env.MODEL }}
+            --max-turns 150
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(yarn tsc:*),Bash(yarn jest:*),Bash(yarn test:*),Bash(yarn lint:*),Bash(yarn prettier:*),Bash(yarn relay:*),Bash(git grep:*),Bash(git diff:*),Bash(git status:*),Bash(git log:*),Bash(git rm:*),Bash(rm:*),Bash(mkdir:*)"
+            --disallowedTools "WebFetch,WebSearch,Bash(git commit:*),Bash(git push:*),Bash(gh:*),Bash(curl:*)"
+          prompt: |
+            You are removing the feature flag `${{ matrix.flag }}` from Eigen, Artsy's React Native app.
+            The flag has been released and switched on for everyone for over two months, so the
+            feature is permanent: treat the flag as always `true`.
+
+            Follow the rules in AGENTS.md and docs/best_practices.md.
+
+            ## What to do
+
+            1. Find every use of the flag: `git grep -n "${{ matrix.flag }}"`. Also look up its
+               `echoFlagKey` in src/app/store/config/features.ts and search for that key if it differs.
+            2. Delete the flag's entry from the `features` object in src/app/store/config/features.ts.
+            3. Wherever the code reads the flag (`useFeatureFlag("${{ matrix.flag }}")`,
+               `unsafe_getFeatureFlag("${{ matrix.flag }}")`, `flags.${{ matrix.flag }}`, ...),
+               keep the "on" behaviour and delete the "off" behaviour:
+               - Replace the read with `true` and simplify: remove the dead branch, the condition
+                 and any variable that only held the flag value.
+               - Delete components, hooks, files, styles, Relay fragments and fields that only the
+                 "off" path used. Check with `git grep` that nothing else uses them before you delete
+                 them.
+               - Remove imports that become unused (for example `useFeatureFlag`).
+            4. Update the tests:
+               - Delete tests and `describe` blocks that only cover the flag being off.
+               - Keep the tests for the flag being on, and remove the flag from
+                 `injectFeatureFlags({ ... })` calls (drop the call when it injects nothing else).
+               - Don't delete a test just because it fails: fix it, or explain in the PR description.
+            5. If you changed a GraphQL query or fragment, run `yarn relay`.
+            6. Check your work, and fix what fails:
+               - `yarn tsc`
+               - `yarn jest --findRelatedTests <changed files>` (only the ones that still exist)
+               - `yarn lint <changed .ts/.tsx files>`
+               If a check can't run in this environment for a reason unrelated to your change
+               (missing env files or keys, for example), say so in the PR description.
+
+            ## Limits
+
+            - Keep the change to removing this flag. No unrelated refactors, renames or formatting.
+            - Don't edit ios/Artsy/App/EchoNew.json, anything under .github/, or other flags.
+            - Don't commit, push or open a PR: the workflow does that after you finish.
+            - If removing the flag safely needs a product decision, or the "on" path depends on
+              something that's not there, don't guess. Stop and write the reason to
+              `.flag-cleanup/skip.md`. The workflow then discards your changes and opens no PR.
+
+            ## PR description
+
+            When the flag is removed and the checks pass, write the PR description to
+            `.flag-cleanup/pr-body.md`. Use the template in docs/pull_request_template.md, keeping
+            its headings and checklist, and fill it in:
+            - Description: the flag, its description from features.ts, what you removed (files,
+              components, tests) and anything a reviewer should look at closely. Mention that this PR
+              was opened by the scheduled feature flag cleanup.
+            - Tick only the checklist items that are true. You haven't run the app on a device.
+            - Changelog: under "Dev changes", "Remove the released `${{ matrix.flag }}` feature flag".
+
+      - name: Check the agent's changes
+        id: check
+        run: |
+          set -euo pipefail
+          if [ -f .flag-cleanup/skip.md ]; then
+            echo "::warning::Agent skipped $FLAG: $(cat .flag-cleanup/skip.md)"
+            {
+              echo "### Skipped \`$FLAG\`"
+              echo
+              cat .flag-cleanup/skip.md
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "open_pr=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ ! -s .flag-cleanup/pr-body.md ]; then
+            echo "::error::The agent wrote no PR description, so it probably didn't finish."
+            exit 1
+          fi
+          cp .flag-cleanup/pr-body.md "$RUNNER_TEMP/pr-body.md"
+          rm -rf .flag-cleanup
+
+          if grep -qE "^  ${FLAG}: \{" src/app/store/config/features.ts; then
+            echo "::error::$FLAG is still in features.ts."
+            exit 1
+          fi
+          changed="$(git status --porcelain --untracked-files=all | cut -c4-)"
+          if echo "$changed" | grep -qE '^(\.github/|ios/Artsy/App/EchoNew\.json$)'; then
+            echo "::error::The agent changed files it shouldn't have:"
+            echo "$changed"
+            exit 1
+          fi
+          # Files the setup created for the tests
+          if echo "$changed" | grep -qE '^(\.env\.shared|keys\.shared\.json|metaflags\.json)$'; then
+            echo "::error::Env files would be committed. Check .gitignore."
+            exit 1
+          fi
+          echo "Changed files:"
+          echo "$changed"
+          echo "open_pr=true" >> "$GITHUB_OUTPUT"
+
+      - name: Commit, push and open the PR
+        if: steps.check.outputs.open_pr == 'true'
+        env:
+          # A PAT, so the push and the PR trigger CI. Pushes made with GITHUB_TOKEN don't.
+          GH_TOKEN: ${{ secrets.EIGEN_GITHUB_PAT_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          HUSKY=0 git commit --no-verify -m "chore: remove released feature flag $FLAG"
+
+          # The branch belongs to this workflow. find-flags checked there's no PR for it, so a
+          # leftover from a failed run can be overwritten.
+          git push --force \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            "HEAD:refs/heads/${BRANCH}"
+
+          pr_url="$(gh api "repos/${GITHUB_REPOSITORY}/pulls" \
+            -f title="chore: remove released feature flag ${FLAG}" \
+            -f head="${BRANCH}" \
+            -f base="${{ github.event.repository.default_branch || 'main' }}" \
+            -F body=@"$RUNNER_TEMP/pr-body.md" \
+            --jq .html_url)"
+          echo "Opened $pr_url"
+          echo "### Opened [$FLAG cleanup]($pr_url)" >> "$GITHUB_STEP_SUMMARY"
