@@ -206,7 +206,8 @@ jobs:
             ## Limits
 
             - Keep the change to removing this flag. No unrelated refactors, renames or formatting.
-            - Don't edit ios/Artsy/App/EchoNew.json, anything under .github/, or other flags.
+            - Only change files under src/, e2e/ and docs/, and data/complete.queryMap.json. Changes
+              anywhere else are rejected and no PR is opened. Don't touch other flags.
             - Don't commit, push or open a PR: the workflow does that after you finish.
             - If removing the flag safely needs a product decision, or the "on" path depends on
               something that's not there, don't guess. Stop and write the reason to
@@ -295,6 +296,11 @@ jobs:
           name: flag-cleanup-${{ matrix.flag }}
           path: ${{ runner.temp }}/flag-cleanup
 
+      - name: Report a missing artifact
+        if: steps.download.outcome != 'success'
+        run: |
+          echo "No changes to push for $FLAG: the agent skipped it, cleanup-flag failed, or the download failed. See the cleanup-flag job." | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Checkout
         if: steps.download.outcome == 'success'
         uses: actions/checkout@v5
@@ -306,21 +312,37 @@ jobs:
         run: |
           set -euo pipefail
           git -c core.hooksPath=/dev/null apply --index --binary "$RUNNER_TEMP/flag-cleanup/changes.patch"
-          changed="$(git diff --cached --name-only)"
-          echo "Changed files:"
-          echo "$changed"
 
+          # Allowlist, read with -z so paths come out raw (git quotes unusual ones otherwise).
+          # Only regular files (or deletions) under the paths a flag cleanup should touch.
+          bad=0
+          while IFS= read -r -d '' meta && IFS= read -r -d '' path; do
+            mode="$(echo "$meta" | cut -d' ' -f2)"
+            echo "$mode $path"
+            case "$mode" in
+              100644 | 100755 | 000000) ;;
+              *) echo "::error::Not a regular file (mode $mode): $path"; bad=1 ;;
+            esac
+            if ! [[ "$path" =~ ^[A-Za-z0-9._/@+-]+$ ]]; then
+              echo "::error::Unexpected characters in a path."
+              bad=1
+              continue
+            fi
+            case "$path" in
+              src/* | e2e/* | docs/* | data/complete.queryMap.json) ;;
+              *) echo "::error::Outside the paths a flag cleanup may change: $path"; bad=1 ;;
+            esac
+          done < <(git diff --cached --raw -z --no-renames)
+          if [ "$bad" != 0 ]; then
+            exit 1
+          fi
+
+          if [ ! -f src/app/store/config/features.ts ]; then
+            echo "::error::src/app/store/config/features.ts is gone."
+            exit 1
+          fi
           if grep -qE "^  ${FLAG}: \{" src/app/store/config/features.ts; then
             echo "::error::$FLAG is still in features.ts."
-            exit 1
-          fi
-          if echo "$changed" | grep -qE '(^|/)\.git/|^\.github/|^\.husky/|^ios/Artsy/App/EchoNew\.json$'; then
-            echo "::error::The changes touch files the agent mustn't change."
-            exit 1
-          fi
-          # Files cleanup-flag created for the tests
-          if echo "$changed" | grep -qE '^(\.env\.shared|keys\.shared\.json|metaflags\.json)$'; then
-            echo "::error::Env files would be committed. Check .gitignore."
             exit 1
           fi
 
