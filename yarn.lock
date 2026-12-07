@@ -53,9 +53,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@artsy/palette-mobile@npm:26.1.0":
-  version: 26.1.0
-  resolution: "@artsy/palette-mobile@npm:26.1.0"
+"@artsy/palette-mobile@npm:26.2.0":
+  version: 26.2.0
+  resolution: "@artsy/palette-mobile@npm:26.2.0"
   dependencies:
     "@artsy/palette-tokens": "npm:7.0.0"
     "@react-spring/native": "npm:10.0.3"
@@ -76,7 +76,7 @@ __metadata:
     react-native-svg: "*"
     react-native-worklets: "*"
     styled-components: ">= 5"
-  checksum: 10c0/336a86c4b361f372aca84ddc8024d067d5ed72a92f92fab8f3ad7b7f1ddecbb98f911438e3d7588dfc149bb65799d760b28b17e15d6b85f3925893164647a1c1
+  checksum: 10c0/944d5d799946930eafd096ab79d76c8bfd4151275f6555a2d4225958f02199febfa85a3d687c2053ce4eec2d5105064e0194534b1bde22bfb7e7fd5a88d23427
   languageName: node
   linkType: hard
 
@@ -13786,7 +13786,7 @@ __metadata:
     "@artsy/changelog": "npm:0.1.0"
     "@artsy/cohesion": "npm:4.428.0"
     "@artsy/icons": "npm:3.86.0"
-    "@artsy/palette-mobile": "npm:26.1.0"
+    "@artsy/palette-mobile": "npm:26.2.0"
     "@artsy/to-title-case": "npm:1.2.1"
     "@artsy/update-repo": "npm:0.8.3"
     "@babel/core": "npm:7.29.7"
