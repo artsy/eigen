@@ -46,6 +46,7 @@ function createGlobalStore() {
   if (!__TEST__) {
     unpersist().then(async (state) => {
       store.getActions().rehydrate(state)
+      store.getActions().lastSavedList.forgetIfExpired()
     })
   }
 

@@ -4,6 +4,7 @@ import { usePerformanceMonitorDevTools } from "@rozenite/performance-monitor-plu
 import * as Sentry from "@sentry/react-native"
 import { Navigation } from "app/Navigation/Navigation"
 import { GlobalStore, unsafe__getEnvironment, unsafe_getDevToggle } from "app/store/GlobalStore"
+import { useExpireLastSavedListOnForeground } from "app/store/LastSavedListModel"
 import { DevMenuWrapper } from "app/system/devTools/DevMenu/DevMenuWrapper"
 import { useE2EInitialization } from "app/system/devTools/useE2EInitialization"
 import { useRageShakeDevMenu } from "app/system/devTools/useRageShakeDevMenu"
@@ -104,6 +105,7 @@ const Main = () => {
   useHideSplashScreen()
   useListenToThemeChange()
   useTrackAppState()
+  useExpireLastSavedListOnForeground()
 
   if (!isHydrated || !isUserIdentified) {
     return <View />

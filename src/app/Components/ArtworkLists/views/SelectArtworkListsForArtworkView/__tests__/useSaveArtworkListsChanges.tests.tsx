@@ -65,6 +65,7 @@ describe("useSaveArtworkListsChanges", () => {
       internalID: "custom-artwork-list-two",
       name: "Custom Artwork List 2",
       default: false,
+      savedAt: expect.any(Number),
     })
   })
 
