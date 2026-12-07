@@ -6,8 +6,9 @@ name: 🧹 Clean up released feature flags
 #
 # - Candidates come from scripts/feature-flags/find-stale-released-flags.js, oldest first.
 # - A flag that already has a cleanup PR, open or closed, is skipped. To keep a flag, close its PR.
-# - The agent only edits files. It has no GitHub token: the workflow commits, pushes and opens the
-#   PR afterwards, from the branch `feature-flag-cleanup/<FlagName>`.
+# - The agent only edits files and has no GitHub token. Its changes leave cleanup-flag as a patch;
+#   open-pr applies it to a fresh checkout, checks it, and pushes `feature-flag-cleanup/<FlagName>`
+#   with the PAT, with git hooks off and without running any repo code.
 # - Claude is called through Artsy's LiteLLM gateway with the AI review's LiteLLM key, as in
 #   artsy/duchamp's litellm-experiment.
 
@@ -168,8 +169,8 @@ jobs:
             --disallowedTools "WebFetch,WebSearch,Bash(git commit:*),Bash(git push:*),Bash(gh:*),Bash(curl:*)"
           prompt: |
             You are removing the feature flag `${{ matrix.flag }}` from Eigen, Artsy's React Native app.
-            The flag has been released and switched on for everyone for over two months, so the
-            feature is permanent: treat the flag as always `true`.
+            The flag was marked `readyForRelease: true` over two months ago and is on for everyone in
+            Echo today, so the feature is permanent: treat the flag as always `true`.
 
             Follow the rules in AGENTS.md and docs/best_practices.md.
 
@@ -216,7 +217,9 @@ jobs:
             When the flag is removed and the checks pass, write the PR description to
             `.flag-cleanup/pr-body.md`. Use the template in docs/pull_request_template.md, keeping
             its headings and checklist, and fill it in:
-            - Description: the flag, its description from features.ts, what you removed (files,
+            - Description: the flag, its description from features.ts, that it was marked ready
+              for release over two months ago and is on in Echo today (don't claim more: nothing
+              checked when Echo switched it on), what you removed (files,
               components, tests) and anything a reviewer should look at closely. Mention that this PR
               was opened by the scheduled feature flag cleanup.
             - Tick only the checklist items that are true. You haven't run the app on a device.
@@ -233,46 +236,105 @@ jobs:
               echo
               cat .flag-cleanup/skip.md
             } >> "$GITHUB_STEP_SUMMARY"
-            echo "open_pr=false" >> "$GITHUB_OUTPUT"
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           if [ ! -s .flag-cleanup/pr-body.md ]; then
             echo "::error::The agent wrote no PR description, so it probably didn't finish."
             exit 1
           fi
-          cp .flag-cleanup/pr-body.md "$RUNNER_TEMP/pr-body.md"
+          mkdir -p "$RUNNER_TEMP/flag-cleanup"
+          cp .flag-cleanup/pr-body.md "$RUNNER_TEMP/flag-cleanup/pr-body.md"
           rm -rf .flag-cleanup
+
+          # Only the patch leaves this job. open-pr applies it to a fresh checkout and checks it again.
+          git add -A
+          git diff --cached --binary --no-ext-diff --no-textconv > "$RUNNER_TEMP/flag-cleanup/changes.patch"
+          if [ ! -s "$RUNNER_TEMP/flag-cleanup/changes.patch" ]; then
+            echo "::error::The agent changed nothing."
+            exit 1
+          fi
+          echo "Changed files:"
+          git diff --cached --name-status
+          echo "has_changes=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the changes
+        if: steps.check.outputs.has_changes == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: flag-cleanup-${{ matrix.flag }}
+          path: ${{ runner.temp }}/flag-cleanup/
+          retention-days: 7
+
+  # Pushes and opens the PR. Kept apart from cleanup-flag, where dependencies' install scripts and
+  # the agent ran and could have planted git hooks or config: this job starts from a fresh checkout,
+  # never runs yarn or repo scripts, disables git hooks, and is the only job given the PAT.
+  open-pr:
+    needs: [find-flags, cleanup-flag]
+    if: >-
+      !cancelled() && needs.find-flags.outputs.flags != '[]' &&
+      needs.find-flags.outputs.flags != '' && !inputs.dry_run
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        flag: ${{ fromJSON(needs.find-flags.outputs.flags) }}
+    env:
+      FLAG: ${{ matrix.flag }}
+      BRANCH: feature-flag-cleanup/${{ matrix.flag }}
+    steps:
+      - name: Download the changes
+        id: download
+        # No artifact when the agent skipped the flag or cleanup-flag failed for it.
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: flag-cleanup-${{ matrix.flag }}
+          path: ${{ runner.temp }}/flag-cleanup
+
+      - name: Checkout
+        if: steps.download.outcome == 'success'
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Apply and check the changes
+        if: steps.download.outcome == 'success'
+        run: |
+          set -euo pipefail
+          git -c core.hooksPath=/dev/null apply --index --binary "$RUNNER_TEMP/flag-cleanup/changes.patch"
+          changed="$(git diff --cached --name-only)"
+          echo "Changed files:"
+          echo "$changed"
 
           if grep -qE "^  ${FLAG}: \{" src/app/store/config/features.ts; then
             echo "::error::$FLAG is still in features.ts."
             exit 1
           fi
-          changed="$(git status --porcelain --untracked-files=all | cut -c4-)"
-          if echo "$changed" | grep -qE '^(\.github/|ios/Artsy/App/EchoNew\.json$)'; then
-            echo "::error::The agent changed files it shouldn't have:"
-            echo "$changed"
+          if echo "$changed" | grep -qE '(^|/)\.git/|^\.github/|^\.husky/|^ios/Artsy/App/EchoNew\.json$'; then
+            echo "::error::The changes touch files the agent mustn't change."
             exit 1
           fi
-          # Files the setup created for the tests
+          # Files cleanup-flag created for the tests
           if echo "$changed" | grep -qE '^(\.env\.shared|keys\.shared\.json|metaflags\.json)$'; then
             echo "::error::Env files would be committed. Check .gitignore."
             exit 1
           fi
-          echo "Changed files:"
-          echo "$changed"
-          echo "open_pr=true" >> "$GITHUB_OUTPUT"
 
       - name: Commit, push and open the PR
-        if: steps.check.outputs.open_pr == 'true'
+        if: steps.download.outcome == 'success'
         env:
           # A PAT, so the push and the PR trigger CI. Pushes made with GITHUB_TOKEN don't.
           GH_TOKEN: ${{ secrets.EIGEN_GITHUB_PAT_TOKEN }}
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          HUSKY=0 git commit --no-verify -m "chore: remove released feature flag $FLAG"
+          git_() { git -c core.hooksPath=/dev/null "$@"; }
+          git_ -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --no-verify -m "chore: remove released feature flag $FLAG"
 
           # Never overwrite a branch behind an open PR: people may have pushed fixes to it.
           # A branch with no open PR is a leftover from a failed or closed run, so it can go.
@@ -281,15 +343,18 @@ jobs:
             echo "::error::$BRANCH already has an open PR. Not pushing."
             exit 1
           fi
-          git push --force \
-            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
-            "HEAD:refs/heads/${BRANCH}"
+          # The token goes in a header for github.com only, never in the URL.
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git_ -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" \
+            push --no-verify --force \
+            "https://github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"
 
           pr_url="$(gh api "repos/${GITHUB_REPOSITORY}/pulls" \
             -f title="chore: remove released feature flag ${FLAG}" \
             -f head="${BRANCH}" \
             -f base="${{ github.event.repository.default_branch || 'main' }}" \
-            -F body=@"$RUNNER_TEMP/pr-body.md" \
+            -F body=@"$RUNNER_TEMP/flag-cleanup/pr-body.md" \
             --jq .html_url)"
           echo "Opened $pr_url"
           echo "### Opened [$FLAG cleanup]($pr_url)" >> "$GITHUB_STEP_SUMMARY"
