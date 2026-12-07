@@ -15,6 +15,7 @@ import {
   SEGMENT_TRACKING_PROVIDER,
   SegmentTrackingProvider,
 } from "app/utils/track/SegmentTrackingProvider"
+import useAppState from "app/utils/useAppState"
 import { useDeepLinks } from "app/utils/useDeepLinks"
 import { useHideSplashScreen } from "app/utils/useHideSplashScreen"
 import { useIdentifyUser } from "app/utils/useIdentifyUser"
@@ -104,6 +105,10 @@ const Main = () => {
   useHideSplashScreen()
   useListenToThemeChange()
   useTrackAppState()
+
+  useAppState({
+    onForeground: () => GlobalStore.actions.lastSavedList.forgetIfExpired(),
+  })
 
   if (!isHydrated || !isUserIdentified) {
     return <View />

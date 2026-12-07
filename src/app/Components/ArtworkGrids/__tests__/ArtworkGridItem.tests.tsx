@@ -4,6 +4,7 @@ import { ArtworkGridItemTestsQuery } from "__generated__/ArtworkGridItemTestsQue
 import { ArtworkFiltersStoreProvider } from "app/Components/ArtworkFilter/ArtworkFilterStore"
 import Artwork from "app/Components/ArtworkGrids/ArtworkGridItem"
 import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
+import { LAST_SAVED_LIST_TTL } from "app/store/LastSavedListModel"
 import { navigate } from "app/system/navigation/navigate"
 import { mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
@@ -602,7 +603,12 @@ describe("ArtworkGridItem", () => {
         it("saves to the last-used list instead of the default collection", async () => {
           __globalStoreTestUtils__?.injectState({
             lastSavedList: {
-              lastSavedList: { internalID: "list-123", name: "My List", default: false },
+              lastSavedList: {
+                internalID: "list-123",
+                name: "My List",
+                default: false,
+                savedAt: Date.now(),
+              },
             },
           })
 
@@ -623,7 +629,12 @@ describe("ArtworkGridItem", () => {
         it("forgets the remembered list when the server rejects the save", async () => {
           __globalStoreTestUtils__?.injectState({
             lastSavedList: {
-              lastSavedList: { internalID: "list-123", name: "My List", default: false },
+              lastSavedList: {
+                internalID: "list-123",
+                name: "My List",
+                default: false,
+                savedAt: Date.now(),
+              },
             },
           })
 
@@ -648,7 +659,12 @@ describe("ArtworkGridItem", () => {
         it("falls back to the default collection when the last-used list is the default", async () => {
           __globalStoreTestUtils__?.injectState({
             lastSavedList: {
-              lastSavedList: { internalID: "some-id", name: "Saved Artworks", default: true },
+              lastSavedList: {
+                internalID: "some-id",
+                name: "Saved Artworks",
+                default: true,
+                savedAt: Date.now(),
+              },
             },
           })
 
@@ -672,13 +688,38 @@ describe("ArtworkGridItem", () => {
           const operation = env.mock.getMostRecentOperation()
           expect(operation.request.node.operation.name).toBe("useSaveArtworkMutation")
         })
+
+        it("falls back to the default collection when the last-used list has expired", async () => {
+          __globalStoreTestUtils__?.injectState({
+            lastSavedList: {
+              lastSavedList: {
+                internalID: "list-123",
+                name: "My List",
+                default: false,
+                savedAt: Date.now() - LAST_SAVED_LIST_TTL - 1,
+              },
+            },
+          })
+
+          const { env } = await renderWithRelay({ Artwork: () => artwork })
+
+          await fireEvent.press(screen.getByTestId("save-artwork-icon"))
+
+          const operation = env.mock.getMostRecentOperation()
+          expect(operation.request.node.operation.name).toBe("useSaveArtworkMutation")
+        })
       })
 
       it("uses the default collection when the flag is off, even with a last-used list", async () => {
         __globalStoreTestUtils__?.injectFeatureFlags({ ARDefaultToLastSavedList: false })
         __globalStoreTestUtils__?.injectState({
           lastSavedList: {
-            lastSavedList: { internalID: "list-123", name: "My List", default: false },
+            lastSavedList: {
+              internalID: "list-123",
+              name: "My List",
+              default: false,
+              savedAt: Date.now(),
+            },
           },
         })
 
