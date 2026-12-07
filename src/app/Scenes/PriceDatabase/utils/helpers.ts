@@ -1,5 +1,5 @@
 import { PriceDatabaseSearchModel } from "app/Scenes/PriceDatabase/validation"
-import { camelCase, snakeCase } from "lodash"
+import { snakeCase } from "lodash"
 
 // Utility method to convert keys of a hash into snake case.
 export const paramsToSnakeCase = (params: object) => {
@@ -12,21 +12,6 @@ export const paramsToSnakeCase = (params: object) => {
     }
 
     return { ...acc, [snakeCased]: value }
-  }, {})
-}
-
-// Utility method to convert keys of a hash into camel case.
-// It will fully capitalize an `_id` or `_ids` suffix as well.
-export const paramsToCamelCase = (params: object) => {
-  return Object.entries(params).reduce((acc, [field, value]) => {
-    let camelCased = camelCase(field)
-    if (camelCased.endsWith("Ids")) {
-      camelCased = camelCased.replace("Ids", "IDs")
-    } else if (camelCased.endsWith("Id")) {
-      camelCased = camelCased.replace("Id", "ID")
-    }
-
-    return { ...acc, [camelCased]: value }
   }, {})
 }
 

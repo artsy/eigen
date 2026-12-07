@@ -1,5 +1,5 @@
 import { artsyDotNetRoutes } from "app/Navigation/routes"
-import { addRoute, addWebViewRoute } from "app/Navigation/utils/addRoute"
+import { addRoute } from "app/Navigation/utils/addRoute"
 import { matchRoute } from "app/system/navigation/utils/matchRoute"
 import { replaceParams } from "app/system/navigation/utils/replaceParams"
 import { View } from "react-native"
@@ -1531,41 +1531,6 @@ describe("replaceParams", () => {
     expect(replaceParams("/artist/:id/*", { id: "banksy", "*": "auction-results/78923" })).toBe(
       "/artist/banksy/auction-results/78923"
     )
-  })
-})
-
-describe("addWebViewRoute", () => {
-  it("returns a route matcher for web views", () => {
-    const matcher = addWebViewRoute("/conditions-of-sale")
-    expect(matcher.module).toBe("ReactWebView")
-    expect(matcher.match(["conditions-of-sale"])).toEqual({
-      isPresentedModally: false,
-      url: "/conditions-of-sale",
-    })
-  })
-
-  it("inlines params and wildcards in the original route", () => {
-    const matcher = addWebViewRoute("/artist/:artistID/*")
-    expect(matcher.match(["artist", "banksy", "auction-results", "8907"])).toEqual({
-      isPresentedModally: false,
-      url: "/artist/banksy/auction-results/8907",
-    })
-  })
-
-  it("inlines params in the original order history route", () => {
-    const matcher = addWebViewRoute("/user/purchases/:orderID")
-    expect(matcher.match(["user", "purchases", "8907"])).toEqual({
-      isPresentedModally: false,
-      url: "/user/purchases/8907",
-    })
-  })
-
-  it("inlines params in the original article route", () => {
-    const matcher = addWebViewRoute("/article/:orderID")
-    expect(matcher.match(["article", "article-article"])).toEqual({
-      isPresentedModally: false,
-      url: "/article/article-article",
-    })
   })
 })
 

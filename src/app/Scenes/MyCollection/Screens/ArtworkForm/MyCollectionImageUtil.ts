@@ -1,8 +1,5 @@
-import { MyCollectionArtworkHeader_artwork$data } from "__generated__/MyCollectionArtworkHeader_artwork.graphql"
-import { getMeasurements, Size } from "app/Scenes/Artwork/Components/ImageCarousel/geometry"
 import { ArtworkFormValues, Image } from "app/Scenes/MyCollection/State/MyCollectionArtworkModel"
 import { getConvertedImageUrlFromS3 } from "app/utils/getConvertedImageUrlFromS3"
-import { ScreenDimensionsWithSafeAreas } from "app/utils/hooks"
 
 /**
  * Upload photos to s3 bucket
@@ -46,48 +43,4 @@ export const imageIsProcessing = (image: Image | null, soughtVersion: string) =>
 
   const isProcessing = !image.imageVersions?.includes(soughtVersion)
   return isProcessing
-}
-
-export const isImage = (toCheck: any): toCheck is Image => !!toCheck
-
-export const hasImagesStillProcessing = (
-  mainImage: any,
-  imagesToCheck: MyCollectionArtworkHeader_artwork$data["figures"]
-) => {
-  if (!isImage(mainImage) || imageIsProcessing(mainImage, "normalized")) {
-    return true
-  }
-
-  if (!imagesToCheck) {
-    return false
-  }
-
-  const concreteImages = imagesToCheck as unknown as Array<Omit<Image, " $fragmentRefs">> as Image[]
-  const stillProcessing = concreteImages.some((image) => imageIsProcessing(image, "normalized"))
-  return stillProcessing
-}
-
-export const getBoundingBox = (
-  imageSize: Size,
-  maxImageHeight: number,
-  screenDimensions: ScreenDimensionsWithSafeAreas
-): Size => {
-  const imageHeight = imageSize.height ?? 0
-  return {
-    height: imageHeight < maxImageHeight ? imageHeight : maxImageHeight,
-    width: screenDimensions.width,
-  }
-}
-
-export const getImageMeasurements = (imageSize: Size, boundingBox: Size) => {
-  const measurements = getMeasurements({
-    media: [
-      {
-        height: imageSize.height,
-        width: imageSize.width,
-      },
-    ],
-    boundingBox,
-  })[0]
-  return measurements
 }
