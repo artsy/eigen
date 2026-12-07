@@ -656,6 +656,36 @@ describe("ArtworkGridItem", () => {
           expect(__globalStoreTestUtils__?.getCurrentState().lastSavedList.lastSavedList).toBeNull()
         })
 
+        it("refreshes savedAt after saving to the remembered list", async () => {
+          const staleSavedAt = Date.now() - 60_000
+          __globalStoreTestUtils__?.injectState({
+            lastSavedList: {
+              lastSavedList: {
+                internalID: "list-123",
+                name: "My List",
+                default: false,
+                savedAt: staleSavedAt,
+              },
+            },
+          })
+
+          const { mockResolveLastOperation } = await renderWithRelay({ Artwork: () => artwork })
+
+          await fireEvent.press(screen.getByTestId("save-artwork-icon"))
+
+          await mockResolveLastOperation({
+            Mutation: () => ({
+              artworksCollectionsBatchUpdate: {
+                responseOrError: { __typename: "ArtworksCollectionsBatchUpdateSuccess" },
+              },
+            }),
+          })
+
+          const stored = __globalStoreTestUtils__?.getCurrentState().lastSavedList.lastSavedList
+          expect(stored?.internalID).toBe("list-123")
+          expect(stored?.savedAt).toBeGreaterThan(staleSavedAt)
+        })
+
         it("falls back to the default collection when the last-used list is the default", async () => {
           __globalStoreTestUtils__?.injectState({
             lastSavedList: {

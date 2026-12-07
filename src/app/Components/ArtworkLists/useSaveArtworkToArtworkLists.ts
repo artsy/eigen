@@ -192,6 +192,8 @@ export const useSaveArtworkToArtworkLists = (options: Options) => {
         }
 
         refreshOnArtworkSave()
+        // Re-stamp savedAt so the expiry window tracks the most recent save, not the first.
+        setLastSavedList(lastSavedList)
         trackAddedArtworkToArtworkList(lastSavedList.internalID)
         onCompleted?.(true)
 

@@ -1,3 +1,4 @@
+import useAppState from "app/utils/useAppState"
 import { action, Action } from "easy-peasy"
 import { GlobalStore } from "./GlobalStore"
 
@@ -12,7 +13,13 @@ export interface LastSavedList {
 }
 
 export const isLastSavedListExpired = (list: LastSavedList | null): boolean => {
-  return !list || !list.savedAt || Date.now() - list.savedAt > LAST_SAVED_LIST_TTL
+  if (!list || !list.savedAt) {
+    return true
+  }
+
+  const age = Date.now() - list.savedAt
+  // A future savedAt (device clock ran ahead when it was saved) is treated as expired too.
+  return age < 0 || age > LAST_SAVED_LIST_TTL
 }
 
 export interface LastSavedListModel {
@@ -51,4 +58,11 @@ export const useLastSavedList = () => {
       ? null
       : state.lastSavedList.lastSavedList
   )
+}
+
+// Drops the remembered list when it has expired while the app was backgrounded.
+export const useExpireLastSavedListOnForeground = () => {
+  useAppState({
+    onForeground: () => GlobalStore.actions.lastSavedList.forgetIfExpired(),
+  })
 }

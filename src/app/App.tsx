@@ -4,6 +4,7 @@ import { usePerformanceMonitorDevTools } from "@rozenite/performance-monitor-plu
 import * as Sentry from "@sentry/react-native"
 import { Navigation } from "app/Navigation/Navigation"
 import { GlobalStore, unsafe__getEnvironment, unsafe_getDevToggle } from "app/store/GlobalStore"
+import { useExpireLastSavedListOnForeground } from "app/store/LastSavedListModel"
 import { DevMenuWrapper } from "app/system/devTools/DevMenu/DevMenuWrapper"
 import { useE2EInitialization } from "app/system/devTools/useE2EInitialization"
 import { useRageShakeDevMenu } from "app/system/devTools/useRageShakeDevMenu"
@@ -15,7 +16,6 @@ import {
   SEGMENT_TRACKING_PROVIDER,
   SegmentTrackingProvider,
 } from "app/utils/track/SegmentTrackingProvider"
-import useAppState from "app/utils/useAppState"
 import { useDeepLinks } from "app/utils/useDeepLinks"
 import { useHideSplashScreen } from "app/utils/useHideSplashScreen"
 import { useIdentifyUser } from "app/utils/useIdentifyUser"
@@ -105,10 +105,7 @@ const Main = () => {
   useHideSplashScreen()
   useListenToThemeChange()
   useTrackAppState()
-
-  useAppState({
-    onForeground: () => GlobalStore.actions.lastSavedList.forgetIfExpired(),
-  })
+  useExpireLastSavedListOnForeground()
 
   if (!isHydrated || !isUserIdentified) {
     return <View />
