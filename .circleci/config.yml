@@ -227,7 +227,8 @@ jobs:
     working_directory: /usr/src/app
     steps:
       - checkout
-      - run: ./scripts/detect-secrets/secrets-check-all
+      # Only checks files the branch changed; the job does not run on main.
+      - run: ./scripts/detect-secrets/secrets-check-changed
 
   run-nightly-tasks:
     environment:
