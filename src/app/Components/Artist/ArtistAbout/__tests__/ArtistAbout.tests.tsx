@@ -105,7 +105,6 @@ describe("ArtistAbout", () => {
       expect(screen.getByText("Prize One")).toBeOnTheScreen()
       expect(screen.queryByText("“A quote”")).not.toBeOnTheScreen()
       expect(screen.queryByText("View CV")).not.toBeOnTheScreen()
-      expect(screen.queryByText("Recognition")).not.toBeOnTheScreen()
     })
 
     it("hides the career highlights when there are no insights", async () => {
@@ -160,7 +159,7 @@ describe("ArtistAbout", () => {
       expect(screen.getByText("View CV")).toBeOnTheScreen()
     })
 
-    it("shows the achievements in place of the career highlights, and keeps the running shows", async () => {
+    it("shows the career highlights and keeps the running shows", async () => {
       await renderWithRelay({
         Artist: () => ({
           name: "Artist Name",
@@ -168,9 +167,37 @@ describe("ArtistAbout", () => {
         }),
       })
 
-      expect(screen.getByText("Recognition")).toBeOnTheScreen()
-      expect(screen.queryByText("Prize One")).not.toBeOnTheScreen()
+      expect(screen.getByText("Highlights and Achievements")).toBeOnTheScreen()
+      expect(screen.getByText("Prize One")).toBeOnTheScreen()
       expect(screen.getByText("Shows Featuring Artist Name")).toBeOnTheScreen()
+    })
+
+    it("shows the highlights for an artist with only solo shows", async () => {
+      await renderWithRelay({
+        Artist: () => ({
+          insights: [],
+          hasCVSoloShows: { totalCount: 1 },
+          hasCVFairBooths: { totalCount: 0 },
+          soloShows: { edges: [{ node: { name: "Show One", startYear: "2024", partner: null } }] },
+          fairBooths: { edges: [] },
+        }),
+      })
+
+      expect(screen.getByText("Recent solo shows")).toBeOnTheScreen()
+    })
+
+    it("shows the highlights for an artist with only fair booths", async () => {
+      await renderWithRelay({
+        Artist: () => ({
+          insights: [],
+          hasCVSoloShows: { totalCount: 0 },
+          hasCVFairBooths: { totalCount: 1 },
+          soloShows: { edges: [] },
+          fairBooths: { edges: [{ node: { name: "Booth One", fair: { name: "Fair One" } } }] },
+        }),
+      })
+
+      expect(screen.getByText("Recent art fair presentations")).toBeOnTheScreen()
     })
   })
 
