@@ -58,7 +58,7 @@ export const ScreenNameQuery = graphql`
   }
 `
 
-// QueryRenderer (export this for routes.tsx)
+// QueryRenderer (export this for routeScreens.tsx)
 interface ScreenNameQueryRendererProps {
   id: string
 }

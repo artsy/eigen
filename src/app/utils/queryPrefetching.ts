@@ -44,7 +44,7 @@ const prefetchRoute = async <TQuery extends OperationType>(
   if (!queries) {
     if (logPrefetching)
       console.warn(
-        `[queryPrefetching] can not prefetch ${route} because no matching queries were found. Did you forget to add "queries" to routes.tsx?`
+        `[queryPrefetching] can not prefetch ${route} because no matching queries were found. Did you forget to add "queries" to routeScreens.tsx?`
       )
 
     return
