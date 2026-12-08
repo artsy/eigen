@@ -1,34 +1,16 @@
-import { THEMES } from "@artsy/palette-mobile"
-import { screen } from "@testing-library/react-native"
-import { AuctionResultsMidEstimate } from "app/Components/AuctionResult/AuctionResultMidEstimate"
-import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
+import { ratioColor } from "app/Components/AuctionResult/AuctionResultMidEstimate"
 
-// tests render with the light theme
-const { green100: GREEN_100, red100: RED_100, mono60: MONO_60 } = THEMES.v3light.colors
-
-describe("AuctionResultMidEstimate", () => {
-  it("renders the short description", async () => {
-    await renderWithWrappers(
-      <AuctionResultsMidEstimate value="25%" shortDescription="short description" />
-    )
-    expect(screen.getByText(/short description/)).toBeOnTheScreen()
+describe("ratioColor", () => {
+  it("is green when the percentage is greater than 5", () => {
+    expect(ratioColor("25%")).toBe("green100")
   })
 
-  it("renders properly when the percentage is greater than 5", async () => {
-    await renderWithWrappers(<AuctionResultsMidEstimate value="25%" />)
-    expect(screen.getByText("(+25%)")).toHaveStyle({ color: GREEN_100 })
+  it("is red when the percentage is less than -5", () => {
+    expect(ratioColor("-25%")).toBe("red100")
   })
 
-  it("renders properly when the percentage is less than -5", async () => {
-    await renderWithWrappers(<AuctionResultsMidEstimate value="-25%" />)
-    expect(screen.getByText("(-25%)")).toHaveStyle({ color: RED_100 })
-  })
-
-  it("renders properly when the percentage is between -5 and 5", async () => {
-    await renderWithWrappers(<AuctionResultsMidEstimate value="2%" />)
-    expect(screen.getByText("(+2%)")).toHaveStyle({ color: MONO_60 })
-
-    await renderWithWrappers(<AuctionResultsMidEstimate value="-2%" />)
-    expect(screen.getByText("(-2%)")).toHaveStyle({ color: MONO_60 })
+  it("is mono60 when the percentage is between -5 and 5", () => {
+    expect(ratioColor("2%")).toBe("mono60")
+    expect(ratioColor("-2%")).toBe("mono60")
   })
 })

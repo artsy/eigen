@@ -216,9 +216,3 @@ export enum SlugType {
 }
 
 export const PartnerNavigationProps = { entity: EntityType.Partner, slugType: SlugType.ProfileID }
-
-export function navigateToPartner(href: string) {
-  navigate(href, {
-    passProps: PartnerNavigationProps,
-  })
-}

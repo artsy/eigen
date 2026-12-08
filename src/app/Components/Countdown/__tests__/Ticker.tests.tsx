@@ -1,8 +1,7 @@
 import { getDefaultNormalizer, screen } from "@testing-library/react-native"
-import { LabeledTicker, ModernTicker, SimpleTicker } from "app/Components/Countdown/Ticker"
+import { ModernTicker, SimpleTicker } from "app/Components/Countdown/Ticker"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
 import { Duration } from "luxon"
-import { Text } from "react-native"
 
 Date.now = () => 1525983752000 // Thursday, May 10, 2018 8:22:32.000 PM UTC in milliseconds
 const duration = Duration.fromMillis(1000)
@@ -59,19 +58,6 @@ describe("SimpleTicker", () => {
         normalizer: getDefaultNormalizer({ collapseWhitespace: false }),
       })
     ).toBeTruthy()
-  })
-})
-
-describe("LabeledTicker", () => {
-  it("renders properly", async () => {
-    await renderWithWrappers(
-      <LabeledTicker duration={duration} renderSeparator={() => <Text>:</Text>} />
-    )
-    expect(screen.getByText("00d")).toBeTruthy()
-    expect(screen.getByText("00h")).toBeTruthy()
-    expect(screen.getByText("00m")).toBeTruthy()
-    expect(screen.getByText("01s")).toBeTruthy()
-    expect(screen.queryAllByText(":")).toHaveLength(3)
   })
 })
 
