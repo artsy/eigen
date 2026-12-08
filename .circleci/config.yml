@@ -354,6 +354,7 @@ jobs:
       #     command: |
       #       echo "Triggering Expo updates deployment..."
       #       ./scripts/deploys/expo-updates/deploy-to-expo-updates staging
+      - notify-main-failure
 
   test-js:
     parallelism: 6
