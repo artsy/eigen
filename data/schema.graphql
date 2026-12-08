@@ -37822,9 +37822,12 @@ enum ResaleSubmissionPacker {
 }
 
 enum ResaleSubmissionRejectionReason {
+  ARTIST_NOT_PRIORITIZED
   MEDIUM_NOT_SUPPORTED
   NOT_PURCHASED_ON_ARTSY
   OUTSIDE_US
+  SIZE_NOT_SUPPORTED
+  VALUE_BELOW_AUCTION_THRESHOLD
 }
 
 enum ResaleSubmissionSorts {
