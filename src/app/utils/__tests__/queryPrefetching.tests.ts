@@ -34,10 +34,10 @@ const screens = {
   },
 } as unknown as RouteScreens
 
-// The registered screens are module state that a test can't reset, so the tests run in order:
-// first with no screens registered, then with them.
 describe("queryPrefetching", () => {
   beforeEach(async () => {
+    // The registered screens are module state, so clear them to keep each test independent.
+    initializeQueryPrefetchingScreens(undefined as unknown as RouteScreens)
     mockFetchQuery.mockReset()
     mockFetchQuery.mockReturnValue({ subscribe })
     subscribe.mockClear()
