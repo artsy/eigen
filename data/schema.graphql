@@ -3960,6 +3960,11 @@ type ArtnetArtwork {
   deleteInFlight: Boolean
 
   """
+  Artnet's own description of the artwork, which can differ from the inventory description.
+  """
+  description: String
+
+  """
   Where Artnet probably does not hold what this record says it does, judged per field by the latest push that asserted it. Null once every field's latest push has come back cleanly.
   """
   drift: ArtnetDrift
@@ -28388,7 +28393,7 @@ type Mutation {
   updateArtistStoryVideo(input: updateArtistStoryVideoInput!): updateArtistStoryVideoPayload
 
   """
-  Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `primaryMedium`, `additionalMediums`, `materials`, `excludeFromAllArtworks`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations` or `copyImageIDs` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
+  Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `primaryMedium`, `additionalMediums`, `materials`, `description`, `excludeFromAllArtworks`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations` or `copyImageIDs` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
   """
   updateArtnetArtwork(input: UpdateArtnetArtworkMutationInput!): UpdateArtnetArtworkMutationPayload
 
@@ -41218,6 +41223,11 @@ input UpdateArtnetArtworkMutationInput {
   IDs of `ArtnetArtworkImage`s to copy onto the Artsy artwork. Nothing is sent to Artnet. Once the artwork has every image Artnet holds, `hasSeparateImageSets` turns false and `syncImages` applies to it.
   """
   copyImageIDs: [String!]
+
+  """
+  Artnet's own description of the artwork, replacing what Artnet holds. Omit to leave it unchanged.
+  """
+  description: String
 
   """
   Edition set IDs that a price or availability in `syncFields` applies to. Only those editions take the inventory value; the others, and the artwork's own price and status, stay as Artnet has them. Omit to apply to all.
