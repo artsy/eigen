@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       flag:
-        description: "Clean up this flag only, from the features object (skips the age and Echo checks, and closed cleanup PRs; refuses longLived flags)"
+        description: "Clean up this flag only, from the features object (skips the age and Echo checks, and closed cleanup PRs; refuses unreleased and longLived flags)"
         required: false
         type: string
       max_flags:
@@ -114,10 +114,13 @@ jobs:
                 process.exit(3)
               }
               const flag = flags.find((f) => f.name === process.argv[1])
-              process.exit(!flag ? 1 : flag.longLived ? 2 : 0)
+              process.exit(!flag ? 1 : flag.longLived ? 2 : !flag.readyForRelease ? 4 : 0)
             ' "$FLAG" || status=$?
             if [ "$status" -eq 2 ]; then
               echo "::error::$FLAG is marked longLived: true in features.ts, so it is kept on purpose."
+              exit 1
+            elif [ "$status" -eq 4 ]; then
+              echo "::error::$FLAG is not released yet (readyForRelease: false), so it can't be removed."
               exit 1
             elif [ "$status" -eq 3 ]; then
               echo "::error::Couldn't parse src/app/store/config/features.ts (see the error above)."
@@ -244,8 +247,8 @@ jobs:
             ## Limits
 
             - Keep the change to removing this flag. No unrelated refactors, renames or formatting.
-            - Only change files under src/, e2e/ and docs/, and data/complete.queryMap.json. Changes
-              anywhere else are rejected and no PR is opened. Don't touch other flags.
+            - Only change files under src/, e2e/ and docs/. Changes anywhere else are rejected and
+              no PR is opened. Don't touch other flags.
             - Don't commit, push or open a PR: the workflow does that after you finish.
             - If removing the flag safely needs a product decision, or the "on" path depends on
               something that's not there, don't guess. Stop and write the reason to
@@ -374,7 +377,7 @@ jobs:
               *) echo "::error::Not a regular file (mode $mode): $path"; bad=1 ;;
             esac
             case "$path" in
-              src/* | e2e/* | docs/* | data/complete.queryMap.json) ;;
+              src/* | e2e/* | docs/*) ;;
               *) echo "::error::Outside the paths a flag cleanup may change: $path"; bad=1 ;;
             esac
           done < "$RUNNER_TEMP/staged"
