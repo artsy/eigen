@@ -59,8 +59,8 @@ commands:
           command: scripts/setup/setup-awscli
   install-node-modules:
     steps:
-      # The node orb only caches Yarn's zip archives, so every job still spends ~30s linking them
-      # into node_modules. Cache the linked node_modules too and skip the install when it matches.
+      # The orb only caches Yarn's zip archives, so every job still spends ~30s linking them into
+      # node_modules. Cache the linked node_modules too and skip the install when it matches.
       # `node_modules_cache_key` (a pipeline parameter) checksums `.manifests/node_modules`, which
       # covers yarn.lock, package.json and patches/.
       # The Node version and arch are in the key because the linked tree depends on them.
@@ -71,46 +71,17 @@ commands:
           name: Restore linked node_modules
           keys:
             - << pipeline.parameters.node_modules_cache_key >>-linked-{{ arch }}-{{ checksum "/tmp/node-version" }}-{{ checksum ".yarnrc.yml" }}
-      # The zip archives are only needed when node_modules wasn't restored. restore_cache can't be
-      # skipped at runtime, so on a hit its key gets a checksum no cache was saved under.
-      # Same key as the node orb used, so the zip caches it saved are reused.
-      - run:
-          name: Pick the Yarn zip cache key
-          command: |
+      - node/install-packages:
+          pkg-manager: yarn-berry
+          cache-version: << pipeline.parameters.node_modules_cache_key >>
+          # On a hit, still run the root postinstall (metaflags.json, Echo) as `yarn install` would.
+          override-ci-command: |
             if [ -f node_modules/.yarn-state.yml ] && [ -f .yarn/install-state.gz ]; then
-              echo "linked node_modules restored, zip cache not needed" > /tmp/node-project-lockfile
-            else
-              cp yarn.lock /tmp/node-project-lockfile
-            fi
-      - restore_cache:
-          name: Restore Yarn zip cache
-          keys:
-            - node-deps-{{ arch }}-<< pipeline.parameters.node_modules_cache_key >>-{{ checksum "/tmp/node-project-lockfile" }}
-      - run:
-          name: Install node modules
-          command: |
-            # Node 26+ no longer bundles Corepack, which provides `yarn`.
-            if ! command -v corepack > /dev/null 2>&1; then
-              npm install -g corepack > /dev/null 2>&1 || {
-                npm install -g --prefix "$HOME/.local" corepack
-                export PATH="$HOME/.local/bin:$PATH"
-                echo "export PATH=\"$HOME/.local/bin:\$PATH\"" >> "$BASH_ENV"
-              }
-            fi
-            corepack enable || corepack enable --install-directory ~/bin
-            if [ -f node_modules/.yarn-state.yml ] && [ -f .yarn/install-state.gz ]; then
-              # Still run the root postinstall (metaflags.json, Echo), as `yarn install` would.
               echo "Linked node_modules restored from cache, skipping yarn install"
               yarn run postinstall
             else
               yarn install --immutable
             fi
-      - save_cache:
-          name: Save Yarn zip cache
-          key: node-deps-{{ arch }}-<< pipeline.parameters.node_modules_cache_key >>-{{ checksum "/tmp/node-project-lockfile" }}
-          paths:
-            - ~/.yarn/berry/cache
-            - .yarn/cache
       - save_cache:
           name: Save linked node_modules
           key: << pipeline.parameters.node_modules_cache_key >>-linked-{{ arch }}-{{ checksum "/tmp/node-version" }}-{{ checksum ".yarnrc.yml" }}
