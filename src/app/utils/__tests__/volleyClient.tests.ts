@@ -15,7 +15,7 @@ jest.useFakeTimers({
 
 describe("volleyClient", () => {
   const fetch = jest.fn((_url, _init) => Promise.resolve({ status: 200 }))
-  // @ts-ignore
+  // @ts-expect-error still needed: type mismatch
   global.fetch = fetch
   beforeEach(() => {
     fetch.mockClear()

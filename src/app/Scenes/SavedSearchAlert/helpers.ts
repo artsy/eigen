@@ -100,7 +100,6 @@ export const clearDefaultAttributes = (attributes: SearchCriteriaAttributes) => 
     const isNull = values === null
 
     if (!isEmptyArray && !isNull) {
-      // @ts-ignore
       clearedAttributes[key] = values
     }
   })

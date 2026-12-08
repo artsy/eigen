@@ -16,9 +16,9 @@ const WatchIcon: FC<{ fill?: string }> = ({ fill = "red100" }) => {
 }
 
 export const ExpiresInTimer: FC<ExpiresInTimerProps> = ({ item }) => {
-  // @ts-ignore: fix ExpiresInTimer fragment data
+  // @ts-expect-error fix ExpiresInTimer fragment data
   const expiresAt = item?.expiresAt ?? ""
-  // @ts-ignore: fix ExpiresInTimer fragment data
+  // @ts-expect-error fix ExpiresInTimer fragment data
   const available = item?.available ?? false
 
   const intervalId = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -94,6 +94,6 @@ export const shouldDisplayExpiresInTimer = (
   notificationType: string,
   item: ActivityItem_notification$data["item"]
 ) => {
-  // @ts-ignore: fix ExpiresInTimer fragment data
+  // @ts-expect-error fix ExpiresInTimer fragment data
   return notificationType === "PARTNER_OFFER_CREATED" && item?.expiresAt
 }

@@ -22,7 +22,7 @@ describe(checkAuthenticationMiddleware, () => {
   })
 
   const request: GraphQLRequest = {
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     operation: {
       operationKind: "query",
     },
@@ -38,7 +38,7 @@ describe(checkAuthenticationMiddleware, () => {
     const errors: GraphQLResponseErrors = [
       { message: "The access token is invalid or has expired." },
     ]
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     const relayResponse: RelayNetworkLayerResponse = { errors }
 
     const next: MiddlewareNextFn = () => Promise.resolve(relayResponse)
@@ -62,7 +62,7 @@ describe(checkAuthenticationMiddleware, () => {
     const errors: GraphQLResponseErrors = [
       { message: "The access token is invalid or has expired." },
     ]
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     const relayResponse: RelayNetworkLayerResponse = { errors }
 
     const next: MiddlewareNextFn = () => Promise.resolve(relayResponse)
@@ -86,7 +86,7 @@ describe(checkAuthenticationMiddleware, () => {
     const errors: GraphQLResponseErrors = [
       { message: "The access token is invalid or has expired." },
     ]
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     const relayResponse: RelayNetworkLayerResponse = { errors }
 
     const next: MiddlewareNextFn = () => Promise.resolve(relayResponse)
@@ -106,7 +106,7 @@ describe(checkAuthenticationMiddleware, () => {
     const errors: GraphQLResponseErrors = [
       { message: "The access token is invalid or has expired." },
     ]
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     const relayResponse: RelayNetworkLayerResponse = { errors }
 
     const next: MiddlewareNextFn = () => Promise.resolve(relayResponse)
@@ -129,7 +129,7 @@ describe(checkAuthenticationMiddleware, () => {
 
   it("passes through if there is no errors", async () => {
     const errors: GraphQLResponseErrors = []
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     const relayResponse: RelayNetworkLayerResponse = { errors }
 
     const next: MiddlewareNextFn = () => Promise.resolve(relayResponse)

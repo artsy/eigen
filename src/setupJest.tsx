@@ -1,10 +1,10 @@
 import { format } from "util"
 import mockAsyncStorage from "@react-native-async-storage/async-storage/jest/async-storage-mock"
-// @ts-ignore-next-line
+// @ts-expect-error still needed: type mismatch
 import mockClipboard from "@react-native-clipboard/clipboard/jest/clipboard-mock.js"
-// @ts-ignore-next-line
+// @ts-expect-error still needed: type mismatch
 import mockRNCNetInfo from "@react-native-community/netinfo/jest/netinfo-mock.js"
-// @ts-ignore-next-line
+// @ts-expect-error still needed: type mismatch
 import mockStripe from "@stripe/stripe-react-native/jest/mock.js"
 import { ArtsyNativeModule } from "app/NativeModules/ArtsyNativeModule"
 import { LegacyNativeModules } from "app/NativeModules/LegacyNativeModules"
@@ -16,7 +16,7 @@ import chalk from "chalk"
 import * as matchers from "jest-extended"
 import { NativeModules } from "react-native"
 import "react-native-gesture-handler/jestSetup"
-// @ts-ignore-next-line
+// @ts-expect-error still needed: type mismatch
 import mockKeyboardController from "react-native-keyboard-controller/jest"
 import mockSafeAreaContext from "react-native-safe-area-context/jest/mock"
 import track, { useTracking } from "react-tracking"
@@ -81,7 +81,7 @@ function logToError(type: keyof typeof console, args: unknown[], constructorOpt:
     typeof args[0] === "string" &&
     !args[0].includes("is using incorrect casing") &&
     !args[0].includes("is unrecognized in this browser") &&
-    // @ts-ignore: This kind of expression is always truthy.
+    // @ts-expect-error This kind of expression is always truthy.
     ![args[0].includes("React does not recognize the `testID` prop on a DOM element.")]
   ) {
     const err = new Error(explanation + chalk.red(format(args[0], ...args.slice(1))))

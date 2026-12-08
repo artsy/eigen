@@ -8,7 +8,6 @@ import { Schema } from "app/utils/track"
 import { compact } from "lodash"
 import { View } from "react-native"
 import { useTracking } from "react-tracking"
-// @ts-ignore
 import styled from "styled-components/native"
 import { MultipleImageLayout } from "./MultipleImageLayout"
 

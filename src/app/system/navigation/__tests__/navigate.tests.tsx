@@ -96,7 +96,7 @@ describe(navigate, () => {
     const fetch = jest.fn((_url, _init) =>
       Promise.resolve({ url: "https://artsy.net/artist/kaws" })
     )
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     global.fetch = fetch
     beforeEach(() => {
       fetch.mockClear()

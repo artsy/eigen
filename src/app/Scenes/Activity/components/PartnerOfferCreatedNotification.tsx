@@ -95,9 +95,9 @@ export const PartnerOfferCreatedNotification: React.FC<PartnerOfferCreatedNotifi
                 </>
               )}
 
-              {/* @ts-ignore: fix ExpiresInTimer fragment data */}
+              {/* @ts-expect-error fix ExpiresInTimer fragment data */}
               {shouldDisplayExpiresInTimer(notificationType, item) && (
-                /* @ts-ignore: fix ExpiresInTimer fragment data */
+                /* @ts-expect-error fix ExpiresInTimer fragment data */
                 <ExpiresInTimer item={item} />
               )}
 

@@ -19,7 +19,7 @@ export const filterSearchFilters = (filters: PriceDatabaseSearchModel, allowedFi
   Object.keys(filters)
     .filter((key) => allowedFilters.includes(key))
     .reduce((obj, key) => {
-      // @ts-ignore
+      // @ts-expect-error still needed: type mismatch
       obj[key] = filters[key]
       return obj
     }, {})
