@@ -40,7 +40,7 @@ on:
         default: "60"
         type: string
       dry_run:
-        description: "Only list the flags that would be cleaned up, and check the PAT can read the engineering team"
+        description: "Only list the flags that would be cleaned up, and check the PAT can read the engineering team and open PRs on artsy/echo"
         required: false
         default: false
         type: boolean
@@ -165,7 +165,7 @@ jobs:
 
       # The assign step needs the PAT to read the engineering team (Organization > Members: read).
       # A dry run checks that up front, without printing the token.
-      - name: Check the PAT can read the engineering team
+      - name: Check the PAT can read the engineering team and open PRs on Echo
         if: inputs.dry_run
         env:
           GH_TOKEN: ${{ secrets.EIGEN_GITHUB_PAT_TOKEN }}
@@ -176,15 +176,19 @@ jobs:
             echo "::warning::The PAT can't read @${GITHUB_REPOSITORY_OWNER}/${ENGINEERING_TEAM}, so cleanup PRs would be opened unassigned."
             echo "The PAT can read @${GITHUB_REPOSITORY_OWNER}/${ENGINEERING_TEAM}: **no**" >> "$GITHUB_STEP_SUMMARY"
           fi
-          # Whether the token itself can write to Echo (not just its owner): creating a branch at a
-          # commit that doesn't exist fails with 422 when it can, and 403 when it can't. Nothing is created.
-          echo_status="$(gh api -X POST "repos/${ECHO_REPOSITORY}/git/refs" -f ref="refs/heads/flag-cleanup-access-check" \
-            -f sha=0000000000000000000000000000000000000000 --include 2>/dev/null | head -1 | awk '{print $2}' || true)"
-          if [ "$echo_status" = "422" ]; then
-            echo "The PAT can open PRs on ${ECHO_REPOSITORY}: yes." | tee -a "$GITHUB_STEP_SUMMARY"
+          # Whether the token itself (not just its owner) can push to Echo and open PRs there. Each
+          # request is one GitHub must reject: with access it fails validation (422); without, it's
+          # refused (403, or 404 if the token can't see the repo). Nothing is created.
+          status_of() { gh api "$@" --include 2>/dev/null | head -1 | awk '{print $2}' || true; }
+          push_status="$(status_of -X POST "repos/${ECHO_REPOSITORY}/git/refs" \
+            -f ref="refs/heads/flag-cleanup-access-check" -f sha=0000000000000000000000000000000000000000)"
+          pr_status="$(status_of -X POST "repos/${ECHO_REPOSITORY}/pulls" \
+            -f title="access check" -f head="flag-cleanup-access-check-missing-branch" -f base=main)"
+          if [ "$push_status" = "422" ] && [ "$pr_status" = "422" ]; then
+            echo "The PAT can push and open PRs on ${ECHO_REPOSITORY}: yes." | tee -a "$GITHUB_STEP_SUMMARY"
           else
-            echo "::warning::The PAT can't push to ${ECHO_REPOSITORY}, so no Echo PRs would be opened."
-            echo "The PAT can open PRs on ${ECHO_REPOSITORY}: **no**" >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::The PAT can't push or open PRs on ${ECHO_REPOSITORY} (push: ${push_status:-?}, PRs: ${pr_status:-?}), so no Echo PRs would be opened."
+            echo "The PAT can push and open PRs on ${ECHO_REPOSITORY}: **no** (push: ${push_status:-?}, PRs: ${pr_status:-?})" >> "$GITHUB_STEP_SUMMARY"
           fi
 
   cleanup-flag:
