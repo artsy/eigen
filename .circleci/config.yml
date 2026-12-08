@@ -47,6 +47,12 @@ commands:
             # Native npm dependency changes still show up in ios/Podfile.lock (used for Android too).
             scripts/ci/generate-manifest.js .manifests/native_code '^ios/Podfile' '^Gemfile' '^dist/' '^ios/Artsy' '^patches/react-native' '^keys\.example\.json$'
             scripts/ci/generate-manifest.js .manifests/android_native '^android/' '^ios/Podfile\.lock$' '^patches/react-native' '^keys\.example\.json$'
+  notify-main-failure:
+    steps:
+      - run:
+          name: "Alert #mobile-alerts if this failed on main"
+          when: on_fail
+          command: ./scripts/ci/notify-main-failure
   setup-env-file:
     steps:
       - run:
@@ -260,6 +266,7 @@ jobs:
     steps:
       - checkout
       - run: ./scripts/detect-secrets/secrets-check-<< parameters.scope >>
+      - notify-main-failure
 
   run-nightly-tasks:
     environment:
@@ -416,6 +423,7 @@ jobs:
             - .cache/jest
       - store_test_results:
           path: ./reports/junit/
+      - notify-main-failure
 
   update-metaphysics:
     executor:
@@ -455,6 +463,7 @@ jobs:
       - run:
           name: Danger
           command: yarn danger ci --verbose
+      - notify-main-failure
 
   check-flags:
     environment:
@@ -495,6 +504,7 @@ jobs:
           key: << pipeline.parameters.ios_native_code_cache_prefix >>-{{ checksum ".manifests/native_code" }}
           paths:
             - xcode_test_raw.log
+      - notify-main-failure
 
   build-test-app-android:
     docker:
@@ -511,6 +521,7 @@ jobs:
           key: << pipeline.parameters.android_native_cache_key >>
           paths:
             - build-success.log
+      - notify-main-failure
 
 parameters:
   xcode_version:
