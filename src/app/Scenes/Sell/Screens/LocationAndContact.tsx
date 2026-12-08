@@ -53,6 +53,7 @@ const LocationAndContactContent: React.FC<{ resaleSubmissionID: string }> = with
       resaleSubmissionID,
     })
     const [submitted, setSubmitted] = useState(false)
+    const address = SellLocationStore.useStoreState((state) => state.address)
     const { resaleSubmission: submission } = me ?? {}
     const resaleSubmission = submission && toResaleSubmission(submission)
     const artwork = submission?.submittedArtwork
@@ -102,7 +103,7 @@ const LocationAndContactContent: React.FC<{ resaleSubmissionID: string }> = with
               }}
               onDismiss={() => setSubmitted(false)}
             >
-              <SellListingCard artwork={artwork} resaleSubmission={submission} />
+              <SellListingCard artwork={artwork} resaleSubmission={submission} address={address} />
             </SellSubmittedBottomSheet>
           ))}
       </>
@@ -117,13 +118,12 @@ const auctionConfirmation = () => ({
   message: "One of our specialists will reach out to you directly to discuss next steps.",
 })
 
-// Says “submitted” rather than “live” until the flow lists the work
 const marketplaceConfirmation = ({ artistNames, title }: Artwork) => ({
-  title: "Your listing is submitted!",
+  title: "Your listing is live!",
   message:
     artistNames && title
-      ? `We’re reviewing ${artistNames}’s ${title} before it goes live.`
-      : "We’re reviewing your work before it goes live.",
+      ? `${artistNames}’s ${title} has been submitted for sale.`
+      : "Your work has been submitted for sale.",
 })
 
 interface FormProps {

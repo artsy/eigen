@@ -2,7 +2,7 @@ import { SellOption, SellOptionCards } from "app/Scenes/Sell/Components/SellOpti
 
 export type SellConditionRating = "FAIR" | "GOOD" | "VERY_GOOD" | "EXCELLENT"
 
-const RATINGS: SellOption<SellConditionRating>[] = [
+export const CONDITION_RATINGS: SellOption<SellConditionRating>[] = [
   {
     value: "FAIR",
     title: "Fair",
@@ -33,4 +33,4 @@ interface SellConditionRatingPickerProps {
 export const SellConditionRatingPicker: React.FC<SellConditionRatingPickerProps> = ({
   value,
   onChange,
-}) => <SellOptionCards options={RATINGS} value={value} onChange={onChange} />
+}) => <SellOptionCards options={CONDITION_RATINGS} value={value} onChange={onChange} />

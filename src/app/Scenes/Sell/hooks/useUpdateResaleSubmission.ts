@@ -27,7 +27,7 @@ export const useUpdateResaleSubmission = () => {
               resaleSubmission {
                 ...resaleSubmission_resaleSubmission
                 ...conditionPhotos_resaleSubmission
-                # The step 3 confirmation shows the asking price from the store
+                # The step 3 confirmation shows the saved answers from the store
                 ...SellListingCard_resaleSubmission
                 # Step 2 prefills the notes from the store, so they must not go stale
                 notes

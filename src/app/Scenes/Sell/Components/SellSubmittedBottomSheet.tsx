@@ -1,6 +1,6 @@
 import { CheckmarkIcon } from "@artsy/icons/native"
 import { Button, Flex, Text, Touchable, useColor, useSpace } from "@artsy/palette-mobile"
-import { BottomSheetView } from "@gorhom/bottom-sheet"
+import { BottomSheetScrollView } from "@gorhom/bottom-sheet"
 import { AutomountedBottomSheetModal } from "app/Components/BottomSheet/AutomountedBottomSheetModal"
 // eslint-disable-next-line no-restricted-imports
 import { goBack } from "app/system/navigation/navigate"
@@ -38,7 +38,10 @@ export const SellSubmittedBottomSheet: React.FC<SellSubmittedBottomSheetProps> =
       backgroundStyle={{ backgroundColor: color("mono0") }}
       onDismiss={onDismiss}
     >
-      <BottomSheetView style={{ paddingHorizontal: space(2), paddingBottom: bottom + space(2) }}>
+      {/* Scrolls once an open listing summary is taller than the screen */}
+      <BottomSheetScrollView
+        contentContainerStyle={{ paddingHorizontal: space(2), paddingBottom: bottom + space(2) }}
+      >
         <Flex pt={1} gap={2}>
           <Flex gap={1} alignItems="center">
             <Flex
@@ -78,7 +81,7 @@ export const SellSubmittedBottomSheet: React.FC<SellSubmittedBottomSheetProps> =
             </Button>
           )}
         </Flex>
-      </BottomSheetView>
+      </BottomSheetScrollView>
     </AutomountedBottomSheetModal>
   )
 }

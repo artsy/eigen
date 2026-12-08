@@ -174,7 +174,11 @@ const resolveVerify = async (view: SellView, failedIDs: string[] = []) => {
 }
 
 /** Answers a save from Step 2 or 3, and returns what it sent */
-const resolveSave = async (view: SellView, outcome: "success" | "failure" = "success") => {
+const resolveSave = async (
+  view: SellView,
+  outcome: "success" | "failure" = "success",
+  savedSubmission: object = {}
+) => {
   await waitFor(() => expect(operationNames(view)).toContain("useUpdateResaleSubmissionMutation"))
   const { input } = view.env.mock.getMostRecentOperation().request.variables
 
@@ -182,7 +186,7 @@ const resolveSave = async (view: SellView, outcome: "success" | "failure" = "suc
     UpdateResaleSubmissionPayload: () => ({
       resaleSubmissionOrError:
         outcome === "success"
-          ? { __typename: "UpdateResaleSubmissionSuccess" }
+          ? { __typename: "UpdateResaleSubmissionSuccess", resaleSubmission: savedSubmission }
           : { __typename: "UpdateResaleSubmissionFailure", mutationError: { message: "Nope" } },
     }),
   })
@@ -227,7 +231,7 @@ const resolveLocationStep = (view: SellView, artwork: ActiveArtwork) => {
     ...resolvers,
     ResaleSubmission: () => ({
       ...resolvers.ResaleSubmission(),
-      priceListed: { display: "US$3,200" },
+      priceListed: { major: 3200, display: "US$3,200" },
     }),
     // A fixed id lets a saved address update this list
     Me: () => ({ id: "me", addressConnection: { edges: [{ node: SAVED_ADDRESS }] } }),
@@ -494,17 +498,43 @@ describe("Sell", () => {
     await fireEvent.changeText(screen.getByLabelText("Mobile number"), "555 0199")
     await waitFor(() => expect(screen.getByText("List Artwork")).toBeEnabled())
     await fireEvent.press(screen.getByText("List Artwork"))
-    expect(await resolveSave(view)).toEqual({
+    expect(
+      await resolveSave(view, "success", {
+        // The same record step 3 loaded, now with the step 2 and 3 answers
+        id: "submission-id-a2",
+        ...resaleSubmissionFor("id-a2"),
+        priceListed: { major: 3200, display: "US$3,200" },
+        condition: { value: "EXCELLENT" },
+        packaging: "FRAMED",
+        packer: "COURIER",
+        courierHandoff: "COURIER_PICKUP",
+      })
+    ).toEqual({
       id: "resaleSubmission-id-a2",
       packaging: "FRAMED",
       packer: "COURIER",
       courierHandoff: "COURIER_PICKUP",
     })
-    expect(await screen.findByText("Your listing is submitted!")).toBeOnTheScreen()
-    expect(
-      screen.getByText("We’re reviewing Artist A’s Work A before it goes live.")
-    ).toBeOnTheScreen()
+    expect(await screen.findByText("Your listing is live!")).toBeOnTheScreen()
+    expect(screen.getByText("Artist A’s Work A has been submitted for sale.")).toBeOnTheScreen()
     expect(screen.getByText("US$3,200")).toBeOnTheScreen()
+
+    // The summary stays closed until the seller opens it
+    expect(screen.queryByText("Pickup location")).not.toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole("button", { name: "Your Listing Summary" }))
+    const summaryRows = {
+      Channel: "Artsy Listing",
+      Condition: "Excellent",
+      "Asking price": "US$3,200",
+      "You’ll receive": "US$2,720",
+      Shipping: "Courier needs to collect",
+      Packing: "Courier packs",
+      Framing: "Framed",
+      "Pickup location": "401 Broadway, New York, NY",
+    }
+    Object.entries(summaryRows).forEach(([label, value]) => {
+      expect(screen.getByLabelText(`${label}: ${value}`)).toBeOnTheScreen()
+    })
 
     await fireEvent.press(screen.getByText("Return to My Collection"))
     expect(goBack).toHaveBeenCalledTimes(1)
@@ -1122,7 +1152,7 @@ describe("Sell", () => {
         expect.objectContaining({ backgroundColor: "red100" })
       )
     )
-    expect(screen.queryByText("Your listing is submitted!")).not.toBeOnTheScreen()
+    expect(screen.queryByText("Your listing is live!")).not.toBeOnTheScreen()
   })
 
   it("asks auction works for a condition, then a location and phone number", async () => {
