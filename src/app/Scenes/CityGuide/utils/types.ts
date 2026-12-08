@@ -37,13 +37,6 @@ export interface MapTab {
   getFairs: (buckets: BucketResults) => Fair[]
 }
 
-/** Interface for the current state of Relay queries/errors. */
-export interface RelayErrorState {
-  isRetrying: boolean
-  retry: () => void
-  error: Error
-}
-
 export interface FilterData {
   filter: string
   featureCollection: GeoJSON.FeatureCollection

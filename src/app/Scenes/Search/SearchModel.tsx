@@ -3,7 +3,6 @@ import { GlobalStore } from "app/store/GlobalStore"
 import { Action, action } from "easy-peasy"
 
 export const MAX_SAVED_RECENT_SEARCHES = 100
-export const MAX_SHOWN_RECENT_SEARCHES = 5
 
 export interface RecentSearch {
   type: "AUTOSUGGEST_RESULT_TAPPED"

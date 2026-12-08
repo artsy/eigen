@@ -1,15 +1,13 @@
 import { EntityHeader, Text } from "@artsy/palette-mobile"
-import { PartnerListItemShortQuery } from "__generated__/PartnerListItemShortQuery.graphql"
 import { PartnerListItemShort_partner$key } from "__generated__/PartnerListItemShort_partner.graphql"
 import { PartnerFollowButtonQueryRenderer } from "app/Components/PartnerFollowButton"
 import { sortByDistance } from "app/Scenes/GalleriesForYou/helpers"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { extractNodes } from "app/utils/extractNodes"
 import { Location, useLocation } from "app/utils/hooks/useLocation"
-import { withSuspense } from "app/utils/hooks/withSuspense"
 import { pluralize } from "app/utils/pluralize"
 import React from "react"
-import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
+import { graphql, useFragment } from "react-relay"
 
 interface PartnerListItemShortProps {
   partner: PartnerListItemShort_partner$key
@@ -99,34 +97,6 @@ const fragment = graphql`
           }
         }
       }
-    }
-  }
-`
-
-interface PartnerListItemShortWithSuspenseProps {
-  partnerID: string
-}
-
-export const PartnerListItemShortWithSuspense = withSuspense<PartnerListItemShortWithSuspenseProps>(
-  {
-    Component: ({ partnerID }) => {
-      const data = useLazyLoadQuery<PartnerListItemShortQuery>(query, { id: partnerID })
-
-      if (!data?.partner) {
-        return null
-      }
-
-      return <PartnerListItemShort partner={data.partner} />
-    },
-    LoadingFallback: () => null,
-    ErrorFallback: () => null,
-  }
-)
-
-const query = graphql`
-  query PartnerListItemShortQuery($id: String!) {
-    partner(id: $id) {
-      ...PartnerListItemShort_partner
     }
   }
 `

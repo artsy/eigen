@@ -4,16 +4,14 @@ import {
   Spacer,
   Spinner,
   Tabs,
-  useScreenDimensions,
   useSpace,
 } from "@artsy/palette-mobile"
 import { ArtworkListsQuery, ArtworkListsQuery$data } from "__generated__/ArtworkListsQuery.graphql"
 import { ArtworkLists_collectionsConnection$key } from "__generated__/ArtworkLists_collectionsConnection.graphql"
 import { ArtworkLists_savedArtworksList$key } from "__generated__/ArtworkLists_savedArtworksList.graphql"
-import { GenericGridPlaceholder } from "app/Components/ArtworkGrids/GenericGrid"
 import { LoadFailureView } from "app/Components/LoadFailureView"
 import { ArtworkListItem } from "app/Scenes/ArtworkLists/ArtworkListItem"
-import { SavesTabHeader, SavesTabHeaderPlaceholder } from "app/Scenes/ArtworkLists/SavesTabHeader"
+import { SavesTabHeader } from "app/Scenes/ArtworkLists/SavesTabHeader"
 import { useArtworkListsColCount } from "app/Scenes/ArtworkLists/useArtworkListsColCount"
 import { SavesHeader } from "app/Scenes/Favorites/Components/SavesHeader"
 import { extractNodes } from "app/utils/extractNodes"
@@ -211,19 +209,6 @@ const LoadingIndicator = () => {
     <Flex flex={1} flexDirection="row" alignItems="center" justifyContent="center" px={4}>
       <Spinner />
     </Flex>
-  )
-}
-
-export const ArtworkListsPlaceHolder = () => {
-  const screen = useScreenDimensions()
-  const space = useSpace()
-  const isPartnerOfferEnabled = useFeatureFlag("AREnablePartnerOffer")
-
-  return (
-    <Tabs.ScrollView scrollEnabled={false} style={{ paddingTop: space(2) }}>
-      {!!isPartnerOfferEnabled && <SavesTabHeaderPlaceholder />}
-      <GenericGridPlaceholder width={screen.width - space(4)} />
-    </Tabs.ScrollView>
   )
 }
 

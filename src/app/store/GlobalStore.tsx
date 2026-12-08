@@ -184,17 +184,6 @@ export function unsafe_getDevToggle(key: DevToggleName) {
   return false
 }
 
-export function unsafe_getUserAccessToken() {
-  const state = globalStoreInstance().getState() ?? null
-  if (state) {
-    return state.auth.userAccessToken
-  }
-  if (__DEV__) {
-    throw new Error(`Unable to access userAccessToken before GlobalStore bootstraps`)
-  }
-  return null
-}
-
 export function unsafe_getUserEmail() {
   const state = globalStoreInstance().getState() ?? null
   if (state) {
@@ -202,17 +191,6 @@ export function unsafe_getUserEmail() {
   }
   if (__DEV__) {
     throw new Error(`Unable to retrieve user email`)
-  }
-  return null
-}
-
-export function unsafe_getIsNavigationReady() {
-  const state = globalStoreInstance().getState() ?? null
-  if (state) {
-    return state.sessionState.isNavigationReady
-  }
-  if (__DEV__) {
-    throw new Error(`Unable to nav state`)
   }
   return null
 }
@@ -231,8 +209,4 @@ export function unsafe__getEnvironment() {
     environment: { env, strings },
   } = globalStoreInstance().getState().devicePrefs
   return { ...strings, stripePublishableKey, env, userIsDev: value }
-}
-
-export function unsafe_getDevPrefs() {
-  return globalStoreInstance().getState().devicePrefs
 }

@@ -7,12 +7,6 @@ export const ON_END_REACHED_THRESHOLD_MASONRY = 1.2
 
 export const MASONRY_LIST_PAGE_SIZE = 10
 
-export interface masonryRenderItemProps {
-  item: MasonryArtworkItem
-  index: number
-  columnIndex: number
-}
-
 export interface MasonryArtworkItem {
   readonly id: string
   readonly internalID?: string | null

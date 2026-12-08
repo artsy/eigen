@@ -119,8 +119,6 @@ export const CollectionsByCategoryBody: React.FC<CollectionsByCategoryBodyProps>
   )
 }
 
-export const ESTIMATED_ITEM_SIZE = 390
-
 const fragment = graphql`
   fragment CollectionsByCategoryBody_viewer on Viewer
   @argumentDefinitions(categorySlug: { type: "String!" })
