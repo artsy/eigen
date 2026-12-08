@@ -221,13 +221,19 @@ commands:
       - android/save_gradle_cache
 jobs:
   detect-secrets:
+    parameters:
+      # "changed" checks the files a PR changed; "all" checks every tracked file (nightly on main).
+      scope:
+        type: enum
+        enum: ["changed", "all"]
+        default: "changed"
     docker:
       - image: artsy/detect-secrets:ci # pragma: allowlist secret
     resource_class: small
     working_directory: /usr/src/app
     steps:
       - checkout
-      - run: ./scripts/detect-secrets/secrets-check-all
+      - run: ./scripts/detect-secrets/secrets-check-<< parameters.scope >>
 
   run-nightly-tasks:
     environment:
@@ -532,6 +538,10 @@ workflows:
               only:
                 - main
     jobs:
+      # PRs only check the files they change, so rescan everything once a day.
+      - detect-secrets:
+          name: detect-secrets-all
+          scope: all
       - nightly-create-next-version
       - run-nightly-tasks
       - run-native-tests-android
@@ -555,7 +565,10 @@ workflows:
   test-build-deploy:
     when: << pipeline.parameters.run_workflow_test-build-deploy >>
     jobs:
+      # The explicit name keeps the required "ci/circleci: detect-secrets" check. Without it,
+      # CircleCI numbers the two uses of this job (detect-secrets-1, detect-secrets-2).
       - detect-secrets:
+          name: detect-secrets
           <<: *ignore_main_branches
 
       - check-code:
