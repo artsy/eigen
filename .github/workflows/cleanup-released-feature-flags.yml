@@ -277,6 +277,7 @@ jobs:
             ## Limits
 
             - Keep the change to removing this flag. No unrelated refactors, renames or formatting.
+              When you delete a sentence or line from docs, keep the blank lines between paragraphs.
             - Only change files under src/, e2e/ and docs/. Changes anywhere else are rejected and
               no PR is opened. Don't touch other flags.
             - Don't commit, push or open a PR: the workflow does that after you finish.
@@ -288,7 +289,8 @@ jobs:
 
             When the flag is removed and the checks pass, write the PR description to
             `.flag-cleanup/pr-body.md`. Use the template in docs/pull_request_template.md, keeping
-            its headings and checklist, and fill it in:
+            its headings and checklist, and fill it in. Drop the "This PR resolves" line: there's
+            no ticket.
             - Description: the flag, its description from features.ts, why it was picked (repeat
               the sentence above about how it was chosen, and claim nothing more: nothing checked
               when Echo switched it on), what you removed (files, components, tests) and anything a
