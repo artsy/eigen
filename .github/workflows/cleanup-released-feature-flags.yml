@@ -391,8 +391,9 @@ jobs:
       # to review. Relevance:
       # - the commits behind the flag's entry in features.ts (added or released it), weight 5
       # - commits in the last year on the files this PR touches, weight 1 each
-      # Skips bots, the PAT's own account and anyone who's no longer a collaborator. If the person
-      # who added the flag is skipped, the most relevant engineer is assigned instead.
+      # Only members of @artsy/engineering (or its sub-teams) are picked, so people who left are
+      # skipped, as are bots and the PAT's own account. If the person who added the flag is
+      # skipped, the most relevant engineer is assigned instead.
       # A failure here leaves the PR open, unassigned.
       - name: Assign and request reviewers
         if: steps.pr.outputs.pr_number != ''
@@ -401,14 +402,33 @@ jobs:
           GH_TOKEN: ${{ secrets.EIGEN_GITHUB_PAT_TOKEN }}
           PR_NUMBER: ${{ steps.pr.outputs.pr_number }}
           BASE: ${{ github.sha }}
+          ENGINEERING_TEAM: engineering
         run: |
           set -euo pipefail
           features=src/app/store/config/features.ts
           me="$(gh api user --jq .login)"
+
+          # Only people still in Artsy engineering: members of the team or its sub-teams.
+          # Fail closed if the token can't read the team (it needs read:org).
+          members="$RUNNER_TEMP/engineering-members"
+          : > "$members"
+          for page in 1 2 3 4 5; do
+            if ! batch="$(gh api "orgs/${GITHUB_REPOSITORY_OWNER}/teams/${ENGINEERING_TEAM}/members?per_page=100&page=$page" --jq '.[].login')"; then
+              echo "::warning::Can't read the ${ENGINEERING_TEAM} team (does EIGEN_GITHUB_PAT_TOKEN have read:org?). Not assigning anyone."
+              exit 0
+            fi
+            [ -n "$batch" ] || break
+            echo "$batch" >> "$members"
+          done
+          if [ ! -s "$members" ]; then
+            echo "::warning::The ${ENGINEERING_TEAM} team has no visible members. Not assigning anyone."
+            exit 0
+          fi
+
           login_of() { gh api "repos/$GITHUB_REPOSITORY/commits/$1" --jq '.author.login // empty' 2>/dev/null || true; }
           eligible() {
             case "$1" in "" | *"[bot]" | artsyit | "$me") return 1 ;; esac
-            gh api "repos/$GITHUB_REPOSITORY/collaborators/$1" --silent 2>/dev/null
+            grep -qixF -- "$1" "$members"
           }
           declare -A score
           add() { [ -n "$1" ] || return 0; score[$1]=$(( ${score[$1]:-0} + $2 )); }
