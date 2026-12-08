@@ -306,6 +306,9 @@ jobs:
         uses: actions/checkout@v5
         with:
           persist-credentials: false
+          # git blame on features.ts finds who added and released the flag (see "Assign").
+          fetch-depth: 0
+          filter: blob:none
 
       - name: Apply and check the changes
         if: steps.download.outcome == 'success'
@@ -347,6 +350,7 @@ jobs:
           fi
 
       - name: Commit, push and open the PR
+        id: pr
         if: steps.download.outcome == 'success'
         env:
           # A PAT, so the push and the PR trigger CI. Pushes made with GITHUB_TOKEN don't.
@@ -372,11 +376,90 @@ jobs:
             push --no-verify --force \
             "https://github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"
 
-          pr_url="$(gh api "repos/${GITHUB_REPOSITORY}/pulls" \
+          pr="$(gh api "repos/${GITHUB_REPOSITORY}/pulls" \
             -f title="chore: remove released feature flag ${FLAG}" \
             -f head="${BRANCH}" \
             -f base="${{ github.event.repository.default_branch || 'main' }}" \
-            -F body=@"$RUNNER_TEMP/flag-cleanup/pr-body.md" \
-            --jq .html_url)"
+            -F body=@"$RUNNER_TEMP/flag-cleanup/pr-body.md")"
+          pr_number="$(echo "$pr" | jq -r .number)"
+          pr_url="$(echo "$pr" | jq -r .html_url)"
+          echo "pr_number=$pr_number" >> "$GITHUB_OUTPUT"
           echo "Opened $pr_url"
           echo "### Opened [$FLAG cleanup]($pr_url)" >> "$GITHUB_STEP_SUMMARY"
+
+      # Assigns the PR to the engineer who added the flag, and asks the two most relevant others
+      # to review. Relevance:
+      # - the commits behind the flag's entry in features.ts (added or released it), weight 5
+      # - commits in the last year on the files this PR touches, weight 1 each
+      # Skips bots, the PAT's own account and anyone who's no longer a collaborator. If the person
+      # who added the flag is skipped, the most relevant engineer is assigned instead.
+      # A failure here leaves the PR open, unassigned.
+      - name: Assign and request reviewers
+        if: steps.pr.outputs.pr_number != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.EIGEN_GITHUB_PAT_TOKEN }}
+          PR_NUMBER: ${{ steps.pr.outputs.pr_number }}
+          BASE: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          features=src/app/store/config/features.ts
+          me="$(gh api user --jq .login)"
+          login_of() { gh api "repos/$GITHUB_REPOSITORY/commits/$1" --jq '.author.login // empty' 2>/dev/null || true; }
+          eligible() {
+            case "$1" in "" | *"[bot]" | artsyit | "$me") return 1 ;; esac
+            gh api "repos/$GITHUB_REPOSITORY/collaborators/$1" --silent 2>/dev/null
+          }
+          declare -A score
+          add() { [ -n "$1" ] || return 0; score[$1]=$(( ${score[$1]:-0} + $2 )); }
+
+          # Who added the flag: the first commit that introduced its entry in features.ts.
+          added_sha="$(git log --reverse --format=%H -S "  ${FLAG}: {" "$BASE" -- "$features" | head -1)"
+          adder="$([ -n "$added_sha" ] && login_of "$added_sha" || true)"
+
+          # The commits behind the flag's entry today (added or released it). Weight 5.
+          start="$(git show "$BASE:$features" | grep -nE "^  ${FLAG}: \{" | cut -d: -f1 | head -1)"
+          if [ -n "$start" ]; then
+            len="$(git show "$BASE:$features" | tail -n +"$start" | grep -nE '^  },' | head -1 | cut -d: -f1)"
+            end=$(( start + ${len:-1} - 1 ))
+            for sha in $(git blame --porcelain -L "$start,$end" "$BASE" -- "$features" | grep -oE '^[0-9a-f]{40}' | sort -u); do
+              add "$(login_of "$sha")" 5
+            done
+          fi
+
+          # Who changed the code the flag gated in the last year. Weight 1 per commit.
+          since="$(date -u -d '1 year ago' +%Y-%m-%dT%H:%M:%SZ)"
+          git diff --name-only "$BASE" HEAD | grep -vE "^${features}\$|/__generated__/|^data/" | head -20 |
+            while IFS= read -r file; do
+              gh api "repos/$GITHUB_REPOSITORY/commits?path=$file&since=$since&per_page=20" \
+                --jq '.[].author.login // empty' 2>/dev/null || true
+            done > "$RUNNER_TEMP/file-authors"
+          while IFS= read -r login; do add "$login" 1; done < "$RUNNER_TEMP/file-authors"
+
+          ranked=()
+          for login in $(for l in "${!score[@]}"; do echo "${score[$l]} $l"; done | sort -k1,1nr -k2 | cut -d' ' -f2); do
+            eligible "$login" && ranked+=("$login")
+          done
+
+          assignee=""
+          if eligible "$adder"; then
+            assignee="$adder"
+          elif [ "${#ranked[@]}" -gt 0 ]; then
+            assignee="${ranked[0]}"
+            echo "::notice::${adder:-Whoever added $FLAG} can't be assigned, assigning $assignee instead."
+          fi
+          reviewers=()
+          for login in "${ranked[@]}"; do
+            [ "$login" != "$assignee" ] && reviewers+=("$login")
+            [ "${#reviewers[@]}" -lt 2 ] || break
+          done
+
+          if [ -n "$assignee" ]; then
+            gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/assignees" -f "assignees[]=$assignee" --silent
+          fi
+          if [ "${#reviewers[@]}" -gt 0 ]; then
+            args=()
+            for login in "${reviewers[@]}"; do args+=(-f "reviewers[]=$login"); done
+            gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/requested_reviewers" "${args[@]}" --silent
+          fi
+          echo "Assigned: ${assignee:-nobody}. Reviewers: ${reviewers[*]:-none}." | tee -a "$GITHUB_STEP_SUMMARY"
