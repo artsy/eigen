@@ -82,6 +82,10 @@ const sellLocationFieldsFragment = graphql`
           isDefault
           phoneNumber
           phoneNumberCountryCode
+          phoneNumberParsed {
+            countryCode
+            display(format: E164)
+          }
         }
       }
     }

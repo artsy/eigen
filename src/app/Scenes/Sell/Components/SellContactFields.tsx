@@ -5,8 +5,8 @@ import { useState } from "react"
 
 export const SellContactFields: React.FC = () => {
   const phoneNumber = SellLocationStore.useStoreState((state) => state.phoneNumber)
-  const phoneNumberAddressID = SellLocationStore.useStoreState(
-    (state) => state.phoneNumberAddressID
+  const phoneNumberFillCount = SellLocationStore.useStoreState(
+    (state) => state.phoneNumberFillCount
   )
   const setPhoneNumber = SellLocationStore.useStoreActions((actions) => actions.setPhoneNumber)
   const [touched, setTouched] = useState(false)
@@ -19,8 +19,9 @@ export const SellContactFields: React.FC = () => {
         A specialist will contact you directly to discuss next steps.
       </Text>
       <PhoneInput
-        // PhoneInput reads its value only on mount, so it remounts to show a number from an address
-        key={phoneNumberAddressID}
+        // PhoneInput reads its value only on mount, so it remounts to show each number an address
+        // fills, including the same address filling it again after the field was cleared
+        key={phoneNumberFillCount}
         title="Mobile number"
         accessibilityLabel="Mobile number"
         autoComplete="tel"

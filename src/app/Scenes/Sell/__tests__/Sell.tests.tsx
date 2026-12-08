@@ -50,6 +50,7 @@ const SAVED_ADDRESS = {
   isDefault: true,
   phoneNumber: "212 555 0100",
   phoneNumberCountryCode: "US",
+  phoneNumberParsed: { countryCode: "1", display: "+12125550100" },
 }
 
 const NEW_PLACE = { id: "place-2", name: "1 Main St, Brooklyn, NY, USA" }
@@ -62,6 +63,7 @@ const NEW_ADDRESS = {
   postalCode: "11201",
   isDefault: false,
   phoneNumber: null,
+  phoneNumberParsed: null,
 }
 
 type BackPressHandler = Parameters<typeof BackHandler.addEventListener>[1]
@@ -1408,6 +1410,32 @@ describe("Sell", () => {
     })
     expect(await screen.findByText("Submitted!")).toBeOnTheScreen()
     expect(screen.getByText(/One of our specialists will reach out/)).toBeOnTheScreen()
+  })
+
+  it("fills the cleared phone number again when the same address is picked again", async () => {
+    const view = await renderSell()
+    await openAuctionConditionStep(view)
+    await fireEvent.press(screen.getByRole("radio", { name: /^Fair\./ }))
+    await fireEvent.press(screen.getByText("Continue"))
+    await resolveSave(view)
+    await resolveLocationStep(view, { internalID: "id-b4", artistNames: "Artist C" })
+    await waitFor(() =>
+      expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0100")
+    )
+
+    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "")
+    await fireEvent.press(screen.getByRole("radio", { name: /^Collector, 401 Broadway/ }))
+
+    // The field shows the number the store holds, so the user sees what will be saved
+    await waitFor(() =>
+      expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0100")
+    )
+    await fireEvent.press(screen.getByText("Submit for Review"))
+    expect(await resolveSave(view)).toEqual({
+      id: "resaleSubmission-id-b4",
+      userAddressID: "address-1",
+      phoneNumber: "+1 2125550100",
+    })
   })
 
   it("prefills the phone number saved on the submission rather than the address’s", async () => {

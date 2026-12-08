@@ -19,6 +19,7 @@ const ADDRESS: SellSavedAddress = {
   isDefault: true,
   phoneNumber: null,
   phoneNumberCountryCode: null,
+  phoneNumberParsed: null,
 }
 
 const TestShippingQuestions: React.FC<{ locationComplete?: boolean }> = ({

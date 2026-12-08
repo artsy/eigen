@@ -23,8 +23,8 @@ export type SellCourierHandoff = Exclude<ResaleSubmissionCourierHandoff, "%futur
 export interface SellLocationStoreModel {
   address: SellSavedAddress | null
   phoneNumber: string
-  /** The address that last filled the phone number */
-  phoneNumberAddressID: string | null
+  /** Counts the times an address filled the phone number, so the field can show each fill */
+  phoneNumberFillCount: number
   packaging: SellPackaging | null
   packer: SellPacker | null
   courierHandoff: SellCourierHandoff | null
@@ -42,35 +42,52 @@ export interface SellLocationStoreModel {
 
 /**
  * Adds the country prefix to a saved address's phone number, so it matches what PhoneInput sends.
- * Without the address's country code it falls back to the device's region, as PhoneInput does.
+ * Without a known country code for the address it falls back to the device's region, as
+ * PhoneInput does.
  */
 export const withDialCode = (phoneNumber: string, countryCode?: string | null) => {
   if (phoneNumber.trim().startsWith("+")) {
     return phoneNumber.trim()
   }
   const parsed = cleanUserPhoneNumber(phoneNumber)
-  const dialCode = countryIndex[countryCode?.toLowerCase() ?? parsed.countryCode]?.dialCode
+  const country =
+    (countryCode && countryIndex[countryCode.toLowerCase()]) || countryIndex[parsed.countryCode]
 
-  return dialCode ? `+${dialCode} ${parsed.phoneNumber}` : phoneNumber.trim()
+  return country?.dialCode ? `+${country.dialCode} ${parsed.phoneNumber}` : phoneNumber.trim()
+}
+
+/**
+ * A saved address's phone number in the format PhoneInput sends. The server parses it with the
+ * address's own region, so that comes first: parsing it on the device would use the device's
+ * region, which can keep a trunk prefix (a US "1 212 555 0100" on a UK phone).
+ */
+export const addressPhoneNumber = (address: SellSavedAddress) => {
+  const { countryCode, display } = address.phoneNumberParsed ?? {}
+
+  if (countryCode && display?.startsWith(`+${countryCode}`)) {
+    return `+${countryCode} ${display.slice(countryCode.length + 1)}`
+  }
+
+  return withDialCode(address.phoneNumber ?? "", address.phoneNumberCountryCode)
 }
 
 /** Selects the address, and fills the phone number from it when there is none yet */
 const selectAddress = (
-  state: Pick<SellLocationStoreModel, "address" | "phoneNumber" | "phoneNumberAddressID">,
+  state: Pick<SellLocationStoreModel, "address" | "phoneNumber" | "phoneNumberFillCount">,
   address: SellSavedAddress
 ) => {
   state.address = address
 
   if (!state.phoneNumber && address.phoneNumber) {
-    state.phoneNumber = withDialCode(address.phoneNumber, address.phoneNumberCountryCode)
-    state.phoneNumberAddressID = address.internalID
+    state.phoneNumber = addressPhoneNumber(address)
+    state.phoneNumberFillCount += 1
   }
 }
 
 export const sellLocationStoreModel: SellLocationStoreModel = {
   address: null,
   phoneNumber: "",
-  phoneNumberAddressID: null,
+  phoneNumberFillCount: 0,
   packaging: null,
   packer: null,
   courierHandoff: null,
