@@ -37,7 +37,16 @@ const prefetchRoute = async <TQuery extends OperationType>(
     return
   }
 
-  const module = routeScreens?.[result.module]
+  if (!routeScreens) {
+    if (__DEV__) {
+      console.warn(
+        "[queryPrefetching] can not prefetch because no screens were registered. Call initializeQueryPrefetchingScreens at app start."
+      )
+    }
+    return
+  }
+
+  const module = routeScreens[result.module]
 
   const queries = module?.queries
 
@@ -106,10 +115,13 @@ export const prefetchQuery = async <T extends Variables>({
   })
 }
 
-// Initializes the rate limiter because we load parameters from Echo.
-export const useInitializeQueryPrefetching = (screens: RouteScreens) => {
+/** Gives prefetching the queries of every screen. Call once, at app start. */
+export const initializeQueryPrefetchingScreens = (screens: RouteScreens) => {
   routeScreens = screens
+}
 
+// Initializes the rate limiter because we load parameters from Echo.
+export const useInitializeQueryPrefetching = () => {
   const echoRateLimit = useEchoMessage("EigenQueryPrefetchingRateLimit")
 
   useEffect(() => {
