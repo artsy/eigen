@@ -129,7 +129,8 @@ export const MyCollectionListingsEmptyState: React.FC = () => {
         Thought about selling?
       </Text>
       <Text variant="sm" color="mono60" textAlign="center">
-        Tell us which works you have considered selling, and we can support you from there.
+        Tell us which works you’ve considered selling. We’ll find the best way to sell each one, and
+        you set the price.
       </Text>
 
       <Flex mt={2}>
@@ -140,7 +141,7 @@ export const MyCollectionListingsEmptyState: React.FC = () => {
           iconPosition="right"
           onPress={() => navigate("/my-collection/sell")}
         >
-          Sell With Us
+          Sell with us
         </Button>
       </Flex>
     </Flex>

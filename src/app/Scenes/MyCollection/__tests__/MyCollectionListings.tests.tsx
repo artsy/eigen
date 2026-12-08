@@ -26,6 +26,8 @@ const resaleSubmission = (
     statusMessage?: string
     artistNames?: string
     isEditable?: boolean
+    missingRequirements?: string[]
+    priceListed?: string
   }
 ): { node: ResaleSubmissionNode } => ({
   node: {
@@ -33,6 +35,8 @@ const resaleSubmission = (
     isEditable: overrides.isEditable ?? false,
     state,
     statusMessage: overrides.statusMessage ?? "Status message",
+    missingRequirements: overrides.missingRequirements ?? [],
+    priceListed: overrides.priceListed ? { display: overrides.priceListed } : null,
     channel: overrides.channel ?? "MARKETPLACE",
     submittedArtwork: {
       artistNames: overrides.artistNames ?? "Artist Name",
@@ -55,7 +59,7 @@ describe("MyCollectionListings", () => {
     `,
   })
 
-  it("renders artist, title, status message and channel for each submission", async () => {
+  it("renders artist, title, status and channel for each submission", async () => {
     await renderWithRelay({
       Me: () => ({
         resaleSubmissionsConnection: {
@@ -63,13 +67,12 @@ describe("MyCollectionListings", () => {
             resaleSubmission("LISTED", {
               id: "1",
               artistNames: "Pablo Picasso",
-              statusMessage: "Your work is listed",
               channel: "MARKETPLACE",
+              priceListed: "US$3,200",
             }),
             resaleSubmission("AUCTION_REVIEW", {
               id: "2",
               artistNames: "Andy Warhol",
-              statusMessage: "In review for auction",
               channel: "AUCTION",
             }),
           ],
@@ -79,11 +82,13 @@ describe("MyCollectionListings", () => {
 
     expect(screen.getAllByTestId("my-collection-listing-row")).toHaveLength(2)
     expect(screen.getByText("Pablo Picasso")).toBeOnTheScreen()
-    expect(screen.getByText("Title 1")).toBeOnTheScreen()
-    expect(screen.getByText("Your work is listed")).toBeOnTheScreen()
+    expect(screen.getByText("Title 1, 2020")).toBeOnTheScreen()
+    expect(screen.getByText("Live on Artsy")).toBeOnTheScreen()
+    expect(screen.getByText("US$3,200 asking price")).toBeOnTheScreen()
     expect(screen.getByText("Artsy Listing")).toBeOnTheScreen()
     expect(screen.getByText("Andy Warhol")).toBeOnTheScreen()
-    expect(screen.getByText("In review for auction")).toBeOnTheScreen()
+    expect(screen.getByText("In review")).toBeOnTheScreen()
+    expect(screen.getByText("Specialist review · up to 5 days")).toBeOnTheScreen()
     expect(screen.getByText("Artnet Auction")).toBeOnTheScreen()
     expect(screen.queryByText("Thought about selling?")).not.toBeOnTheScreen()
   })
@@ -102,21 +107,26 @@ describe("MyCollectionListings", () => {
     expect(navigate).toHaveBeenCalledWith("/my-collection/resale-submissions/submission-7")
   })
 
-  it("offers Finish listing on an in-progress submission and opens the sell flow at it", async () => {
+  it("offers Continue listing on an in-progress submission and opens the sell flow at it", async () => {
     await renderWithRelay({
       Me: () => ({
         resaleSubmissionsConnection: {
           edges: [
-            resaleSubmission("ACCEPTED", { id: "submission-1", isEditable: true }),
+            resaleSubmission("ACCEPTED", {
+              id: "submission-1",
+              isEditable: true,
+              missingRequirements: ["price_listed_minor", "packaging"],
+            }),
             resaleSubmission("LISTED", { id: "submission-2" }),
           ],
         },
       }),
     })
 
-    expect(screen.getAllByText("Finish listing")).toHaveLength(1)
+    expect(screen.getByText("In progress · Step 2 of 3")).toBeOnTheScreen()
+    expect(screen.getAllByText("Continue listing")).toHaveLength(1)
 
-    await fireEvent.press(screen.getByText("Finish listing"))
+    await fireEvent.press(screen.getByText("Continue listing"))
 
     expect(navigate).toHaveBeenCalledWith("/my-collection/sell", {
       passProps: { resaleSubmissionID: "submission-1" },
@@ -158,7 +168,7 @@ describe("MyCollectionListingsEmptyState", () => {
     expect(screen.getByText("Thought about selling?")).toBeOnTheScreen()
     expect(screen.getByText("BETA")).toBeOnTheScreen()
 
-    await fireEvent.press(screen.getByText("Sell With Us"))
+    await fireEvent.press(screen.getByText("Sell with us"))
 
     expect(navigate).toHaveBeenCalledWith("/my-collection/sell")
   })
@@ -175,22 +185,20 @@ describe("MyCollectionListingsQueryRenderer", () => {
         MockPayloadGenerator.generate(operation, {
           Me: () => ({
             resaleSubmissionsConnection: {
-              edges: [
-                resaleSubmission("LISTED", { id: "1", statusMessage: "Your work is listed" }),
-              ],
+              edges: [resaleSubmission("LISTED", { id: "1" })],
             },
           }),
         })
       )
     })
-    expect(await screen.findByText("Your work is listed")).toBeOnTheScreen()
+    expect(await screen.findByText("Live on Artsy")).toBeOnTheScreen()
 
     await act(() => refreshMyCollection())
 
     expect(env.mock.getMostRecentOperation().request.node.operation.name).toBe(
       "MyCollectionListingsRefetchQuery"
     )
-    expect(screen.getByText("Your work is listed")).toBeOnTheScreen()
+    expect(screen.getByText("Live on Artsy")).toBeOnTheScreen()
   })
 
   it("shows the failure view when me is null", async () => {
