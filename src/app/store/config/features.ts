@@ -253,7 +253,7 @@ export const features = {
   },
   AREnableArtistStory: {
     description: "Show the artist's Story on the artist screen",
-    readyForRelease: false,
+    readyForRelease: true,
     showInDevMenu: true,
     echoFlagKey: "AREnableArtistStory",
   },
