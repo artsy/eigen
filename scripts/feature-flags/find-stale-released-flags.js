@@ -5,7 +5,8 @@
 
 /**
  * Lists the feature flags that are safe to clean up: released (`readyForRelease: true`) for
- * longer than the given number of days, switched on in Echo, and with no cleanup PR yet.
+ * longer than the given number of days, switched on in Echo, not marked `longLived: true`, and
+ * with no cleanup PR yet.
  *
  * Used by .github/workflows/cleanup-released-feature-flags.yml. Prints a JSON array of flag names.
  *
@@ -24,11 +25,11 @@ const BRANCH_PREFIX = "feature-flag-cleanup/"
 
 /**
  * Parses the `features` object of features.ts.
- * Returns each flag with its echo key, whether it's released, and the 1-based line of its
- * `readyForRelease` entry.
+ * Returns each flag with its echo key, whether it's released or long-lived, and the 1-based line
+ * of its `readyForRelease` entry.
  *
  * @param {string} content
- * @returns {{ name: string, readyForRelease: boolean, echoFlagKey?: string, readyForReleaseLine?: number }[]}
+ * @returns {{ name: string, readyForRelease: boolean, longLived?: boolean, echoFlagKey?: string, readyForReleaseLine?: number }[]}
  */
 function parseFlags(content) {
   const lines = content.split("\n")
@@ -59,6 +60,9 @@ function parseFlags(content) {
       current.readyForRelease = readyMatch[1] === "true"
       current.readyForReleaseLine = i + 1
     }
+    if (/^\s*longLived:\s*true\b/.test(line)) {
+      current.longLived = true
+    }
     const echoMatch = line.match(/^\s*echoFlagKey:\s*"(\w+)"/)
     if (echoMatch) {
       current.echoFlagKey = echoMatch[1]
@@ -86,6 +90,8 @@ function selectStaleFlags({ flags, releasedAt, echoValues, hasCleanupPR, now, mi
 
   for (const flag of flags) {
     if (!flag.readyForRelease || !flag.readyForReleaseLine) continue
+    // Kept on purpose, as a remote switch.
+    if (flag.longLived) continue
     // Only clean up flags that are on for everyone. A released flag that's off in Echo was
     // probably switched off on purpose.
     if (!flag.echoFlagKey || echoValues[flag.echoFlagKey] !== true) continue

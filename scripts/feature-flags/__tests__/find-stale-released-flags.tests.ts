@@ -75,6 +75,27 @@ describe("parseFlags", () => {
     expect(() => parseFlags("export const other = {}")).toThrow()
   })
 
+  it("reads longLived", () => {
+    const flags = parseFlags(`
+export const features = {
+  ARKeep: {
+    readyForRelease: true,
+    echoFlagKey: "ARKeep",
+    longLived: true,
+  },
+}
+`)
+    expect(flags).toEqual([
+      {
+        name: "ARKeep",
+        readyForRelease: true,
+        readyForReleaseLine: 4,
+        echoFlagKey: "ARKeep",
+        longLived: true,
+      },
+    ])
+  })
+
   it("ignores readyForRelease and echoFlagKey that don't start a line, such as in a comment", () => {
     const flags = parseFlags(`
 export const features = {
@@ -142,6 +163,26 @@ describe("selectStaleFlags", () => {
 
   it("keeps only flags released long enough ago, on in Echo, with no cleanup PR", () => {
     expect(select()).toEqual([{ name: "AROldReleased", releasedAt: "2026-01-01T00:00:00.000Z" }])
+  })
+
+  it("skips long-lived flags", () => {
+    const result = selectStaleFlags({
+      flags: [
+        {
+          name: "ARKeep",
+          readyForRelease: true,
+          readyForReleaseLine: 1,
+          echoFlagKey: "ARKeep",
+          longLived: true,
+        },
+      ],
+      releasedAt: () => new Date("2020-01-01T00:00:00Z"),
+      echoValues: { ARKeep: true },
+      hasCleanupPR: () => false,
+      now,
+      minAgeDays: 60,
+    })
+    expect(result).toEqual([])
   })
 
   it("skips flags missing from Echo", () => {

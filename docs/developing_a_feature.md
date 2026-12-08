@@ -171,6 +171,18 @@ Then when you mark the feature as being ready for release you can link the featu
 
 [Here](https://github.com/artsy/echo/pull/70/files) is an example PR for how to do that.
 
+### Keep a flag as a remote switch
+
+A workflow (`.github/workflows/cleanup-released-feature-flags.yml`) opens a PR to remove each flag that has been released for over two months and is on in Echo. If you want to keep a released flag so you can turn the feature off without a release, mark it `longLived: true` and the workflow will skip it.
+
+```diff
+   AREnableViewPortPrefetching: {
+     readyForRelease: true,
+     echoFlagKey: "AREnableViewPortPrefetching",
++    longLived: true,
+   },
+```
+
 ## Remove a Feature Flag
 
 Once the feature flag is no longer needed:

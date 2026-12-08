@@ -24,6 +24,11 @@ export interface FeatureDescriptorReadyForRelease {
    * Make sure to add the flag to echo before setting this value. Then run `./scripts/setup/update-echo`.
    */
   readonly echoFlagKey: string
+  /**
+   * Set longLived to `true` to keep a released flag as a remote switch, for example to turn
+   * something off without a release. The flag cleanup job never removes these flags.
+   */
+  readonly longLived?: boolean
 }
 
 interface FeatureDescriptorNotReadyForRelease {
@@ -70,6 +75,7 @@ export const features = {
     description: "Send additional events to Sift on Android",
     readyForRelease: true,
     echoFlagKey: "AREnableAdditionalSiftAndroidTracking",
+    longLived: true,
   },
   AREnableAuctionHeaderAlertCTA: {
     description: "Enable Auction Header Alert CTA",
@@ -133,6 +139,7 @@ export const features = {
     readyForRelease: true,
     showInDevMenu: true,
     echoFlagKey: "AREnableViewPortPrefetching",
+    longLived: true,
   },
   AREnableHidingDislikedArtworks: {
     description: "Enable hiding disliked artworks",

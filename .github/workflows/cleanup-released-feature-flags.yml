@@ -102,11 +102,17 @@ jobs:
               exit 1
             fi
             # Only flags in the `features` object, not dev toggles.
-            if ! node -e '
+            status=0
+            node -e '
               const { parseFlags } = require("./scripts/feature-flags/find-stale-released-flags.js")
               const flags = parseFlags(require("fs").readFileSync("src/app/store/config/features.ts", "utf8"))
-              process.exit(flags.some((f) => f.name === process.argv[1]) ? 0 : 1)
-            ' "$FLAG"; then
+              const flag = flags.find((f) => f.name === process.argv[1])
+              process.exit(!flag ? 1 : flag.longLived ? 2 : 0)
+            ' "$FLAG" || status=$?
+            if [ "$status" -eq 2 ]; then
+              echo "::error::$FLAG is marked longLived: true in features.ts, so it is kept on purpose."
+              exit 1
+            elif [ "$status" -ne 0 ]; then
               echo "::error::$FLAG is not in the features object of src/app/store/config/features.ts"
               exit 1
             fi
