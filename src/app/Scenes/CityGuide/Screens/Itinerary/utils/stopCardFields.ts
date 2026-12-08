@@ -8,8 +8,8 @@ import {
   ITINERARY_STOP_CATEGORY_LABELS,
   ItineraryStop,
 } from "app/Scenes/CityGuide/Screens/Itinerary/utils/itineraryTypes"
-import { Fair, Show } from "app/Scenes/CityGuide/utils/types"
 import { DateTime } from "luxon"
+import type { Fair, Show } from "app/Scenes/CityGuide/utils/types"
 
 const MUSEUM_EMOJI = "🏛"
 

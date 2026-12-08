@@ -1,14 +1,11 @@
-import {
-  BucketResults,
-  SavedOptions,
-} from "app/Scenes/CityGuide/utils/bucketCityResults"
+import { BucketResults, SavedOptions } from "app/Scenes/CityGuide/utils/bucketCityResults"
 import { cityTabs } from "app/Scenes/CityGuide/utils/cityTabs"
 import {
   convertCityToGeoJSON,
   fairToGeoCityFairs,
   showsToGeoCityShow,
 } from "app/Scenes/CityGuide/utils/convertCityToGeoJSON"
-import { FeatureCollections, Show } from "app/Scenes/CityGuide/utils/types"
+import type { FeatureCollections, Show } from "app/Scenes/CityGuide/utils/types"
 
 export const buildFeatureCollections = (
   newBucketResults: BucketResults,

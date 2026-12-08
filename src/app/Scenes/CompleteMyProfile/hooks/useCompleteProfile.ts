@@ -3,11 +3,6 @@ import { RouteProp, useNavigation, useRoute } from "@react-navigation/native"
 import { UpdateMyProfileInput } from "__generated__/useUpdateMyProfileMutation.graphql"
 import { useToast } from "app/Components/Toast/toastHook"
 import {
-  CompleteMyProfileNavigationRoutes,
-  CompleteMyProfileNavigationStack,
-  Routes,
-} from "app/Scenes/CompleteMyProfile/CompleteMyProfile"
-import {
   CompleteMyProfileStore,
   ProgressState,
 } from "app/Scenes/CompleteMyProfile/CompleteMyProfileProvider"
@@ -16,6 +11,11 @@ import { popToRoot, goBack as systemGoBack } from "app/system/navigation/navigat
 import { useUpdateMyProfile } from "app/utils/mutations/useUpdateMyProfile"
 import { useMemo } from "react"
 import { useTracking } from "react-tracking"
+import type {
+  CompleteMyProfileNavigationRoutes,
+  CompleteMyProfileNavigationStack,
+  Routes,
+} from "app/Scenes/CompleteMyProfile/CompleteMyProfile"
 
 // Hook responsible for navigating between the steps of the profile completion process
 // and saving the user's progress

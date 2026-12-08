@@ -1,9 +1,9 @@
 import { Box, Text } from "@artsy/palette-mobile"
 import { CaretButton } from "app/Components/Buttons/CaretButton"
 import { CityGuideEvent } from "app/Scenes/CityGuide/Components/CityGuideEvent"
-import { Show } from "app/Scenes/CityGuide/utils/types"
-// eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
+import type { Show } from "app/Scenes/CityGuide/utils/types"
+// eslint-disable-next-line no-restricted-imports
 
 export interface Props {
   title: string

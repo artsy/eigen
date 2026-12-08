@@ -19,7 +19,6 @@ import { useToast } from "app/Components/Toast/toastHook"
 import { AuthContext } from "app/Scenes/Onboarding/Screens/Auth/AuthContext"
 import { useAuthNavigation } from "app/Scenes/Onboarding/Screens/Auth/hooks/useAuthNavigation"
 import { useInputAutofocus } from "app/Scenes/Onboarding/Screens/Auth/hooks/useInputAutofocus"
-import { OnboardingNavigationStack } from "app/Scenes/Onboarding/Screens/Onboarding"
 import { GlobalStore } from "app/store/GlobalStore"
 import { useSocialLogin } from "app/utils/auth/socialSignInHelpers"
 import { osMajorVersion } from "app/utils/platformUtil"
@@ -29,6 +28,7 @@ import React, { useEffect, useRef, useState } from "react"
 import { PixelRatio, Platform } from "react-native"
 import { Easing } from "react-native-reanimated"
 import * as Yup from "yup"
+import type { OnboardingNavigationStack } from "app/Scenes/Onboarding/Screens/Onboarding"
 
 interface LoginEmailFormValues {
   email: string

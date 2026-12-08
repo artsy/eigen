@@ -1,8 +1,8 @@
 import { fireEvent, screen } from "@testing-library/react-native"
 import { CityGuideSavedEventSection } from "app/Scenes/CityGuide/Components/CityGuideSavedEventSection"
-import { Show } from "app/Scenes/CityGuide/utils/types"
 import { navigate } from "app/system/navigation/navigate"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
+import type { Show } from "app/Scenes/CityGuide/utils/types"
 
 const show = (slug: string) => ({ slug, name: slug }) as unknown as Show
 

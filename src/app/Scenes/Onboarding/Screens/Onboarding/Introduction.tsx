@@ -10,7 +10,6 @@ import { ArtworkMontageStep } from "./Components/ArtworkMontageStep"
 import { BrowsePromptStep } from "./Components/BrowsePromptStep"
 import { Experience, QuestionStep } from "./Components/QuestionStep"
 import { WelcomeStep, WelcomeStepScreenQuery } from "./Components/WelcomeStep"
-import { NavigationStack } from "./Onboarding"
 import {
   STEP_ARTWORK_MONTAGE,
   STEP_BACKDROPS,
@@ -19,6 +18,7 @@ import {
   STEP_WELCOME,
   useConfig,
 } from "./config"
+import type { NavigationStack } from "./Onboarding"
 
 export const Introduction: React.FC = () => {
   const { replace, navigate } = useNavigation<NativeStackNavigationProp<NavigationStack>>()

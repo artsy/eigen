@@ -3,7 +3,7 @@ import { BackButton } from "app/system/navigation/BackButton"
 import { useScreenDimensions } from "app/utils/hooks"
 import { KeyboardAwareForm } from "app/utils/keyboard/KeyboardAwareForm"
 import { useFormikContext } from "formik"
-import { ForgotPasswordFormProps, ForgotPasswordValuesSchema } from "./ForgotPassword"
+import type { ForgotPasswordFormProps, ForgotPasswordValuesSchema } from "./ForgotPassword"
 
 export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
   navigation,

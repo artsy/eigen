@@ -1,7 +1,6 @@
 import notifee, { AuthorizationStatus, Event, EventType } from "@notifee/react-native"
 import messaging, { FirebaseMessagingTypes } from "@react-native-firebase/messaging"
 import { internal_navigationRef } from "app/Navigation/navigationRef"
-import { PushNotification } from "app/system/notifications/usePushNotifications"
 import {
   conversationIDFromRoute,
   conversationIDFromURL,
@@ -9,6 +8,7 @@ import {
 // eslint-disable-next-line no-restricted-imports
 import { useEffect } from "react"
 import { Platform } from "react-native"
+import type { PushNotification } from "app/system/notifications/usePushNotifications"
 
 /**
  * This hook is used to listen to listen to push notifications and display them

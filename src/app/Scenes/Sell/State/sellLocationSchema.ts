@@ -1,9 +1,9 @@
-import {
+import * as Yup from "yup"
+import type {
   SellCourierHandoff,
   SellPackaging,
   SellPacker,
 } from "app/Scenes/Sell/State/SellLocationStore"
-import * as Yup from "yup"
 
 const locationFields = {
   address: Yup.object().nullable().required(),

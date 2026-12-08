@@ -28,7 +28,7 @@ import { inferSeriesName } from "app/Scenes/SavedSearchAlert/helpers"
 import { Metric } from "app/Scenes/Search/UserPrefsModel"
 import { gravityArtworkMediumCategories } from "app/utils/artworkMediumCategories"
 import { compact, flatten, isNil, isUndefined, keyBy } from "lodash"
-import { SavedSearchPill } from "./SavedSearchAlertModel"
+import type { SavedSearchPill } from "./SavedSearchAlertModel"
 
 interface ExtractFromCriteriaOptions {
   attributes: SearchCriteriaAttributes

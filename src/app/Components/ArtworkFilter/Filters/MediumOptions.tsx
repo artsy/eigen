@@ -1,6 +1,5 @@
 import { toTitleCase } from "@artsy/to-title-case"
 import { StackScreenProps } from "@react-navigation/stack"
-import { ArtworkFilterNavigationStack } from "app/Components/ArtworkFilter"
 import {
   AggregateOption,
   aggregationForFilter,
@@ -14,6 +13,7 @@ import {
   useSelectedOptionsDisplay,
 } from "app/Components/ArtworkFilter/ArtworkFilterStore"
 import { SingleSelectOptionScreen } from "./SingleSelectOption"
+import type { ArtworkFilterNavigationStack } from "app/Components/ArtworkFilter"
 
 type MediumOptionsScreenProps = StackScreenProps<
   ArtworkFilterNavigationStack,

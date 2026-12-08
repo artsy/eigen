@@ -15,7 +15,6 @@ import { HomeViewSectionCardQuery } from "__generated__/HomeViewSectionCardQuery
 import { HomeViewSectionCard_section$key } from "__generated__/HomeViewSectionCard_section.graphql"
 import { HeroUnit } from "app/Scenes/HomeView/Components/HeroUnit"
 import { HomeViewSectionSentinel } from "app/Scenes/HomeView/Components/HomeViewSectionSentinel"
-import { SectionSharedProps } from "app/Scenes/HomeView/Sections/Section"
 import { useHomeViewTracking } from "app/Scenes/HomeView/hooks/useHomeViewTracking"
 import { GlobalStore } from "app/store/GlobalStore"
 import { RouterLink } from "app/system/navigation/RouterLink"
@@ -24,6 +23,7 @@ import { memo } from "react"
 import { isTablet as isTabletDeviceInfo } from "react-native-device-info"
 import LinearGradient from "react-native-linear-gradient"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
+import type { SectionSharedProps } from "app/Scenes/HomeView/Sections/Section"
 
 interface HomeViewSectionCardProps {
   section: HomeViewSectionCard_section$key

@@ -1,6 +1,5 @@
 import { Box, Button, Flex, Text, useColor } from "@artsy/palette-mobile"
 import { CityGuideEventArtworkRailQueryRenderer } from "app/Scenes/CityGuide/Components/CityGuideEventArtworkRail"
-import { Show } from "app/Scenes/CityGuide/utils/types"
 // eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
 import { exhibitionDates } from "app/utils/exhibitionPeriodParser"
@@ -8,6 +7,7 @@ import { useFollowShow } from "app/utils/mutations/useFollowShow"
 import { Schema } from "app/utils/track"
 import { TouchableWithoutFeedback } from "react-native"
 import { useTracking } from "react-tracking"
+import type { Show } from "app/Scenes/CityGuide/utils/types"
 
 const TEXT_CONTAINER_WIDTH = 200
 

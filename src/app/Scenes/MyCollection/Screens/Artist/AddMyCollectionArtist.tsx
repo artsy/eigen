@@ -3,12 +3,12 @@ import { RouteProp, useIsFocused, useNavigation, useRoute } from "@react-navigat
 import { StackNavigationProp } from "@react-navigation/stack"
 import { AbandonFlowModal } from "app/Components/AbandonFlowModal"
 import { NavigationHeader } from "app/Components/NavigationHeader"
-import { ArtworkFormScreen } from "app/Scenes/MyCollection/Screens/ArtworkForm/MyCollectionArtworkForm"
 import { KeyboardAwareForm } from "app/utils/keyboard/KeyboardAwareForm"
 import { useFormik } from "formik"
 import React, { useEffect, useRef, useState } from "react"
 import { KeyboardAwareScrollViewRef, KeyboardController } from "react-native-keyboard-controller"
 import * as Yup from "yup"
+import type { ArtworkFormScreen } from "app/Scenes/MyCollection/Screens/ArtworkForm/MyCollectionArtworkForm"
 
 export interface MyCollectionCustomArtistSchema {
   name: string

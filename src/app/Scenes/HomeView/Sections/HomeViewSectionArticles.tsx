@@ -5,13 +5,13 @@ import { HomeViewSectionArticles_section$key } from "__generated__/HomeViewSecti
 import { CardWithMetaDataSkeleton as SkeletonArticleCard } from "app/Components/Cards/CardWithMetaData"
 import { ArticlesRail } from "app/Scenes/HomeView/Components/ArticlesRail"
 import { HomeViewSectionSentinel } from "app/Scenes/HomeView/Components/HomeViewSectionSentinel"
-import { SectionSharedProps } from "app/Scenes/HomeView/Sections/Section"
 import { useHomeViewTracking } from "app/Scenes/HomeView/hooks/useHomeViewTracking"
 import { NoFallback, withSuspense } from "app/utils/hooks/withSuspense"
 import { useMemoizedRandom } from "app/utils/placeholders"
 import { times } from "lodash"
 import { memo } from "react"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
+import type { SectionSharedProps } from "app/Scenes/HomeView/Sections/Section"
 
 interface HomeViewSectionArticlesProps {
   section: HomeViewSectionArticles_section$key

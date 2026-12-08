@@ -1,5 +1,4 @@
 import { StackScreenProps } from "@react-navigation/stack"
-import { ArtworkFilterNavigationStack } from "app/Components/ArtworkFilter"
 import {
   aggregationForFilter,
   AggregationName,
@@ -16,6 +15,7 @@ import { sortBy } from "lodash"
 import { useCallback, useMemo } from "react"
 import { MultiSelectOptionScreen } from "./MultiSelectOption"
 import { useMultiSelect } from "./useMultiSelect"
+import type { ArtworkFilterNavigationStack } from "app/Components/ArtworkFilter"
 
 type ArtistIDsArtworksOptionsScreenProps = StackScreenProps<
   ArtworkFilterNavigationStack,
