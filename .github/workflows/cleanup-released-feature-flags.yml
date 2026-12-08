@@ -5,7 +5,8 @@ name: 🧹 Clean up released feature flags
 # agent remove each one in its own PR.
 #
 # - Candidates come from scripts/feature-flags/find-stale-released-flags.js, oldest first.
-# - A flag that already has a cleanup PR, open or closed, is skipped. To keep a flag, close its PR.
+# - Flags marked `longLived: true` in features.ts are kept on purpose and never cleaned up.
+# - A flag that already has a cleanup PR, open or closed, is skipped. Closing a PR also keeps the flag.
 # - The agent only edits files, with a read-only GitHub token. Its changes leave cleanup-flag as a
 #   patch; open-pr applies it to a fresh checkout, checks it, and pushes `feature-flag-cleanup/<FlagName>`
 #   with the PAT, with git hooks off and without running any repo code.
@@ -22,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       flag:
-        description: "Clean up this flag only, from the features object (skips the age and Echo checks, and closed cleanup PRs)"
+        description: "Clean up this flag only, from the features object (skips the age and Echo checks, and closed cleanup PRs; refuses longLived flags)"
         required: false
         type: string
       max_flags:
@@ -105,12 +106,21 @@ jobs:
             status=0
             node -e '
               const { parseFlags } = require("./scripts/feature-flags/find-stale-released-flags.js")
-              const flags = parseFlags(require("fs").readFileSync("src/app/store/config/features.ts", "utf8"))
+              let flags
+              try {
+                flags = parseFlags(require("fs").readFileSync("src/app/store/config/features.ts", "utf8"))
+              } catch (error) {
+                console.error(error)
+                process.exit(3)
+              }
               const flag = flags.find((f) => f.name === process.argv[1])
               process.exit(!flag ? 1 : flag.longLived ? 2 : 0)
             ' "$FLAG" || status=$?
             if [ "$status" -eq 2 ]; then
               echo "::error::$FLAG is marked longLived: true in features.ts, so it is kept on purpose."
+              exit 1
+            elif [ "$status" -eq 3 ]; then
+              echo "::error::Couldn't parse src/app/store/config/features.ts (see the error above)."
               exit 1
             elif [ "$status" -ne 0 ]; then
               echo "::error::$FLAG is not in the features object of src/app/store/config/features.ts"
