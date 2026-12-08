@@ -9,6 +9,7 @@ import { createStackNavigator, StackNavigationProp } from "@react-navigation/sta
 import { useNavigationTheme } from "app/Navigation/useNavigationTheme"
 import { SellHeader, SellRoute } from "app/Scenes/Sell/Components/SellHeader"
 import { Condition } from "app/Scenes/Sell/Screens/Condition"
+import { EditListing } from "app/Scenes/Sell/Screens/EditListing"
 import { LocationAndContact } from "app/Scenes/Sell/Screens/LocationAndContact"
 import { SelectWorks } from "app/Scenes/Sell/Screens/SelectWorks"
 import { SellFlowStore } from "app/Scenes/Sell/State/SellFlowStore"
@@ -22,6 +23,7 @@ export type SellNavigationRoutes = {
   SelectWorks: { showWorksSummary?: boolean } | undefined
   Condition: undefined
   LocationAndContact: undefined
+  EditListing: undefined
 }
 
 export type SellNavigationProp = StackNavigationProp<SellNavigationRoutes>
@@ -30,9 +32,18 @@ const Stack = createStackNavigator<SellNavigationRoutes>()
 
 interface SellProps {
   resaleSubmissionID?: string
+  /** Opens steps 2 and 3 on one screen, for a listing that already has its answers */
+  editing?: boolean
 }
 
-export const Sell: React.FC<SellProps> = ({ resaleSubmissionID }) => {
+const getInitialRouteName = ({ resaleSubmissionID, editing }: SellProps) => {
+  if (!resaleSubmissionID) {
+    return "SelectWorks"
+  }
+  return editing ? "EditListing" : "Condition"
+}
+
+export const Sell: React.FC<SellProps> = ({ resaleSubmissionID, editing }) => {
   const enableSell = useFeatureFlag("AREnableSellMyCollectionArtwork")
 
   // Deep links reach this route without going through the flagged Sell button
@@ -50,7 +61,7 @@ export const Sell: React.FC<SellProps> = ({ resaleSubmissionID }) => {
 
   return (
     <SellFlowStore.Provider runtimeModel={{ activeResaleSubmissionID: resaleSubmissionID ?? null }}>
-      <SellNavigator initialRouteName={resaleSubmissionID ? "Condition" : "SelectWorks"} />
+      <SellNavigator initialRouteName={getInitialRouteName({ resaleSubmissionID, editing })} />
     </SellFlowStore.Provider>
   )
 }
@@ -84,6 +95,7 @@ const SellNavigator: React.FC<{ initialRouteName: keyof SellNavigationRoutes }> 
               <Stack.Screen name="SelectWorks" component={SelectWorks} />
               <Stack.Screen name="Condition" component={Condition} />
               <Stack.Screen name="LocationAndContact" component={LocationAndContact} />
+              <Stack.Screen name="EditListing" component={EditListing} />
             </Stack.Navigator>
           </Flex>
         </BottomSheetModalProvider>

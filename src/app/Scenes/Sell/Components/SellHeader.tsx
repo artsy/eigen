@@ -28,6 +28,7 @@ export const SellHeader: React.FC<SellHeaderProps> = ({ route, navigationRef }) 
     route.name === "SelectWorks" &&
     !!(route.params as SellNavigationRoutes["SelectWorks"])?.showWorksSummary
   const isFirstScreen = !isWorksSummary && !navigationRef.canGoBack()
+  const isEditing = route.name === "EditListing"
   // Only Step 1 holds no answers yet, so it’s the only first screen that closes without asking
   const closesWithoutAsking = isFirstScreen && route.name === "SelectWorks"
 
@@ -43,11 +44,19 @@ export const SellHeader: React.FC<SellHeaderProps> = ({ route, navigationRef }) 
   }
 
   const handleClose = useCallback(() => {
+    if (isEditing) {
+      Alert.alert("Leave without saving?", "Your changes to this listing won’t be saved.", [
+        { text: "Keep editing", style: "cancel" },
+        { text: "Leave", style: "destructive", onPress: () => dismissModal() },
+      ])
+      return
+    }
+
     Alert.alert("Leave this flow?", "Your progress on this submission won’t be saved.", [
       { text: "Keep going", style: "cancel" },
       { text: "Leave", style: "destructive", onPress: () => dismissModal() },
     ])
-  }, [])
+  }, [isEditing])
 
   // Android back on a first screen skips the inner stack’s beforeRemove and closes the modal
   const handleHardwareBack = useCallback(() => {
@@ -64,9 +73,9 @@ export const SellHeader: React.FC<SellHeaderProps> = ({ route, navigationRef }) 
   return (
     <Flex bg="mono0" px={2} pb={1} gap={2} style={{ paddingTop: top + space(1) }}>
       <Flex flexDirection="row" justifyContent="center" alignItems="center" gap={1} px={4}>
-        <Text variant="sm-display">Sell</Text>
+        <Text variant="sm-display">{isEditing ? "Edit listing" : "Sell"}</Text>
 
-        <SellBadge>Beta</SellBadge>
+        {!isEditing && <SellBadge>Beta</SellBadge>}
 
         {!isFirstScreen && (
           <Flex position="absolute" left={0}>
@@ -83,7 +92,7 @@ export const SellHeader: React.FC<SellHeaderProps> = ({ route, navigationRef }) 
         </Flex>
       </Flex>
 
-      <SellStepper currentStepIndex={currentStepIndex} />
+      {!isEditing && <SellStepper currentStepIndex={currentStepIndex} />}
     </Flex>
   )
 }

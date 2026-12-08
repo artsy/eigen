@@ -286,6 +286,82 @@ describe("Sell", () => {
     expect(screen.queryByText("Step 1 · Decide Which Works to Sell")).not.toBeOnTheScreen()
   })
 
+  describe("editing a listing", () => {
+    const artwork = { internalID: "id-a2", artistNames: "Artist A" }
+    const savedAnswers = {
+      condition: { value: "GOOD" },
+      priceListed: { major: 3200 },
+      notes: "Signed on the back",
+      packaging: "FRAMED",
+      packer: "SELLER",
+      courierHandoff: "COURIER_PICKUP",
+    }
+
+    const renderEditListing = () =>
+      renderWithRelay(
+        {
+          ...activeWorkResolvers(artwork, savedAnswers),
+          Me: () => ({ id: "me", addressConnection: { edges: [{ node: SAVED_ADDRESS }] } }),
+        },
+        { resaleSubmissionID: "resaleSubmission-id-a2", editing: true }
+      )
+
+    it("shows steps 2 and 3 on one screen, filled in with the saved answers", async () => {
+      await renderEditListing()
+
+      expect(await screen.findByText("Edit listing")).toBeOnTheScreen()
+      expect(screen.queryByLabelText("Step 2 of 3")).not.toBeOnTheScreen()
+      expect(screen.getByText("Step 2 · Condition & Price")).toBeOnTheScreen()
+      expect(screen.getByText("Step 3 · Shipping Options")).toBeOnTheScreen()
+
+      expect(screen.getByRole("radio", { name: /^Good\./ })).toBeChecked()
+      expect(screen.getByLabelText("Asking price")).toHaveDisplayValue("3,200")
+      expect(screen.getByLabelText("Notes")).toHaveDisplayValue("Signed on the back")
+      for (const option of [/^Framed\./, /^I’ll pack it\./, /^Courier needs to collect\./]) {
+        expect(screen.getByRole("radio", { name: option })).toBeChecked()
+      }
+      await waitFor(() =>
+        expect(screen.getByRole("radio", { name: /^Collector, 401 Broadway/ })).toBeChecked()
+      )
+    })
+
+    it("saves both steps in one call, then closes", async () => {
+      const view = await renderEditListing()
+
+      await fireEvent.press(await screen.findByRole("radio", { name: /^Rolled\./ }))
+      await fireEvent.changeText(screen.getByLabelText("Asking price"), "3500")
+      await waitFor(() => expect(screen.getByText("Save changes")).toBeEnabled())
+      await fireEvent.press(screen.getByText("Save changes"))
+
+      expect(await resolveSave(view)).toEqual({
+        id: "resaleSubmission-id-a2",
+        condition: "GOOD",
+        notes: "Signed on the back",
+        priceListed: "3500",
+        userAddressID: "address-1",
+        packaging: "ROLLED",
+        packer: "SELLER",
+        courierHandoff: "COURIER_PICKUP",
+      })
+      await waitFor(() => expect(dismissModal).toHaveBeenCalledTimes(1))
+      expect(mockShowToast).toHaveBeenCalledWith("Your listing has been updated.", "bottom")
+    })
+
+    it("asks before closing without saving", async () => {
+      const alertSpy = jest.spyOn(Alert, "alert")
+      await renderEditListing()
+
+      await fireEvent.press(await screen.findByLabelText("Close"))
+
+      expect(alertSpy).toHaveBeenCalledWith(
+        "Leave without saving?",
+        "Your changes to this listing won’t be saved.",
+        expect.any(Array)
+      )
+      expect(dismissModal).not.toHaveBeenCalled()
+    })
+  })
+
   it("fills steps 2 and 3 in with the answers saved on the submission", async () => {
     const savedAnswers = {
       condition: { value: "GOOD" },

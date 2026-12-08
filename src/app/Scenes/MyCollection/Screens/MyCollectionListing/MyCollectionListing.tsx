@@ -101,7 +101,7 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({ resale
                   variant="outline"
                   onPress={() =>
                     navigate("/my-collection/sell", {
-                      passProps: { resaleSubmissionID: internalID },
+                      passProps: { resaleSubmissionID: internalID, editing: true },
                     })
                   }
                 >
