@@ -56,7 +56,11 @@ export const sellLocationStoreModel: SellLocationStoreModel = {
   }),
 }
 
-export const SellLocationStore = createContextStore<SellLocationStoreModel>((runtimeModel) => ({
+export const SellLocationStore = createContextStore<
+  SellLocationStoreModel,
+  {},
+  Partial<SellLocationStoreModel>
+>((runtimeModel) => ({
   ...sellLocationStoreModel,
   ...runtimeModel,
 }))
