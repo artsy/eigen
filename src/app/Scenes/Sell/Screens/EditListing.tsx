@@ -1,4 +1,4 @@
-import { Flex, Separator, Text } from "@artsy/palette-mobile"
+import { Flex, Text } from "@artsy/palette-mobile"
 import { EditListingQuery } from "__generated__/EditListingQuery.graphql"
 import { useToast } from "app/Components/Toast/toastHook"
 import { SellConditionSection } from "app/Scenes/Sell/Components/SellConditionSection"
@@ -7,7 +7,6 @@ import { SellFormLayout } from "app/Scenes/Sell/Components/SellFormLayout"
 import { SellLocationFields } from "app/Scenes/Sell/Components/SellLocationFields"
 import { SellPriceSection } from "app/Scenes/Sell/Components/SellPriceSection"
 import { SellShippingQuestions } from "app/Scenes/Sell/Components/SellShippingQuestions"
-import { SellStepIntro } from "app/Scenes/Sell/Components/SellStepIntro"
 import { SellUploadProgress } from "app/Scenes/Sell/Components/SellUploadProgress"
 import { SellWorkCard } from "app/Scenes/Sell/Components/SellWorkCard"
 import { SellConditionStore, toSavedPhotoIDs } from "app/Scenes/Sell/State/SellConditionStore"
@@ -133,7 +132,6 @@ const EditListingForm: React.FC<{
         <SellWorkCard artwork={artwork} resaleSubmission={resaleSubmission} />
       </Flex>
 
-      <SellStepIntro stepName="Condition" channelKind={channelKind} px={2} />
       <SellConditionSection photosDisabled={saving} />
       {!!isMarketplace && (
         <Flex px={2} pt={4}>
@@ -144,10 +142,7 @@ const EditListingForm: React.FC<{
         </Flex>
       )}
 
-      <Separator my={4} />
-
-      <SellStepIntro stepName="LocationAndContact" channelKind={channelKind} px={2} />
-      <Flex px={2} pb={4} gap={2}>
+      <Flex px={2} pt={4} pb={4} gap={2}>
         <Text variant="md">{isMarketplace ? "Shipping" : "Location"}</Text>
         <SellLocationFields me={me} />
       </Flex>

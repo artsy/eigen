@@ -306,13 +306,12 @@ describe("Sell", () => {
         { resaleSubmissionID: "resaleSubmission-id-a2", editing: true }
       )
 
-    it("shows steps 2 and 3 on one screen, filled in with the saved answers", async () => {
+    it("shows the condition, price and shipping answers on one screen, filled in", async () => {
       await renderEditListing()
 
       expect(await screen.findByText("Edit listing")).toBeOnTheScreen()
       expect(screen.queryByLabelText("Step 2 of 3")).not.toBeOnTheScreen()
-      expect(screen.getByText("Step 2 · Condition & Price")).toBeOnTheScreen()
-      expect(screen.getByText("Step 3 · Shipping Options")).toBeOnTheScreen()
+      expect(screen.queryByText(/^Step \d ·/)).not.toBeOnTheScreen()
 
       expect(screen.getByRole("radio", { name: /^Good\./ })).toBeChecked()
       expect(screen.getByLabelText("Asking price")).toHaveDisplayValue("3,200")
