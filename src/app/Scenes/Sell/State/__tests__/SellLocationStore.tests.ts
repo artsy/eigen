@@ -66,6 +66,15 @@ describe("SellLocationStore", () => {
   })
 })
 
+describe("SellLocationStore with a blank address number", () => {
+  it("leaves the phone number empty", () => {
+    const store = createStore(sellLocationStoreModel)
+
+    store.getActions().setAddress({ ...ADDRESS, phoneNumber: "  " })
+    expect(store.getState()).toMatchObject({ phoneNumber: "", phoneNumberFillCount: 0 })
+  })
+})
+
 describe("addressPhoneNumber", () => {
   it("uses the number the server parsed with the address’s region", () => {
     expect(

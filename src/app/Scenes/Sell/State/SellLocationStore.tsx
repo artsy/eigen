@@ -78,7 +78,7 @@ const selectAddress = (
 ) => {
   state.address = address
 
-  if (!state.phoneNumber && address.phoneNumber) {
+  if (!state.phoneNumber && address.phoneNumber?.trim()) {
     state.phoneNumber = addressPhoneNumber(address)
     state.phoneNumberFillCount += 1
   }
