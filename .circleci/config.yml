@@ -221,14 +221,19 @@ commands:
       - android/save_gradle_cache
 jobs:
   detect-secrets:
+    parameters:
+      # "changed" checks the files a PR changed; "all" checks every tracked file (nightly on main).
+      scope:
+        type: enum
+        enum: ["changed", "all"]
+        default: "changed"
     docker:
       - image: artsy/detect-secrets:ci # pragma: allowlist secret
     resource_class: small
     working_directory: /usr/src/app
     steps:
       - checkout
-      # Only checks files the branch changed; the job does not run on main.
-      - run: ./scripts/detect-secrets/secrets-check-changed
+      - run: ./scripts/detect-secrets/secrets-check-<< parameters.scope >>
 
   run-nightly-tasks:
     environment:
@@ -533,6 +538,9 @@ workflows:
               only:
                 - main
     jobs:
+      # PRs only check the files they change, so rescan everything once a day.
+      - detect-secrets:
+          scope: all
       - nightly-create-next-version
       - run-nightly-tasks
       - run-native-tests-android
