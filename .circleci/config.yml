@@ -59,9 +59,34 @@ commands:
           command: scripts/setup/setup-awscli
   install-node-modules:
     steps:
+      # The orb only caches Yarn's zip archives, so every job still spends ~30s linking them into
+      # node_modules. Cache the linked node_modules too and skip the install when it matches.
+      # `.manifests/node_modules` (in the key parameter) covers yarn.lock, package.json and patches/.
+      # The Node version and arch are in the key because the linked tree depends on them.
+      - run:
+          name: Record Node version for the node_modules cache key
+          command: node --version > /tmp/node-version
+      - restore_cache:
+          name: Restore linked node_modules
+          keys:
+            - << pipeline.parameters.node_modules_cache_key >>-linked-{{ arch }}-{{ checksum "/tmp/node-version" }}-{{ checksum ".yarnrc.yml" }}
       - node/install-packages:
           pkg-manager: yarn-berry
           cache-version: << pipeline.parameters.node_modules_cache_key >>
+          # On a hit, still run the root postinstall (metaflags.json, Echo) as `yarn install` would.
+          override-ci-command: |
+            if [ -f node_modules/.yarn-state.yml ] && [ -f .yarn/install-state.gz ]; then
+              echo "Linked node_modules restored from cache, skipping yarn install"
+              yarn run postinstall
+            else
+              yarn install --immutable
+            fi
+      - save_cache:
+          name: Save linked node_modules
+          key: << pipeline.parameters.node_modules_cache_key >>-linked-{{ arch }}-{{ checksum "/tmp/node-version" }}-{{ checksum ".yarnrc.yml" }}
+          paths:
+            - node_modules
+            - .yarn/install-state.gz
   run-relay-compiler:
     steps:
       - run:
