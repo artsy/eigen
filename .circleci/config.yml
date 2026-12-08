@@ -61,7 +61,8 @@ commands:
     steps:
       # The orb only caches Yarn's zip archives, so every job still spends ~30s linking them into
       # node_modules. Cache the linked node_modules too and skip the install when it matches.
-      # `.manifests/node_modules` (in the key parameter) covers yarn.lock, package.json and patches/.
+      # `node_modules_cache_key` (a pipeline parameter) checksums `.manifests/node_modules`, which
+      # covers yarn.lock, package.json and patches/.
       # The Node version and arch are in the key because the linked tree depends on them.
       - run:
           name: Record Node version for the node_modules cache key
