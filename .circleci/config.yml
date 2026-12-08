@@ -540,6 +540,7 @@ workflows:
     jobs:
       # PRs only check the files they change, so rescan everything once a day.
       - detect-secrets:
+          name: detect-secrets-all
           scope: all
       - nightly-create-next-version
       - run-nightly-tasks
@@ -564,7 +565,10 @@ workflows:
   test-build-deploy:
     when: << pipeline.parameters.run_workflow_test-build-deploy >>
     jobs:
+      # The explicit name keeps the required "ci/circleci: detect-secrets" check. Without it,
+      # CircleCI numbers the two uses of this job (detect-secrets-1, detect-secrets-2).
       - detect-secrets:
+          name: detect-secrets
           <<: *ignore_main_branches
 
       - check-code:
