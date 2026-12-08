@@ -16,9 +16,10 @@ name: 🧹 Clean up released feature flags
 #   all from @artsy/engineering.
 
 on:
-  # TEMPORARY, test branch only: run on push, with no PR opened.
-  push:
-    branches: [mounirdhahri/test-feature-flag-cleanup]
+  # TEMPORARY, test PR only: run on PRs into the feature branch, with no PR opened.
+  # (claude-code-action doesn't support push events.)
+  pull_request:
+    branches: [mounirdhahri/elegant-dirac-tcd6cx]
   schedule:
     # Tuesdays, 10:23 UTC. Cron can't say "every other week", so find-flags skips the weeks
     # that aren't release weeks.
@@ -88,7 +89,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FLAG: ${{ inputs.flag }}
-          MAX_FLAGS: ${{ inputs.max_flags || (github.event_name == 'push' && '1') || '3' }}
+          MAX_FLAGS: ${{ inputs.max_flags || (github.event_name == 'pull_request' && '1') || '3' }}
           MIN_AGE_DAYS: ${{ inputs.min_age_days || '60' }}
         run: |
           set -euo pipefail
@@ -153,7 +154,7 @@ jobs:
       # The assign step needs the PAT to read the engineering team (Organization > Members: read).
       # A dry run checks that up front, without printing the token.
       - name: Check the PAT can read the engineering team
-        if: inputs.dry_run || github.event_name == 'push'
+        if: inputs.dry_run || github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ secrets.EIGEN_GITHUB_PAT_TOKEN }}
         run: |
@@ -319,7 +320,7 @@ jobs:
     needs: [find-flags, cleanup-flag]
     if: >-
       !cancelled() && needs.find-flags.outputs.flags != '[]' &&
-      needs.find-flags.outputs.flags != '' && !inputs.dry_run && github.event_name != 'push'
+      needs.find-flags.outputs.flags != '' && !inputs.dry_run && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
