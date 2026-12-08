@@ -7,7 +7,7 @@ set -euo pipefail
 #
 # The whole suite runs on main, in the echo workflow, and whenever a PR touches files whose
 # effect on tests Jest's dependency graph can't follow (setup files, mocks, config, dependencies,
-# the GraphQL schema, CI config).
+# the GraphQL schema, CI config, setupJest and the modules it loads).
 
 if [ "${CIRCLE_BRANCH:-}" = "main" ] || [ "${FORCE_ALL_TESTS:-false}" = "true" ]; then
   echo "all"
@@ -25,9 +25,24 @@ if [ -z "$BASE" ]; then
   exit 0
 fi
 
-GLOBAL_PATHS='^(package\.json|yarn\.lock|\.yarnrc\.yml|patches/|\.yarn/|jest\.config\.js|babel\.config\.js|relay\.config\.js|alias\.js|tsconfig\.json|data/|\.circleci/|scripts/ci/)|^src/setupJest\.tsx$|(^|/)__mocks__/'
+GLOBAL_PATHS='^(package\.json|yarn\.lock|\.yarnrc\.yml|patches/|\.yarn/|jest\.config\.js|babel\.config\.js|relay\.config\.js|alias\.js|tsconfig\.json|data/|\.circleci/|scripts/ci/)|^src/setupJest\.tsx$|^src/app/utils/tests/|(^|/)__mocks__/'
 
-if git diff --name-only "$BASE" HEAD | grep -qE "$GLOBAL_PATHS"; then
+# Modules that src/setupJest.tsx imports, requires or mocks load before every test, but Jest's
+# dependency graph doesn't link them to tests. Treat each one's own file as global too.
+SETUP_MODULES=$(grep -oE "[\"']app/[A-Za-z0-9_./-]+[\"']" src/setupJest.tsx | tr -d "\"'" | sed -E 's/\.(tsx?|js)$//' | sort -u || true)
+for MODULE in $SETUP_MODULES; do
+  ESCAPED=$(printf '%s' "$MODULE" | sed 's/[.]/\\./g')
+  GLOBAL_PATHS="$GLOBAL_PATHS|^src/$ESCAPED(\\.(tsx?|js)|/index\\.(tsx?|js))\$"
+done
+
+# Capture the list before matching: with pipefail, `git diff | grep -q` can fail with SIGPIPE
+# when grep stops early, which would read as "no match" and skip the full suite.
+if ! CHANGED=$(git diff --name-only "$BASE" HEAD); then
+  echo "all"
+  exit 0
+fi
+
+if grep -qE "$GLOBAL_PATHS" <<<"$CHANGED"; then
   echo "all"
   exit 0
 fi

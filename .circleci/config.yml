@@ -363,7 +363,9 @@ jobs:
             SHARD=$(expr $CIRCLE_NODE_INDEX + 1)/$CIRCLE_NODE_TOTAL
             # On PR branches, only run tests related to the files the branch changed. main, the echo
             # workflow and branches touching global test setup still run everything.
-            SCOPE=$(scripts/ci/test-js-scope)
+            # Passed inline: CircleCI writes a boolean parameter as true/false in a command, but
+            # not reliably as "true" in `environment:`.
+            SCOPE=$(FORCE_ALL_TESTS="<< pipeline.parameters.run_workflow_build-run-tests-for-echo >>" scripts/ci/test-js-scope)
             SCOPE_ARGS=""
             if [ "$SCOPE" = "all" ]; then
               echo "Running the full suite"
@@ -387,7 +389,6 @@ jobs:
               mkdir -p .cache/jest && echo "$CACHE_ID" > .cache/jest/.cache-id
             fi
           environment:
-            FORCE_ALL_TESTS: << pipeline.parameters.run_workflow_build-run-tests-for-echo >>
             JEST_JUNIT_OUTPUT_DIR: ./reports/junit/
             # jest-junit compares this against the string "true"; quoted so YAML doesn't turn it
             # into a boolean, which CircleCI doesn't pass through as "true".
