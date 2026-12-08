@@ -191,7 +191,7 @@ jobs:
             --disallowedTools "WebFetch,WebSearch,Bash(git commit:*),Bash(git push:*),Bash(gh:*),Bash(curl:*)"
           prompt: |
             You are removing the feature flag `${{ matrix.flag }}` from Eigen, Artsy's React Native app.
-            ${{ inputs.flag != '' && 'An engineer picked this flag in a manual run. Its age and Echo value were not checked.' || 'The flag was marked `readyForRelease: true` over two months ago and is on for everyone in Echo today.' }}
+            ${{ inputs.flag != '' && 'An engineer picked this flag in a manual run. Its age and Echo value were not checked.' || format('The flag was marked `readyForRelease: true` over {0} days ago and is on for everyone in Echo today.', inputs.min_age_days || '60') }}
             The feature is permanent: treat the flag as always `true`.
 
             Follow the rules in AGENTS.md and docs/best_practices.md.
@@ -291,7 +291,8 @@ jobs:
 
   # Pushes and opens the PR. Kept apart from cleanup-flag, where dependencies' install scripts and
   # the agent ran and could have planted git hooks or config: this job starts from a fresh checkout,
-  # never runs yarn or repo scripts, disables git hooks, and is the only job given the PAT.
+  # never runs yarn or repo scripts, disables git hooks, and is the only job that pushes with the PAT. (find-flags uses it
+  # read-only, and only in dry runs, to check it can read the engineering team.)
   open-pr:
     needs: [find-flags, cleanup-flag]
     if: >-

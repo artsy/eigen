@@ -75,13 +75,13 @@ describe("parseFlags", () => {
     expect(() => parseFlags("export const other = {}")).toThrow()
   })
 
-  it("ignores readyForRelease and echoFlagKey in other text, such as a description", () => {
+  it("ignores readyForRelease and echoFlagKey that don't start a line, such as in a comment", () => {
     const flags = parseFlags(`
 export const features = {
   ARSomething: {
-    description: "Was readyForRelease: true before, echoFlagKey: \\"AROther\\"",
     readyForRelease: false,
     echoFlagKey: "ARSomething",
+    // readyForRelease: true, echoFlagKey: "AROther"
   },
 }
 `)
@@ -89,7 +89,7 @@ export const features = {
       {
         name: "ARSomething",
         readyForRelease: false,
-        readyForReleaseLine: 5,
+        readyForReleaseLine: 4,
         echoFlagKey: "ARSomething",
       },
     ])
