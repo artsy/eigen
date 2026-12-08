@@ -122,7 +122,6 @@ export const CityGuideTabs: React.FC<CityGuideTabsProps> = () => {
               <Tabs.Tab name={tab.id} label={tab.text} key={tab.id}>
                 <CityGuideEventList
                   key={cityName + tab.id}
-                  // @ts-expect-error STRICTNESS_MIGRATION --- 🚨 Unsafe legacy code 🚨 Please delete this and fix any type errors if you have time 🙏
                   bucket={buckets[tab.id]}
                   type={tab.id}
                   cityName={cityName}
