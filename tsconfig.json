@@ -3,7 +3,6 @@
   "compilerOptions": {
     "jsx": "react-jsx", // This is for vscode not to suggest importing React, after react17.
     "incremental": true, // improved build speeds.
-    "baseUrl": "src", // for imports like `"app/Components"` to resolve correctly.
     "experimentalDecorators": true, // used for class decorators. it would be cool to remove this if we ever get rid of classes.
     "isolatedModules": false,
     "noEmit": true,
@@ -11,11 +10,12 @@
     "noUnusedLocals": true, // what it says.
     "noUnusedParameters": true, // what it says.
     "paths": {
+      "*": ["./src/*"], // for imports like `"app/Components"` to resolve correctly.
       // react-native-view-shot's `exports` map points the "react-native" condition at its raw
       // `src/index.tsx`, so tsc type-checks the library source (skipLibCheck only covers `.d.ts`)
       // and our noUnusedLocals flags its unused imports. Point tsc at the shipped declarations
       // instead; Metro still bundles the react-native source. Remove once upstream is clean.
-      "react-native-view-shot": ["../node_modules/react-native-view-shot/lib/index.d.ts"]
+      "react-native-view-shot": ["./node_modules/react-native-view-shot/lib/index.d.ts"]
     },
     "skipLibCheck": true, // temporary disable typechecking node_modules to use Charts lib. Victory is actively migrating to TS and the types for now are a mess.
     "types": ["jest"]
