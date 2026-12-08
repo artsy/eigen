@@ -40,19 +40,15 @@ export const convertCityToGeoJSON = (data: any /* STRICTNESS_MIGRATION */) => {
     features: data
       // The API has (at least once) given us back shows without locations
       // so we should protect against runtime errors.
-      // @ts-expect-error STRICTNESS_MIGRATION --- 🚨 Unsafe legacy code 🚨 Please delete this and fix any type errors if you have time 🙏
-      .filter((feature) => feature.location && feature.location.coordinates)
-      // @ts-expect-error STRICTNESS_MIGRATION --- 🚨 Unsafe legacy code 🚨 Please delete this and fix any type errors if you have time 🙏
-      .map((node) => {
-        const {
-          coordinates: { lat, lng },
-        } = node.location
+      .filter((feature: Show) => feature.location && feature.location.coordinates)
+      .map((node: Show) => {
+        const coordinates = node.location?.coordinates
 
         return {
           type: "Feature",
           geometry: {
             type: "Point",
-            coordinates: [lng, lat],
+            coordinates: [coordinates?.lng, coordinates?.lat],
           },
           properties: {
             ...node,

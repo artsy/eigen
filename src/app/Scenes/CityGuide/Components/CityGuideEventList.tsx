@@ -3,7 +3,7 @@ import { CaretButton } from "app/Components/Buttons/CaretButton"
 import { ShowItemRow } from "app/Components/Lists/ShowItemRow"
 import Spinner from "app/Components/Spinner"
 import { CityGuideFairItemRow } from "app/Scenes/CityGuide/Components/CityGuideFairItemRow"
-import { MapTab, Show } from "app/Scenes/CityGuide/utils/types"
+import { Fair, MapTab, Show } from "app/Scenes/CityGuide/utils/types"
 // eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
 import { Fragment, memo } from "react"
@@ -22,7 +22,7 @@ const RowHeight = 104
 const MaxRowCount = 25
 
 interface Props {
-  bucket: Show[]
+  bucket: Show[] | Fair[]
   type: MapTab["id"]
   citySlug?: string
   cityName: string
@@ -34,14 +34,19 @@ interface Props {
 
 export const CityGuideEventList: React.FC<Props> = memo(
   ({ bucket, type, citySlug, cityName, header, onScroll, fetchingNextPage, renderedInTab }) => {
-    // @ts-expect-error STRICTNESS_MIGRATION --- 🚨 Unsafe legacy code 🚨 Please delete this and fix any type errors if you have time 🙏
-    const renderItem = (item) => {
+    const renderItem = (item: Show | Fair) => {
       return (
         <Box height={RowHeight} py={2}>
-          {type === "fairs" ? <CityGuideFairItemRow item={item} /> : <ShowItemRow show={item} />}
+          {type === "fairs" ? (
+            <CityGuideFairItemRow item={item as Fair} />
+          ) : (
+            <ShowItemRow show={item as Show} />
+          )}
         </Box>
       )
     }
+
+    const events: Array<Show | Fair> = renderedInTab ? bucket.slice(0, MaxRowCount) : bucket
 
     const viewAllPressed = () => {
       navigate(`/city/${citySlug}/${type}`)
@@ -86,7 +91,7 @@ export const CityGuideEventList: React.FC<Props> = memo(
               return null
             }
           }}
-          data={renderedInTab ? bucket.slice(0, MaxRowCount) : bucket}
+          data={events}
           ItemSeparatorComponent={() => <Separator />}
           ListFooterComponent={renderFooter()}
           keyExtractor={(_, index) => index.toString()}
