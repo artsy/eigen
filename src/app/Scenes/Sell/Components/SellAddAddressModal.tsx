@@ -1,6 +1,9 @@
 import { BackButton, Flex, Input, Text, useSpace } from "@artsy/palette-mobile"
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet"
 import { AddressAutocomplete } from "app/Components/AddressAutocomplete/AddressAutocomplete"
+import { PhoneInput } from "app/Components/Input/PhoneInput/PhoneInput"
+import { cleanUserPhoneNumber } from "app/Components/Input/PhoneInput/cleanUserPhoneNumber"
+import { countryIndex } from "app/Components/Input/PhoneInput/countries"
 import { ICON_HIT_SLOP } from "app/Components/constants"
 import { SellFormLayout } from "app/Scenes/Sell/Components/SellFormLayout"
 import { useCreateUserAddress } from "app/Scenes/Sell/hooks/useCreateUserAddress"
@@ -26,6 +29,8 @@ interface AddAddressFormValues {
   city: string
   region: string
   postalCode: string
+  /** With its country prefix, as PhoneInput gives it */
+  phoneNumber: string
 }
 
 // The first word holds the building number, eg "401 Broadway" or the Wisconsin grid
@@ -47,7 +52,12 @@ const validationSchema = Yup.object().shape({
   postalCode: Yup.string()
     .required("ZIP code is required")
     .matches(US_POSTAL_CODE_REGEXP, "Invalid postal code"),
+  phoneNumber: Yup.string().trim().required("Enter a phone number."),
 })
+
+/** The ISO code of the number's country, eg "US" for "+1 212 555 0100" */
+const phoneNumberCountryCode = (phoneNumber: string) =>
+  countryIndex[cleanUserPhoneNumber(phoneNumber).countryCode]?.iso2.toUpperCase()
 
 interface SellAddAddressModalProps {
   visible: boolean
@@ -132,6 +142,7 @@ const SellAddAddressForm: React.FC<SellAddAddressFormProps> = ({
     city: "",
     region: "",
     postalCode: "",
+    phoneNumber: "",
   }))
 
   const {
@@ -169,6 +180,8 @@ const SellAddAddressForm: React.FC<SellAddAddressFormProps> = ({
                 region: address.region.trim(),
                 postalCode: address.postalCode,
                 country: "US",
+                phoneNumber: address.phoneNumber.trim(),
+                phoneNumberCountryCode: phoneNumberCountryCode(address.phoneNumber),
               },
             },
           },
@@ -323,6 +336,18 @@ const SellAddAddressForm: React.FC<SellAddAddressFormProps> = ({
             error={errorFor("postalCode")}
             onChangeText={(text) => setFieldValue("postalCode", text.replace(/[^\d-]/g, ""))}
             onBlur={handleBlur("postalCode")}
+          />
+
+          <PhoneInput
+            title="Phone number"
+            accessibilityLabel="Phone number"
+            autoComplete="tel"
+            textContentType="telephoneNumber"
+            required
+            value={values.phoneNumber}
+            error={errorFor("phoneNumber")}
+            onChangeText={handleChangeText("phoneNumber")}
+            onBlur={() => setFieldTouched("phoneNumber", true)}
           />
 
           {!!status && (

@@ -6,6 +6,8 @@ import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
 import { AccessibilityInfo } from "react-native"
 import { MockPayloadGenerator } from "relay-test-utils"
 
+jest.mock("app/utils/validatePhoneNumber", () => ({ validatePhoneNumber: jest.fn(() => true) }))
+
 jest.mock("app/utils/googleMaps", () => ({
   getLocationPredictions: jest.fn(),
   getLocationDetails: jest.fn(),
@@ -40,6 +42,9 @@ const pickPlace = async (place = PLACE) => {
   await fireEvent.press(await screen.findByText(place.name))
   await waitFor(() => expect(screen.queryByLabelText("Search addresses")).not.toBeOnTheScreen())
 }
+
+const enterPhoneNumber = () =>
+  fireEvent.changeText(screen.getByLabelText("Phone number"), "212 555 0100")
 
 // What Android Back calls inside a native modal
 const pressAndroidBack = () =>
@@ -125,6 +130,7 @@ describe("SellAddAddressModal", () => {
     await renderAddAddress()
 
     await pickPlace()
+    await enterPhoneNumber()
 
     expect(screen.getByLabelText("Address line 1")).toHaveDisplayValue("Broadway")
     expect(await screen.findByText("Enter a street number.")).toBeOnTheScreen()
@@ -141,6 +147,7 @@ describe("SellAddAddressModal", () => {
   it("doesn’t take a numbered street for a building number", async () => {
     await renderAddAddress()
     await pickPlace()
+    await enterPhoneNumber()
 
     await fireEvent.changeText(screen.getByLabelText("Address line 1"), "5th Avenue")
     expect(await screen.findByText("Enter a street number.")).toBeOnTheScreen()
@@ -157,6 +164,7 @@ describe("SellAddAddressModal", () => {
     await fireEvent.changeText(screen.getByLabelText("City"), "New York")
     await fireEvent.changeText(screen.getByLabelText("State, region or province"), "NY")
     await fireEvent.changeText(screen.getByLabelText("ZIP/Postal code"), "10013")
+    await enterPhoneNumber()
     await waitFor(() => expect(screen.getByText("Save Address")).toBeEnabled())
     await fireEvent.press(screen.getByText("Save Address"))
 
@@ -171,6 +179,7 @@ describe("SellAddAddressModal", () => {
   it("accepts street numbers that don’t lead the line", async () => {
     await renderAddAddress()
     await pickPlace()
+    await enterPhoneNumber()
 
     await fireEvent.changeText(screen.getByLabelText("Address line 1"), "W156 N8480 Pilgrim Rd")
 
@@ -186,6 +195,9 @@ describe("SellAddAddressModal", () => {
     expect(screen.getByText("Save Address")).toBeDisabled()
 
     await fireEvent.changeText(screen.getByLabelText("Full name"), "Collector")
+    expect(screen.getByText("Save Address")).toBeDisabled()
+
+    await enterPhoneNumber()
     await waitFor(() => expect(screen.getByText("Save Address")).toBeEnabled())
 
     await fireEvent.changeText(screen.getByLabelText("ZIP/Postal code"), "10a0")
@@ -200,6 +212,7 @@ describe("SellAddAddressModal", () => {
     await renderAddAddress()
 
     await pickPlace()
+    await enterPhoneNumber()
     await fireEvent.changeText(screen.getByLabelText("Apt, floor, suite, etc."), "Floor 3")
     await waitFor(() => expect(screen.getByText("Save Address")).toBeEnabled())
     await fireEvent.press(screen.getByText("Save Address"))
@@ -216,6 +229,8 @@ describe("SellAddAddressModal", () => {
           region: "NY",
           postalCode: "10013-1234",
           country: "US",
+          phoneNumber: "+1 (212) 555-0100",
+          phoneNumberCountryCode: "US",
         },
       })
     )
@@ -229,6 +244,7 @@ describe("SellAddAddressModal", () => {
     await renderAddAddress()
 
     await pickPlace()
+    await enterPhoneNumber()
     await waitFor(() => expect(screen.getByText("Save Address")).toBeEnabled())
     await fireEvent.press(screen.getByText("Save Address"))
 
@@ -250,6 +266,7 @@ describe("SellAddAddressModal", () => {
     await renderAddAddress()
 
     await pickPlace()
+    await enterPhoneNumber()
     await waitFor(() => expect(screen.getByText("Save Address")).toBeEnabled())
     await fireEvent.press(screen.getByText("Save Address"))
     await waitFor(() =>
