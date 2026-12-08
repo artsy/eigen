@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+# Posts to #mobile-alerts when a CircleCI job fails on main. PR branches run fewer checks
+# (only related tests, only changed files), so main is where some breakages first show up,
+# and a red main needs to be loud. Runs as a `when: on_fail` step and never fails the job.
+
+if [ "${CIRCLE_BRANCH:-}" != "main" ]; then
+  echo "Not on main, not alerting."
+  exit 0
+fi
+
+if [ -z "${SLACK_URL:-}" ]; then
+  echo "SLACK_URL isn't set, can't alert Slack." >&2
+  exit 0
+fi
+
+# Escapes a value for a JSON string: backslashes and quotes, and control characters become spaces.
+json_escape() { printf '%s' "$1" | tr '[:cntrl:]' ' ' | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'; }
+
+JOB="${CIRCLE_JOB:-unknown job}"
+if [ "${CIRCLE_NODE_TOTAL:-1}" -gt 1 ]; then
+  JOB="$JOB (shard $((${CIRCLE_NODE_INDEX:-0} + 1))/$CIRCLE_NODE_TOTAL)"
+fi
+COMMIT=$(git log -1 --format='%s' 2>/dev/null || echo "${CIRCLE_SHA1:-unknown commit}")
+
+TEXT=":rotating_light: \`$(json_escape "$JOB")\` failed on main\nCommit: $(json_escape "$COMMIT")\nBuild: $(json_escape "${CIRCLE_BUILD_URL:-unknown}")"
+PAYLOAD="{\"channel\": \"#mobile-alerts\", \"text\": \"$TEXT\"}"
+
+if command -v curl >/dev/null; then
+  curl -fsS -X POST -H 'Content-Type: application/json' --data "$PAYLOAD" "$SLACK_URL" >/dev/null \
+    || echo "Couldn't post to Slack." >&2
+elif command -v python3 >/dev/null; then
+  python3 -c 'import sys, urllib.request as u; u.urlopen(u.Request(sys.argv[1], sys.argv[2].encode(), {"Content-Type": "application/json"}))' \
+    "$SLACK_URL" "$PAYLOAD" || echo "Couldn't post to Slack." >&2
+else
+  echo "Neither curl nor python3 is available, can't alert Slack." >&2
+fi
+exit 0
