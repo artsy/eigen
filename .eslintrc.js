@@ -169,7 +169,8 @@ module.exports = {
     {
       // The route table and `navigate` are imported by nearly every file. If one of them imports a
       // screen, Jest counts every test as related to that screen and CI runs far more tests than
-      // it needs to. Screens belong in `routeScreens.tsx`.
+      // it needs to. Screens belong in `routeScreens.ts`. `queryPrefetching` is imported by every
+      // component that prefetches, so it gets the screens passed in at app start instead.
       files: [
         "src/app/Navigation/routes.tsx",
         "src/app/Navigation/navigationRef.ts",
@@ -181,6 +182,7 @@ module.exports = {
         "src/app/system/navigation/navigate.ts",
         "src/app/system/navigation/utils/matchRoute.ts",
         "src/app/system/navigation/utils/RouteMatcher.ts",
+        "src/app/utils/queryPrefetching.ts",
       ],
       rules: {
         "no-restricted-imports": [
@@ -197,7 +199,7 @@ module.exports = {
                   "!app/Scenes/BottomTabs/BottomTabType",
                 ],
                 message:
-                  "Don't import screens here: nearly every file imports this one, so every test would depend on them. Register screens in `routeScreens.tsx`.",
+                  "Don't import screens here: nearly every file imports this one, so every test would depend on them. Register screens in `routeScreens.ts`.",
               },
               {
                 group: [

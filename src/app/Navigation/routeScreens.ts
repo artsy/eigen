@@ -262,10 +262,7 @@ import {
   viewingRoomsListScreenQuery,
 } from "app/Scenes/ViewingRoom/ViewingRoomsList"
 import { DevMenu } from "app/system/devTools/DevMenu/DevMenu"
-import type { AppModule, ModuleDescriptor } from "app/Navigation/routes"
-
-type RouteScreen = Pick<ModuleDescriptor, "Component" | "queries" | "prepareVariables">
-export type RouteScreens = Record<AppModule, RouteScreen>
+import type { RouteScreens } from "app/Navigation/routes"
 
 /**
  * The screen each module opens, and the queries to prefetch for it.

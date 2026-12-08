@@ -12,7 +12,7 @@ import type { GraphQLTaggedNode } from "react-relay"
  * The route table: which path opens which screen, and how. It must not import any screen.
  * Nearly every file reaches this table through `navigate`, so a screen import here would make
  * every test depend on every screen (`jest --findRelatedTests` / `--changedSince` would select
- * almost all tests for any change). Screens are attached by name in `routeScreens.tsx`.
+ * almost all tests for any change). Screens are attached by name in `routeScreens.ts`.
  */
 
 export interface ViewOptions {
@@ -72,11 +72,15 @@ export type ModuleDescriptor<T = string> = {
   injectParams?: (params: any) => any
 }
 
-/** A route without its screen: the screen, its queries and their variables live in `routeScreens.tsx`. */
+/** A route without its screen: the screen, its queries and their variables live in `routeScreens.ts`. */
 export type RouteDefinition<T = string> = Omit<
   ModuleDescriptor<T>,
   "Component" | "queries" | "prepareVariables"
 >
+
+/** What `routeScreens.ts` gives each module: its screen, and the queries to prefetch for it. */
+export type RouteScreen = Pick<ModuleDescriptor, "Component" | "queries" | "prepareVariables">
+export type RouteScreens = Record<AppModule, RouteScreen>
 
 // little helper function to make sure we get both intellisense and good type information on the result
 function defineRoutes<T extends string>(obj: Array<RouteDefinition<T>>) {

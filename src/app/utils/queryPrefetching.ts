@@ -6,7 +6,7 @@ import { useEffect } from "react"
 import { fetchQuery, GraphQLTaggedNode } from "react-relay"
 import { OperationType, Variables, VariablesOf } from "relay-runtime"
 import { logPrefetching } from "./loggers"
-import type { RouteScreens } from "app/Navigation/routeScreens"
+import type { RouteScreens } from "app/Navigation/routes"
 
 const DEFAULT_QUERIES_PER_INTERVAL = 60
 
@@ -53,7 +53,7 @@ const prefetchRoute = async <TQuery extends OperationType>(
   if (!queries) {
     if (logPrefetching)
       console.warn(
-        `[queryPrefetching] can not prefetch ${route} because no matching queries were found. Did you forget to add "queries" to routeScreens.tsx?`
+        `[queryPrefetching] can not prefetch ${route} because no matching queries were found. Did you forget to add "queries" to routeScreens.ts?`
       )
 
     return

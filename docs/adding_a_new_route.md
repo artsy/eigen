@@ -45,7 +45,7 @@ export const artsyDotNetRoutes = defineRoutes([
 ])
 ```
 
-2. Add the screen, and any queries to prefetch, to `routeScreens.tsx` under the same name:
+2. Add the screen, and any queries to prefetch, to `routeScreens.ts` under the same name:
 
 ```typescript
 export const routeScreens: RouteScreens = {
@@ -60,7 +60,7 @@ export const routeScreens: RouteScreens = {
 ```
 
 > [!NOTE]
-> Don’t import screens into `routes.tsx`. Nearly every file reaches it through `navigate`, so a screen import there makes every test depend on that screen, and CI runs far more tests than it needs to. TypeScript tells you if a route has no entry in `routeScreens.tsx`.
+> Don’t import screens into `routes.tsx`. Nearly every file reaches it through `navigate`, so a screen import there makes every test depend on that screen, and CI runs far more tests than it needs to. TypeScript tells you if a route has no entry in `routeScreens.ts`.
 
 > [!IMPORTANT]
 > If the screen you are adding has or will have a corresponding screen on artsy.net,
