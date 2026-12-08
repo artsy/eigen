@@ -8,6 +8,7 @@ import {
   AuthenticatedRoutes,
   AuthenticatedRoutesParams,
 } from "app/Navigation/AuthenticatedRoutes/Tabs"
+import { internal_navigationRef } from "app/Navigation/navigationRef"
 import { useNavigationTheme } from "app/Navigation/useNavigationTheme"
 import { OnboardingWelcomeScreens } from "app/Scenes/Onboarding/Screens/Onboarding"
 import { GlobalStore } from "app/store/GlobalStore"
@@ -19,8 +20,6 @@ import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { logNavigation } from "app/utils/loggers"
 import { Platform } from "react-native"
 import SiftReactNative from "sift-react-native"
-
-export const internal_navigationRef = { current: null as NavigationContainerRef<any> | null }
 
 export type NavigationRoutesParams = AuthenticatedRoutesParams
 

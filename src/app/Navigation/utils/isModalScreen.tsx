@@ -1,5 +1,5 @@
-import { ModuleDescriptor } from "app/Navigation/routes"
+import type { RouteDefinition } from "app/Navigation/routes"
 
-export const isModalScreen = (module: ModuleDescriptor) => {
+export const isModalScreen = (module: RouteDefinition) => {
   return !!module.options?.alwaysPresentModally
 }

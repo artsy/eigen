@@ -3,6 +3,7 @@ import { useNetworkActivityDevTools } from "@rozenite/network-activity-plugin"
 import { usePerformanceMonitorDevTools } from "@rozenite/performance-monitor-plugin"
 import * as Sentry from "@sentry/react-native"
 import { Navigation } from "app/Navigation/Navigation"
+import { routeScreens } from "app/Navigation/routeScreens"
 import { GlobalStore, unsafe__getEnvironment, unsafe_getDevToggle } from "app/store/GlobalStore"
 import { useExpireLastSavedListOnForeground } from "app/store/LastSavedListModel"
 import { DevMenuWrapper } from "app/system/devTools/DevMenu/DevMenuWrapper"
@@ -93,7 +94,7 @@ const Main = () => {
   useSiftConfig()
   useWebViewCookies()
   useDeepLinks()
-  useInitializeQueryPrefetching()
+  useInitializeQueryPrefetching(routeScreens)
   useIdentifyUser()
   useSyncNativeAuthState()
   useRefreshUserAccessToken()

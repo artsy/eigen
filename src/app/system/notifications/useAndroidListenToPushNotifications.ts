@@ -1,6 +1,6 @@
 import notifee, { AuthorizationStatus, Event, EventType } from "@notifee/react-native"
 import messaging, { FirebaseMessagingTypes } from "@react-native-firebase/messaging"
-import { internal_navigationRef } from "app/Navigation/Navigation"
+import { internal_navigationRef } from "app/Navigation/navigationRef"
 import { PushNotification } from "app/system/notifications/usePushNotifications"
 import {
   conversationIDFromRoute,

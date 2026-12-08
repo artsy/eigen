@@ -1,9 +1,9 @@
 import { Box, Flex, Image, Text, Touchable, useColor } from "@artsy/palette-mobile"
 import { useActionSheet } from "@expo/react-native-action-sheet"
-import { BOTTOM_TABS_HEIGHT } from "app/Navigation/AuthenticatedRoutes/Tabs"
-import { internal_navigationRef } from "app/Navigation/Navigation"
+import { BOTTOM_TABS_HEIGHT } from "app/Navigation/AuthenticatedRoutes/tabsConstants"
+import { internal_navigationRef } from "app/Navigation/navigationRef"
 import { isCurrentRouteModal } from "app/Navigation/utils/isCurrentRouteModal"
-import { modules } from "app/Navigation/utils/modules"
+import { moduleDefinitions } from "app/Navigation/utils/moduleDefinitions"
 import { GlobalStore } from "app/store/GlobalStore"
 import { useScreenDimensions } from "app/utils/hooks"
 import { Fragment, useEffect, useMemo, useState } from "react"
@@ -77,9 +77,9 @@ export const ToastComponent = ({
     }
 
     const moduleName = internal_navigationRef?.current?.getCurrentRoute()
-      ?.name as keyof typeof modules
+      ?.name as keyof typeof moduleDefinitions
 
-    const module = modules[moduleName]
+    const module = moduleDefinitions[moduleName]
 
     // We currently handle custom bottom padding only for when the bottom tab bar is hidden
     // We can change this later if we need to handle custom bottom padding for when the bottom tab bar is visible

@@ -1,8 +1,8 @@
 import { NavigationState, PartialState } from "@react-navigation/native"
-import { internal_navigationRef } from "app/Navigation/Navigation"
-import { AppModule } from "app/Navigation/routes"
+import { internal_navigationRef } from "app/Navigation/navigationRef"
 import { isModalScreen } from "app/Navigation/utils/isModalScreen"
-import { modules } from "app/Navigation/utils/modules"
+import { moduleDefinitions } from "app/Navigation/utils/moduleDefinitions"
+import type { AppModule } from "app/Navigation/routes"
 
 type State = NavigationState | PartialState<NavigationState> | undefined
 
@@ -25,7 +25,7 @@ export const isCurrentRouteModal = () => {
       return false
     }
 
-    const module = modules[route.name as AppModule]
+    const module = moduleDefinitions[route.name as AppModule]
     if (module && isModalScreen(module)) {
       return true
     }

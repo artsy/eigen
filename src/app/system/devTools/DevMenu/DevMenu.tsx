@@ -2,7 +2,6 @@ import { Flex, Join, Spacer, Text } from "@artsy/palette-mobile"
 import { NavigationProp, useNavigation } from "@react-navigation/native"
 
 import { ArtsyNativeModule } from "app/NativeModules/ArtsyNativeModule"
-import { AuthenticatedRoutesParams } from "app/Navigation/AuthenticatedRoutes/Tabs"
 import { LargeHeaderView } from "app/Navigation/utils/LargeHeaderView"
 import { GlobalStore } from "app/store/GlobalStore"
 import { DevMenuButtonItem } from "app/system/devTools/DevMenu/Components/DevMenuButtonItem"
@@ -20,6 +19,7 @@ import { getAppVersion, getBuildNumber } from "app/utils/appVersion"
 import { useBackHandler } from "app/utils/hooks/useBackHandler"
 import React, { useEffect } from "react"
 import { Alert, NativeModules, PixelRatio, ScrollView, StatusBar } from "react-native"
+import type { AuthenticatedRoutesParams } from "app/Navigation/AuthenticatedRoutes/Tabs"
 
 export const DevMenu: React.FC<{}> = () => {
   const userEmail = GlobalStore.useAppState((s) => s.auth.userEmail)
