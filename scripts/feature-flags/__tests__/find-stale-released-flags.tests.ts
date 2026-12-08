@@ -1,4 +1,4 @@
-import { parseFlags, selectStaleFlags } from "../find-stale-released-flags"
+import { parseArgs, parseFlags, selectStaleFlags } from "../find-stale-released-flags"
 
 const content = `
 import { something } from "somewhere"
@@ -73,6 +73,44 @@ describe("parseFlags", () => {
 
   it("throws when there's no features object", () => {
     expect(() => parseFlags("export const other = {}")).toThrow()
+  })
+
+  it("ignores readyForRelease and echoFlagKey in other text, such as a description", () => {
+    const flags = parseFlags(`
+export const features = {
+  ARSomething: {
+    description: "Was readyForRelease: true before, echoFlagKey: \\"AROther\\"",
+    readyForRelease: false,
+    echoFlagKey: "ARSomething",
+  },
+}
+`)
+    expect(flags).toEqual([
+      {
+        name: "ARSomething",
+        readyForRelease: false,
+        readyForReleaseLine: 5,
+        echoFlagKey: "ARSomething",
+      },
+    ])
+  })
+})
+
+describe("parseArgs", () => {
+  it("defaults to 60 days and 3 flags", () => {
+    expect(parseArgs([])).toEqual({ minAgeDays: 60, max: 3 })
+  })
+
+  it("reads both options", () => {
+    expect(parseArgs(["--min-age-days", "30", "--max", "5"])).toEqual({ minAgeDays: 30, max: 5 })
+  })
+
+  it("rejects negative, empty or missing values", () => {
+    expect(() => parseArgs(["--min-age-days", "-1"])).toThrow()
+    expect(() => parseArgs(["--min-age-days", ""])).toThrow()
+    expect(() => parseArgs(["--max", ""])).toThrow()
+    expect(() => parseArgs(["--max", "-2"])).toThrow()
+    expect(() => parseArgs(["--max"])).toThrow()
   })
 })
 

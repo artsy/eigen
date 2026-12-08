@@ -6,11 +6,13 @@ name: 🧹 Clean up released feature flags
 #
 # - Candidates come from scripts/feature-flags/find-stale-released-flags.js, oldest first.
 # - A flag that already has a cleanup PR, open or closed, is skipped. To keep a flag, close its PR.
-# - The agent only edits files and has no GitHub token. Its changes leave cleanup-flag as a patch;
-#   open-pr applies it to a fresh checkout, checks it, and pushes `feature-flag-cleanup/<FlagName>`
+# - The agent only edits files, with a read-only GitHub token. Its changes leave cleanup-flag as a
+#   patch; open-pr applies it to a fresh checkout, checks it, and pushes `feature-flag-cleanup/<FlagName>`
 #   with the PAT, with git hooks off and without running any repo code.
 # - Claude is called through Artsy's LiteLLM gateway with the AI review's LiteLLM key, as in
 #   artsy/duchamp's litellm-experiment.
+# - Each PR is assigned to whoever added the flag, with the two most relevant engineers as reviewers,
+#   all from @artsy/engineering.
 
 on:
   schedule:
@@ -20,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       flag:
-        description: "Clean up this flag only (skips the age and Echo checks, and closed cleanup PRs)"
+        description: "Clean up this flag only, from the features object (skips the age and Echo checks, and closed cleanup PRs)"
         required: false
         type: string
       max_flags:
@@ -34,7 +36,7 @@ on:
         default: "60"
         type: string
       dry_run:
-        description: "Only list the flags that would be cleaned up"
+        description: "Only list the flags that would be cleaned up, and check the PAT can read the engineering team"
         required: false
         default: false
         type: boolean
@@ -51,6 +53,8 @@ env:
   LITELLM_BASE_URL: https://litellm-staging.artsy.net
   MODEL: claude-sonnet-5-5
   BRANCH_PREFIX: feature-flag-cleanup/
+  # Assignees and reviewers must be in this team or its sub-teams.
+  ENGINEERING_TEAM: engineering
 
 jobs:
   find-flags:
@@ -97,8 +101,13 @@ jobs:
               echo "::error::Invalid flag name: $FLAG"
               exit 1
             fi
-            if ! grep -qE "^  ${FLAG}: \{" src/app/store/config/features.ts; then
-              echo "::error::$FLAG is not in src/app/store/config/features.ts"
+            # Only flags in the `features` object, not dev toggles.
+            if ! node -e '
+              const { parseFlags } = require("./scripts/feature-flags/find-stale-released-flags.js")
+              const flags = parseFlags(require("fs").readFileSync("src/app/store/config/features.ts", "utf8"))
+              process.exit(flags.some((f) => f.name === process.argv[1]) ? 0 : 1)
+            ' "$FLAG"; then
+              echo "::error::$FLAG is not in the features object of src/app/store/config/features.ts"
               exit 1
             fi
             open_prs="$(gh api "repos/${GITHUB_REPOSITORY}/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:${BRANCH_PREFIX}${FLAG}" --jq length)"
@@ -119,15 +128,28 @@ jobs:
             echo "$flags" | jq -r 'if length == 0 then "None" else .[] | "- `\(.)`" end'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # The assign step needs the PAT to read the engineering team (Organization > Members: read).
+      # A dry run checks that up front, without printing the token.
+      - name: Check the PAT can read the engineering team
+        if: inputs.dry_run
+        env:
+          GH_TOKEN: ${{ secrets.EIGEN_GITHUB_PAT_TOKEN }}
+        run: |
+          if count="$(gh api "orgs/${GITHUB_REPOSITORY_OWNER}/teams/${ENGINEERING_TEAM}/members?per_page=100" --jq length)" && [ "$count" -gt 0 ]; then
+            echo "The PAT can read @${GITHUB_REPOSITORY_OWNER}/${ENGINEERING_TEAM}: yes ($count members on the first page)." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::The PAT can't read @${GITHUB_REPOSITORY_OWNER}/${ENGINEERING_TEAM}, so cleanup PRs would be opened unassigned."
+            echo "The PAT can read @${GITHUB_REPOSITORY_OWNER}/${ENGINEERING_TEAM}: **no**" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   cleanup-flag:
     needs: find-flags
     if: needs.find-flags.outputs.flags != '[]' && needs.find-flags.outputs.flags != '' && !inputs.dry_run
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # No id-token: claude-code-action only asks for an OIDC token when it gets no github_token.
     permissions:
       contents: read
-      # claude-code-action fetches an OIDC token on startup
-      id-token: write
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -135,7 +157,6 @@ jobs:
         flag: ${{ fromJSON(needs.find-flags.outputs.flags) }}
     env:
       FLAG: ${{ matrix.flag }}
-      BRANCH: feature-flag-cleanup/${{ matrix.flag }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -153,7 +174,8 @@ jobs:
           cp metaflags.example.json metaflags.json
 
       - name: Remove the flag with Claude
-        uses: anthropics/claude-code-action@v1
+        # v1, pinned: this step holds the LiteLLM key.
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f
         env:
           ANTHROPIC_BASE_URL: ${{ env.LITELLM_BASE_URL }}
           ANTHROPIC_CUSTOM_HEADERS: |-
@@ -169,8 +191,8 @@ jobs:
             --disallowedTools "WebFetch,WebSearch,Bash(git commit:*),Bash(git push:*),Bash(gh:*),Bash(curl:*)"
           prompt: |
             You are removing the feature flag `${{ matrix.flag }}` from Eigen, Artsy's React Native app.
-            The flag was marked `readyForRelease: true` over two months ago and is on for everyone in
-            Echo today, so the feature is permanent: treat the flag as always `true`.
+            ${{ inputs.flag != '' && 'An engineer picked this flag in a manual run. Its age and Echo value were not checked.' || 'The flag was marked `readyForRelease: true` over two months ago and is on for everyone in Echo today.' }}
+            The feature is permanent: treat the flag as always `true`.
 
             Follow the rules in AGENTS.md and docs/best_practices.md.
 
@@ -218,11 +240,11 @@ jobs:
             When the flag is removed and the checks pass, write the PR description to
             `.flag-cleanup/pr-body.md`. Use the template in docs/pull_request_template.md, keeping
             its headings and checklist, and fill it in:
-            - Description: the flag, its description from features.ts, that it was marked ready
-              for release over two months ago and is on in Echo today (don't claim more: nothing
-              checked when Echo switched it on), what you removed (files,
-              components, tests) and anything a reviewer should look at closely. Mention that this PR
-              was opened by the scheduled feature flag cleanup.
+            - Description: the flag, its description from features.ts, why it was picked (repeat
+              the sentence above about how it was chosen, and claim nothing more: nothing checked
+              when Echo switched it on), what you removed (files, components, tests) and anything a
+              reviewer should look at closely. Say that this PR was opened by the feature flag
+              cleanup workflow and that the changes were written by Claude Sonnet.
             - Tick only the checklist items that are true. You haven't run the app on a device.
             - Changelog: under "Dev changes", "Remove the released `${{ matrix.flag }}` feature flag".
 
@@ -318,24 +340,27 @@ jobs:
 
           # Allowlist, read with -z so paths come out raw (git quotes unusual ones otherwise).
           # Only regular files (or deletions) under the paths a flag cleanup should touch.
+          # The diff goes to a file first, so a git failure stops the step instead of passing
+          # an empty list. Paths are printed only after the character check.
+          git diff --cached --raw -z --no-renames > "$RUNNER_TEMP/staged"
           bad=0
           while IFS= read -r -d '' meta && IFS= read -r -d '' path; do
             mode="$(echo "$meta" | cut -d' ' -f2)"
-            echo "$mode $path"
-            case "$mode" in
-              100644 | 100755 | 000000) ;;
-              *) echo "::error::Not a regular file (mode $mode): $path"; bad=1 ;;
-            esac
             if ! [[ "$path" =~ ^[A-Za-z0-9._/@+-]+$ ]]; then
               echo "::error::Unexpected characters in a path."
               bad=1
               continue
             fi
+            echo "$mode $path"
+            case "$mode" in
+              100644 | 100755 | 000000) ;;
+              *) echo "::error::Not a regular file (mode $mode): $path"; bad=1 ;;
+            esac
             case "$path" in
               src/* | e2e/* | docs/* | data/complete.queryMap.json) ;;
               *) echo "::error::Outside the paths a flag cleanup may change: $path"; bad=1 ;;
             esac
-          done < <(git diff --cached --raw -z --no-renames)
+          done < "$RUNNER_TEMP/staged"
           if [ "$bad" != 0 ]; then
             exit 1
           fi
@@ -402,7 +427,6 @@ jobs:
           GH_TOKEN: ${{ secrets.EIGEN_GITHUB_PAT_TOKEN }}
           PR_NUMBER: ${{ steps.pr.outputs.pr_number }}
           BASE: ${{ github.sha }}
-          ENGINEERING_TEAM: engineering
         run: |
           set -euo pipefail
           features=src/app/store/config/features.ts
@@ -433,8 +457,9 @@ jobs:
           declare -A score
           add() { [ -n "$1" ] || return 0; score[$1]=$(( ${score[$1]:-0} + $2 )); }
 
-          # Who added the flag: the first commit that introduced its entry in features.ts.
-          added_sha="$(git log --reverse --format=%H -S "  ${FLAG}: {" "$BASE" -- "$features" | head -1)"
+          # Who added the flag: the oldest commit that introduced its entry in features.ts.
+          # --follow reaches past the 2022 src/lib -> src/app move (it can't be combined with --reverse).
+          added_sha="$(git log --follow --format=%H -S "  ${FLAG}: {" "$BASE" -- "$features" | tail -1)"
           adder="$([ -n "$added_sha" ] && login_of "$added_sha" || true)"
 
           # The commits behind the flag's entry today (added or released it). Weight 5.
@@ -449,9 +474,10 @@ jobs:
 
           # Who changed the code the flag gated in the last year. Weight 1 per commit.
           since="$(date -u -d '1 year ago' +%Y-%m-%dT%H:%M:%SZ)"
-          git diff --name-only "$BASE" HEAD | grep -vE "^${features}\$|/__generated__/|^data/" | head -20 |
+          # `|| true`: a cleanup that only changes features.ts leaves grep nothing to print.
+          git diff --name-only "$BASE" HEAD | { grep -vE "^${features}\$|/__generated__/|^data/" || true; } | head -20 |
             while IFS= read -r file; do
-              gh api "repos/$GITHUB_REPOSITORY/commits?path=$file&since=$since&per_page=20" \
+              gh api -X GET "repos/$GITHUB_REPOSITORY/commits" -f path="$file" -f since="$since" -F per_page=20 \
                 --jq '.[].author.login // empty' 2>/dev/null || true
             done > "$RUNNER_TEMP/file-authors"
           while IFS= read -r login; do add "$login" 1; done < "$RUNNER_TEMP/file-authors"

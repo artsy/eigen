@@ -54,12 +54,12 @@ function parseFlags(content) {
     }
     if (!current) continue
 
-    const readyMatch = line.match(/readyForRelease:\s*(true|false)/)
+    const readyMatch = line.match(/^\s*readyForRelease:\s*(true|false)\b/)
     if (readyMatch) {
       current.readyForRelease = readyMatch[1] === "true"
       current.readyForReleaseLine = i + 1
     }
-    const echoMatch = line.match(/echoFlagKey:\s*"(\w+)"/)
+    const echoMatch = line.match(/^\s*echoFlagKey:\s*"(\w+)"/)
     if (echoMatch) {
       current.echoFlagKey = echoMatch[1]
     }
@@ -137,11 +137,18 @@ async function fetchEchoValues() {
 /** @param {string[]} argv */
 function parseArgs(argv) {
   const args = { minAgeDays: 60, max: 3 }
+  /** @param {string | undefined} value */
+  const toNumber = (value) => (value === undefined || value.trim() === "" ? NaN : Number(value))
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === "--min-age-days") args.minAgeDays = Number(argv[++i])
-    else if (argv[i] === "--max") args.max = Number(argv[++i])
+    if (argv[i] === "--min-age-days") args.minAgeDays = toNumber(argv[++i])
+    else if (argv[i] === "--max") args.max = toNumber(argv[++i])
   }
-  if (!Number.isFinite(args.minAgeDays) || !Number.isInteger(args.max) || args.max < 0) {
+  if (
+    !Number.isFinite(args.minAgeDays) ||
+    args.minAgeDays < 0 ||
+    !Number.isInteger(args.max) ||
+    args.max < 0
+  ) {
     throw new Error(`Bad arguments: ${argv.join(" ")}`)
   }
   return args
@@ -167,7 +174,7 @@ async function main() {
   console.log(JSON.stringify(stale.slice(0, max).map((f) => f.name)))
 }
 
-module.exports = { parseFlags, selectStaleFlags, BRANCH_PREFIX }
+module.exports = { parseFlags, parseArgs, selectStaleFlags, BRANCH_PREFIX }
 
 if (require.main === module) {
   main().catch((error) => {
