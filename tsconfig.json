@@ -5,6 +5,7 @@
     "incremental": true, // improved build speeds.
     "experimentalDecorators": true, // used for class decorators. it would be cool to remove this if we ever get rid of classes.
     "isolatedModules": false,
+    "module": "esnext", // same as @react-native/typescript-config; set here so Danger, which reads this file directly, transpiles dangerfile.ts to CommonJS.
     "noEmit": true,
     "noFallthroughCasesInSwitch": true, // avoid accidental fallthrough.
     "noUnusedLocals": true, // what it says.
