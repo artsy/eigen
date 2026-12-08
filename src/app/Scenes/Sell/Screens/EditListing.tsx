@@ -2,7 +2,6 @@ import { Flex, Text } from "@artsy/palette-mobile"
 import { EditListingQuery } from "__generated__/EditListingQuery.graphql"
 import { useToast } from "app/Components/Toast/toastHook"
 import { SellConditionSection } from "app/Scenes/Sell/Components/SellConditionSection"
-import { SellContactFields } from "app/Scenes/Sell/Components/SellContactFields"
 import { SellFormLayout } from "app/Scenes/Sell/Components/SellFormLayout"
 import { SellLocationFields } from "app/Scenes/Sell/Components/SellLocationFields"
 import { SellPriceSection } from "app/Scenes/Sell/Components/SellPriceSection"
@@ -13,10 +12,7 @@ import { SellConditionStore, toSavedPhotoIDs } from "app/Scenes/Sell/State/SellC
 import { SellFlowStore } from "app/Scenes/Sell/State/SellFlowStore"
 import { SellLocationStore } from "app/Scenes/Sell/State/SellLocationStore"
 import { sellConditionSchema } from "app/Scenes/Sell/State/sellConditionSchema"
-import {
-  sellAuctionLocationSchema,
-  sellMarketplaceShippingSchema,
-} from "app/Scenes/Sell/State/sellLocationSchema"
+import { sellEditLocationSchema } from "app/Scenes/Sell/State/sellLocationSchema"
 import { useSaveResaleSubmission } from "app/Scenes/Sell/hooks/useUpdateResaleSubmission"
 import { toSavedConditionPhotos } from "app/Scenes/Sell/utils/conditionPhotos"
 import {
@@ -28,12 +24,14 @@ import { toSavedConditionAnswers, toSavedShippingAnswers } from "app/Scenes/Sell
 // eslint-disable-next-line no-restricted-imports
 import { dismissModal } from "app/system/navigation/navigate"
 import { SpinnerFallback, withSuspense } from "app/utils/hooks/withSuspense"
+import { useEffect } from "react"
 import { graphql, useLazyLoadQuery } from "react-relay"
 
 const SAVED_MESSAGE = "Your listing has been updated."
 
 type Me = NonNullable<EditListingQuery["response"]["me"]>
 type Artwork = NonNullable<NonNullable<Me["resaleSubmission"]>["submittedArtwork"]>
+type SavedShippingAnswers = ReturnType<typeof toSavedShippingAnswers>
 
 /** Steps 2 and 3 on one screen, for editing a listing that already has its answers */
 export const EditListing: React.FC = () => {
@@ -48,7 +46,12 @@ export const EditListing: React.FC = () => {
 
 const EditListingContent: React.FC<{ resaleSubmissionID: string }> = withSuspense({
   Component: ({ resaleSubmissionID }) => {
-    const { me } = useLazyLoadQuery<EditListingQuery>(editListingQuery, { resaleSubmissionID })
+    // The form saves every answer at once, so it must start from what the server holds now
+    const { me } = useLazyLoadQuery<EditListingQuery>(
+      editListingQuery,
+      { resaleSubmissionID },
+      { fetchPolicy: "network-only" }
+    )
     const { resaleSubmission: submission } = me ?? {}
     const resaleSubmission = submission && toResaleSubmission(submission)
     const artwork = submission?.submittedArtwork
@@ -59,6 +62,7 @@ const EditListingContent: React.FC<{ resaleSubmissionID: string }> = withSuspens
 
     const savedPhotos = toSavedConditionPhotos(submission)
     const saved = toSavedConditionAnswers(submission)
+    const savedShipping = toSavedShippingAnswers(submission)
 
     return (
       <SellConditionStore.Provider
@@ -69,8 +73,15 @@ const EditListingContent: React.FC<{ resaleSubmissionID: string }> = withSuspens
           savedPhotoIDs: toSavedPhotoIDs(savedPhotos),
         }}
       >
-        <SellLocationStore.Provider runtimeModel={toSavedShippingAnswers(submission)}>
-          <EditListingForm artwork={artwork} me={me} resaleSubmission={resaleSubmission} />
+        <SellLocationStore.Provider runtimeModel={savedShipping}>
+          <EditListingForm
+            artwork={artwork}
+            me={me}
+            resaleSubmission={resaleSubmission}
+            savedShipping={savedShipping}
+            // Metaphysics can’t return the saved address, so the form only knows whether there is one
+            hasSavedAddress={!submission.missingRequirements.includes("user_address_id")}
+          />
         </SellLocationStore.Provider>
       </SellConditionStore.Provider>
     )
@@ -83,8 +94,11 @@ const EditListingForm: React.FC<{
   artwork: Artwork
   me: Me
   resaleSubmission: ResaleSubmissionWithChannel
-}> = ({ artwork, me, resaleSubmission }) => {
+  savedShipping: SavedShippingAnswers
+  hasSavedAddress: boolean
+}> = ({ artwork, me, resaleSubmission, savedShipping, hasSavedAddress }) => {
   const toast = useToast()
+  const setEditStatus = SellFlowStore.useStoreActions((actions) => actions.setEditStatus)
   const conditionAnswers = SellConditionStore.useStoreState((state) => state)
   const locationAnswers = SellLocationStore.useStoreState((state) => state)
   const { restoreSavedPhotos } = SellConditionStore.useStoreActions((actions) => actions)
@@ -99,10 +113,21 @@ const EditListingForm: React.FC<{
 
   const channelKind = resaleSubmission.channel
   const isMarketplace = channelKind === "MARKETPLACE"
-  const locationSchema = isMarketplace ? sellMarketplaceShippingSchema : sellAuctionLocationSchema
   const canSave =
     sellConditionSchema(channelKind).isValidSync(conditionAnswers) &&
-    locationSchema.isValidSync(locationAnswers)
+    sellEditLocationSchema(channelKind).isValidSync(locationAnswers)
+  // The default address fills in on load. Sending it would replace the address the seller saved.
+  const sendsAddress = locationAnswers.addressPicked || !hasSavedAddress
+  const hasChanges =
+    conditionAnswers.hasAnswers ||
+    locationAnswers.addressPicked ||
+    locationAnswers.packaging !== savedShipping.packaging ||
+    locationAnswers.packer !== savedShipping.packer ||
+    locationAnswers.courierHandoff !== savedShipping.courierHandoff
+
+  useEffect(() => {
+    setEditStatus({ saving, hasChanges })
+  }, [saving, hasChanges, setEditStatus])
 
   const saveChanges = () => {
     const { rating, askingPrice } = conditionAnswers
@@ -113,7 +138,7 @@ const EditListingForm: React.FC<{
         id: resaleSubmission.internalID,
         condition: rating,
         notes: conditionAnswers.notes.trim(),
-        userAddressID: address?.internalID,
+        ...(sendsAddress && { userAddressID: address?.internalID }),
         ...(isMarketplace && { priceListed: askingPrice, packaging, packer, courierHandoff }),
       },
       conditionStore.getState
@@ -147,9 +172,6 @@ const EditListingForm: React.FC<{
         <SellLocationFields me={me} />
       </Flex>
       {!!isMarketplace && <SellShippingQuestions />}
-      <Flex px={2} pt={4}>
-        <SellContactFields />
-      </Flex>
     </SellFormLayout>
   )
 }
@@ -171,6 +193,7 @@ const editListingQuery = graphql`
         ...conditionPhotos_resaleSubmission
         ...savedAnswers_conditionStep
         ...savedAnswers_shippingStep
+        missingRequirements
         submittedArtwork {
           internalID
           artistNames

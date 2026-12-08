@@ -4,6 +4,7 @@ import { ICON_HIT_SLOP } from "app/Components/constants"
 import { SellBadge } from "app/Scenes/Sell/Components/SellBadge"
 import { SellStepper } from "app/Scenes/Sell/Components/SellStepper"
 import { SellNavigationRoutes } from "app/Scenes/Sell/Sell"
+import { SellFlowStore } from "app/Scenes/Sell/State/SellFlowStore"
 import { SELL_STEPS } from "app/Scenes/Sell/sellSteps"
 // eslint-disable-next-line no-restricted-imports
 import { dismissModal } from "app/system/navigation/navigate"
@@ -29,6 +30,7 @@ export const SellHeader: React.FC<SellHeaderProps> = ({ route, navigationRef }) 
     !!(route.params as SellNavigationRoutes["SelectWorks"])?.showWorksSummary
   const isFirstScreen = !isWorksSummary && !navigationRef.canGoBack()
   const isEditing = route.name === "EditListing"
+  const editStatus = SellFlowStore.useStoreState((state) => state.editStatus)
   // Only Step 1 holds no answers yet, so it’s the only first screen that closes without asking
   const closesWithoutAsking = isFirstScreen && route.name === "SelectWorks"
 
@@ -45,6 +47,15 @@ export const SellHeader: React.FC<SellHeaderProps> = ({ route, navigationRef }) 
 
   const handleClose = useCallback(() => {
     if (isEditing) {
+      // A save that finishes after the modal closed would pop the screen behind it
+      if (editStatus.saving) {
+        return
+      }
+      if (!editStatus.hasChanges) {
+        dismissModal()
+        return
+      }
+
       Alert.alert("Leave without saving?", "Your changes to this listing won’t be saved.", [
         { text: "Keep editing", style: "cancel" },
         { text: "Leave", style: "destructive", onPress: () => dismissModal() },
@@ -56,7 +67,7 @@ export const SellHeader: React.FC<SellHeaderProps> = ({ route, navigationRef }) 
       { text: "Keep going", style: "cancel" },
       { text: "Leave", style: "destructive", onPress: () => dismissModal() },
     ])
-  }, [isEditing])
+  }, [isEditing, editStatus])
 
   // Android back on a first screen skips the inner stack’s beforeRemove and closes the modal
   const handleHardwareBack = useCallback(() => {
