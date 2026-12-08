@@ -14,6 +14,9 @@ name: 🧹 Clean up released feature flags
 #   artsy/duchamp's litellm-experiment.
 # - Each PR is assigned to whoever added the flag, with the two most relevant engineers as reviewers,
 #   all from @artsy/engineering.
+# - Each Eigen PR also gets an artsy/echo PR that tags the flag as removed in Echo.json5
+#   (`// <date> removed artsy/eigen#<PR>`), to merge after it. The PAT needs Contents and Pull
+#   requests write on artsy/echo for that.
 
 on:
   schedule:
@@ -56,6 +59,8 @@ env:
   BRANCH_PREFIX: feature-flag-cleanup/
   # Assignees and reviewers must be in this team or its sub-teams.
   ENGINEERING_TEAM: engineering
+  # Where the Echo flags live. Each cleanup PR gets a PR here tagging its flag as removed.
+  ECHO_REPOSITORY: artsy/echo
 
 jobs:
   find-flags:
@@ -67,6 +72,7 @@ jobs:
       pull-requests: read
     outputs:
       flags: ${{ steps.find.outputs.flags }}
+      echo_keys: ${{ steps.find.outputs.echo_keys }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -141,6 +147,16 @@ jobs:
           fi
           echo "Flags to clean up: $flags"
           echo "flags=$flags" >> "$GITHUB_OUTPUT"
+          # Each flag's Echo key, for the Echo PR: { "ARFlag": "ARFlagEchoKey" }.
+          echo_keys="$(node -e '
+            const { parseFlags } = require("./scripts/feature-flags/find-stale-released-flags.js")
+            const flags = parseFlags(require("fs").readFileSync("src/app/store/config/features.ts", "utf8"))
+            const wanted = JSON.parse(process.argv[1])
+            const keys = {}
+            for (const f of flags) if (wanted.includes(f.name) && f.echoFlagKey) keys[f.name] = f.echoFlagKey
+            console.log(JSON.stringify(keys))
+          ' "$flags")"
+          echo "echo_keys=$echo_keys" >> "$GITHUB_OUTPUT"
           {
             echo "### Flags to clean up"
             echo
@@ -159,6 +175,12 @@ jobs:
           else
             echo "::warning::The PAT can't read @${GITHUB_REPOSITORY_OWNER}/${ENGINEERING_TEAM}, so cleanup PRs would be opened unassigned."
             echo "The PAT can read @${GITHUB_REPOSITORY_OWNER}/${ENGINEERING_TEAM}: **no**" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "$(gh api "repos/${ECHO_REPOSITORY}" --jq '.permissions.push' 2>/dev/null)" = "true" ]; then
+            echo "The PAT can open PRs on ${ECHO_REPOSITORY}: yes." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::The PAT can't push to ${ECHO_REPOSITORY}, so no Echo PRs would be opened."
+            echo "The PAT can open PRs on ${ECHO_REPOSITORY}: **no**" >> "$GITHUB_STEP_SUMMARY"
           fi
 
   cleanup-flag:
@@ -429,6 +451,7 @@ jobs:
           pr_number="$(echo "$pr" | jq -r .number)"
           pr_url="$(echo "$pr" | jq -r .html_url)"
           echo "pr_number=$pr_number" >> "$GITHUB_OUTPUT"
+          echo "pr_url=$pr_url" >> "$GITHUB_OUTPUT"
           echo "Opened $pr_url"
           echo "### Opened [$FLAG cleanup]($pr_url)" >> "$GITHUB_STEP_SUMMARY"
 
@@ -441,6 +464,7 @@ jobs:
       # skipped, the most relevant engineer is assigned instead.
       # A failure here leaves the PR open, unassigned.
       - name: Assign and request reviewers
+        id: assign
         if: steps.pr.outputs.pr_number != ''
         continue-on-error: true
         env:
@@ -522,6 +546,7 @@ jobs:
 
           if [ -n "$assignee" ]; then
             gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/assignees" -f "assignees[]=$assignee" --silent
+            echo "assignee=$assignee" >> "$GITHUB_OUTPUT"
           fi
           if [ "${#reviewers[@]}" -gt 0 ]; then
             args=()
@@ -529,3 +554,83 @@ jobs:
             gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/requested_reviewers" "${args[@]}" --silent
           fi
           echo "Assigned: ${assignee:-nobody}. Reviewers: ${reviewers[*]:-none}." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Opens a PR on Echo that tags the flag as removed from Eigen, as in
+      # `{ name: 'ARFlag', value: true }, // 2026-12-15 removed artsy/eigen#1234`, assigned to the
+      # same engineer, and links it from the Eigen PR. Done through the API: nothing is cloned or run.
+      # A failure here leaves the Eigen PR as it is.
+      - name: Open the Echo PR
+        if: steps.pr.outputs.pr_number != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.EIGEN_GITHUB_PAT_TOKEN }}
+          PR_NUMBER: ${{ steps.pr.outputs.pr_number }}
+          PR_URL: ${{ steps.pr.outputs.pr_url }}
+          ASSIGNEE: ${{ steps.assign.outputs.assignee }}
+          ECHO_KEY: ${{ fromJSON(needs.find-flags.outputs.echo_keys || '{}')[matrix.flag] }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$ECHO_KEY" =~ ^[A-Za-z0-9_]+$ ]]; then
+            echo "::warning::No Echo key for $FLAG. Not opening an Echo PR."
+            exit 0
+          fi
+          echo_branch="feature-flag-cleanup/${ECHO_KEY}"
+          open_prs="$(gh api "repos/${ECHO_REPOSITORY}/pulls?state=open&head=${ECHO_REPOSITORY%%/*}:${echo_branch}" --jq length)"
+          if [ "$open_prs" != "0" ]; then
+            echo "::warning::${ECHO_REPOSITORY} already has an open PR for ${ECHO_KEY}. Not opening another."
+            exit 0
+          fi
+
+          base="$(gh api "repos/${ECHO_REPOSITORY}" --jq .default_branch)"
+          base_sha="$(gh api "repos/${ECHO_REPOSITORY}/git/ref/heads/${base}" --jq .object.sha)"
+          gh api "repos/${ECHO_REPOSITORY}/contents/Echo.json5?ref=${base_sha}" > "$RUNNER_TEMP/echo-file.json"
+
+          # Tag the flag's line. Exactly one line must match, and it mustn't be tagged already.
+          note="$(date -u +%Y-%m-%d) removed ${GITHUB_REPOSITORY}#${PR_NUMBER}"
+          if ! node -e '
+            const fs = require("fs")
+            const [file, key, note, out] = process.argv.slice(1)
+            const lines = Buffer.from(JSON.parse(fs.readFileSync(file, "utf8")).content, "base64").toString("utf8").split("\n")
+            const matches = lines.flatMap((line, i) => (new RegExp(`^\\s*\\{ name: .${key}.,`).test(line) ? [i] : []))
+            if (matches.length !== 1) { console.error(`Expected one line for ${key} in Echo.json5, found ${matches.length}`); process.exit(1) }
+            const i = matches[0]
+            if (/removed/.test(lines[i])) { console.error(`${key} is already tagged as removed`); process.exit(1) }
+            lines[i] = lines[i].replace(/\s+$/, "") + (lines[i].includes("//") ? `; ${note}` : ` // ${note}`)
+            fs.writeFileSync(out, lines.join("\n"))
+          ' "$RUNNER_TEMP/echo-file.json" "$ECHO_KEY" "$note" "$RUNNER_TEMP/Echo.json5"; then
+            echo "::warning::Couldn't tag ${ECHO_KEY} in ${ECHO_REPOSITORY}/Echo.json5 (see above). Not opening an Echo PR."
+            exit 0
+          fi
+
+          # A leftover branch with no open PR is reset to the default branch.
+          if gh api "repos/${ECHO_REPOSITORY}/git/ref/heads/${echo_branch}" --silent 2>/dev/null; then
+            gh api -X PATCH "repos/${ECHO_REPOSITORY}/git/refs/heads/${echo_branch}" -f sha="$base_sha" -F force=true --silent
+          else
+            gh api "repos/${ECHO_REPOSITORY}/git/refs" -f ref="refs/heads/${echo_branch}" -f sha="$base_sha" --silent
+          fi
+          base64 -w0 "$RUNNER_TEMP/Echo.json5" |
+            jq -Rn --arg branch "$echo_branch" --arg message "chore: mark ${ECHO_KEY} as removed from eigen" \
+              --arg sha "$(jq -r .sha "$RUNNER_TEMP/echo-file.json")" \
+              '{branch: $branch, message: $message, sha: $sha, content: input}' > "$RUNNER_TEMP/echo-put.json"
+          gh api -X PUT "repos/${ECHO_REPOSITORY}/contents/Echo.json5" --input "$RUNNER_TEMP/echo-put.json" --silent
+
+          {
+            echo "Tags \`${ECHO_KEY}\` as removed from Eigen in ${GITHUB_REPOSITORY}#${PR_NUMBER}."
+            echo
+            echo "**Merge this after ${GITHUB_REPOSITORY}#${PR_NUMBER}.** Opened by the feature flag cleanup workflow in ${GITHUB_REPOSITORY}."
+          } > "$RUNNER_TEMP/echo-pr-body.md"
+          echo_pr="$(gh api "repos/${ECHO_REPOSITORY}/pulls" \
+            -f title="chore: mark ${ECHO_KEY} as removed from eigen" \
+            -f head="$echo_branch" -f base="$base" \
+            -F body=@"$RUNNER_TEMP/echo-pr-body.md")"
+          echo_number="$(echo "$echo_pr" | jq -r .number)"
+          echo_url="$(echo "$echo_pr" | jq -r .html_url)"
+          if [ -n "$ASSIGNEE" ]; then
+            gh api "repos/${ECHO_REPOSITORY}/issues/${echo_number}/assignees" -f "assignees[]=$ASSIGNEE" --silent || true
+          fi
+
+          # Link it from the Eigen PR.
+          gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" --jq .body > "$RUNNER_TEMP/eigen-pr-body.md"
+          printf '\n\n**Echo:** %s tags the flag as removed. Merge it after this PR.\n' "$echo_url" >> "$RUNNER_TEMP/eigen-pr-body.md"
+          gh api -X PATCH "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" -F body=@"$RUNNER_TEMP/eigen-pr-body.md" --silent
+          echo "### Opened [Echo PR for ${ECHO_KEY}](${echo_url})" >> "$GITHUB_STEP_SUMMARY"
