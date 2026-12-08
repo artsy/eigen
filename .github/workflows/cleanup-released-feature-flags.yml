@@ -183,7 +183,7 @@ jobs:
           push_status="$(status_of -X POST "repos/${ECHO_REPOSITORY}/git/refs" \
             -f ref="refs/heads/flag-cleanup-access-check" -f sha=0000000000000000000000000000000000000000)"
           pr_status="$(status_of -X POST "repos/${ECHO_REPOSITORY}/pulls" \
-            -f title="access check" -f head="flag-cleanup-access-check-missing-branch" -f base=main)"
+            -f title="access check" -f head="flag-cleanup-access-check-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" -f base=main)"
           if [ "$push_status" = "422" ] && [ "$pr_status" = "422" ]; then
             echo "The PAT can push and open PRs on ${ECHO_REPOSITORY}: yes." | tee -a "$GITHUB_STEP_SUMMARY"
           else
