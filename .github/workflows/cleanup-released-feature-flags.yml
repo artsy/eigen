@@ -342,8 +342,9 @@ jobs:
 
   # Pushes and opens the PR. Kept apart from cleanup-flag, where dependencies' install scripts and
   # the agent ran and could have planted git hooks or config: this job starts from a fresh checkout,
-  # never runs yarn or repo scripts, disables git hooks, and is the only job that pushes with the PAT. (find-flags uses it
-  # read-only, and only in dry runs, to check it can read the engineering team.)
+  # never runs yarn or repo scripts, disables git hooks, and is the only job that pushes with the PAT.
+  # (In dry runs only, find-flags uses it to check its access: it reads the engineering team and sends
+  # Echo requests that GitHub must reject, so nothing is written.)
   open-pr:
     needs: [find-flags, cleanup-flag]
     if: >-
@@ -604,7 +605,7 @@ jobs:
             const matches = lines.flatMap((line, i) => (new RegExp(`^\\s*\\{ name: .${key}.,`).test(line) ? [i] : []))
             if (matches.length !== 1) { console.error(`Expected one line for ${key} in Echo.json5, found ${matches.length}`); process.exit(1) }
             const i = matches[0]
-            if (/removed/.test(lines[i])) { console.error(`${key} is already tagged as removed`); process.exit(1) }
+            if (/\bremoved\s+artsy\/eigen#\d+/.test(lines[i])) { console.error(`${key} is already tagged as removed`); process.exit(1) }
             lines[i] = lines[i].replace(/\s+$/, "") + (lines[i].includes("//") ? `; ${note}` : ` // ${note}`)
             fs.writeFileSync(out, lines.join("\n"))
           ' "$RUNNER_TEMP/echo-file.json" "$ECHO_KEY" "$note" "$RUNNER_TEMP/Echo.json5"; then
