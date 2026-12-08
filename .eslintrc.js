@@ -191,22 +191,30 @@ module.exports = {
             paths: APP_RESTRICTED_IMPORT_PATHS,
             patterns: [
               {
-                // gitignore-style: re-include the folder before the one file in it
+                // gitignore-style: re-include the folder before the one file in it. `**/` also
+                // catches relative imports such as `../../Scenes/Artist/Artist`.
                 group: [
-                  "app/Scenes/*",
-                  "!app/Scenes/BottomTabs",
-                  "app/Scenes/BottomTabs/*",
-                  "!app/Scenes/BottomTabs/BottomTabType",
+                  "**/Scenes/*",
+                  "!**/Scenes/BottomTabs",
+                  "**/Scenes/BottomTabs/*",
+                  "!**/Scenes/BottomTabs/BottomTabType",
                 ],
                 message:
                   "Don't import screens here: nearly every file imports this one, so every test would depend on them. Register screens in `routeScreens.ts`.",
               },
               {
+                // Relative forms are listed one by one: `**/Navigation` would also match the
+                // `app/Navigation` folder and so everything in it.
                 group: [
-                  "app/Navigation/routeScreens",
-                  "app/Navigation/utils/modules",
-                  "app/Navigation/Navigation",
-                  "app/Navigation/AuthenticatedRoutes/Tabs",
+                  "**/routeScreens",
+                  "**/Navigation/utils/modules",
+                  "**/Navigation/Navigation",
+                  "**/AuthenticatedRoutes/Tabs",
+                  "./modules",
+                  "./utils/modules",
+                  "./Navigation",
+                  "../Navigation",
+                  "./Tabs",
                 ],
                 message:
                   "This file imports every screen. Use `moduleDefinitions`, `navigationRef`, `tabsConstants` or `tabsTracks` instead.",
