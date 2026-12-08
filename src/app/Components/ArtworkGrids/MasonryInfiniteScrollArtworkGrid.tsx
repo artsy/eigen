@@ -11,7 +11,7 @@ import {
   NUM_COLUMNS_MASONRY,
 } from "app/utils/masonryHelpers"
 import { AnimatedMasonryListFooter } from "app/utils/masonryHelpers/AnimatedMasonryListFooter"
-import React, { FC, useCallback, useMemo } from "react"
+import React, { useCallback, useMemo } from "react"
 import Animated from "react-native-reanimated"
 
 type MasonryFlashListOmittedProps = Omit<FlashListProps<MasonryArtworkItem>, "renderItem" | "data">
@@ -240,7 +240,7 @@ export const MasonryInfiniteScrollArtworkGrid: React.FC<MasonryInfiniteScrollArt
   )
 }
 
-const Footer: FC<{
+const Footer: React.FC<{
   ListFooterComponent: React.ComponentType<any> | React.ReactElement | null | undefined
   isLoading: boolean
 }> = ({ ListFooterComponent, isLoading }) => {

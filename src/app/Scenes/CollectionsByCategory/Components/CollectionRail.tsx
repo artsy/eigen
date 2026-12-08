@@ -8,7 +8,7 @@ import { SectionTitle } from "app/Components/SectionTitle"
 import { useCollectionByCategoryTracking } from "app/Scenes/CollectionsByCategory/hooks/useCollectionByCategoryTracking"
 import { extractNodes } from "app/utils/extractNodes"
 import { NoFallback, withSuspense } from "app/utils/hooks/withSuspense"
-import { FC } from "react"
+import React from "react"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 
 interface CollectionRailProps {
@@ -16,7 +16,7 @@ interface CollectionRailProps {
   lastElement?: boolean
 }
 
-export const CollectionRail: FC<CollectionRailProps> = ({
+export const CollectionRail: React.FC<CollectionRailProps> = ({
   collection: _collection,
   lastElement,
 }) => {
@@ -83,7 +83,7 @@ const fragment = graphql`
   }
 `
 
-export const CollectionRailPlaceholder: FC<Partial<CollectionRailProps>> = ({ lastElement }) => {
+export const CollectionRailPlaceholder: React.FC<Partial<CollectionRailProps>> = ({ lastElement }) => {
   return (
     <Skeleton>
       <Flex pl={2}>

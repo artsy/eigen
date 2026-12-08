@@ -1,11 +1,11 @@
 import { Flex, Spinner } from "@artsy/palette-mobile"
-import { FC } from "react"
+import React from "react"
 
 interface ArtworkListsLoadingIndicatorProps {
   visible: boolean
 }
 
-export const ArtworkListsLoadingIndicator: FC<ArtworkListsLoadingIndicatorProps> = ({
+export const ArtworkListsLoadingIndicator: React.FC<ArtworkListsLoadingIndicatorProps> = ({
   visible,
 }) => {
   if (!visible) {

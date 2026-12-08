@@ -4,13 +4,13 @@ import { ACCESSIBLE_SMALL_ICON_SIZE } from "app/Components/constants"
 import { GlobalStore } from "app/store/GlobalStore"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { useCollectorSignal } from "app/utils/artwork/useCollectorSignal"
-import { FC } from "react"
+import React from "react"
 
 interface InfiniteDiscoveryCollectorSignalProps {
   artwork: useCollectorSignal_artwork$key
 }
 
-export const InfiniteDiscoveryCollectorSignal: FC<InfiniteDiscoveryCollectorSignalProps> = ({
+export const InfiniteDiscoveryCollectorSignal: React.FC<InfiniteDiscoveryCollectorSignalProps> = ({
   artwork,
 }) => {
   const { SignalIcon, signalTitle, signalDescription, href, hasCollectorSignal } =

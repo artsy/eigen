@@ -26,7 +26,7 @@ import {
   AuctionWebsocketContextProvider,
 } from "app/utils/Websockets/auctions/AuctionSocketContext"
 import { withSuspense } from "app/utils/hooks/withSuspense"
-import { FC } from "react"
+import React from "react"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 
@@ -35,7 +35,7 @@ interface ArtworkCardBottomSheetFooterProps extends BottomSheetFooterProps {
   me: ArtworkCardBottomSheetFooter_me$key
 }
 
-export const ArtworkCardBottomSheetFooter: FC<ArtworkCardBottomSheetFooterProps> = ({
+export const ArtworkCardBottomSheetFooter: React.FC<ArtworkCardBottomSheetFooterProps> = ({
   artwork: _artwork,
   me: _me,
   ...bottomSheetFooterProps
@@ -152,7 +152,7 @@ const artworkCardBottomSheetFooterQuery = graphql`
   }
 `
 
-export const ArtworkCardBottomSheetFooterQueryRenderer: FC<ArtworkCardBottomSheetFooterQueryRendererProps> =
+export const ArtworkCardBottomSheetFooterQueryRenderer: React.FC<ArtworkCardBottomSheetFooterQueryRendererProps> =
   withSuspense({
     Component: ({ artworkID, ...rest }) => {
       const data = useLazyLoadQuery<ArtworkCardBottomSheetFooterQuery>(
@@ -210,7 +210,7 @@ const getInitialAuctionTimerState = (
   })
 }
 
-export const ArtworkCardBottomSheetFooterSkeleton: FC<BottomSheetFooterProps> = (props) => {
+export const ArtworkCardBottomSheetFooterSkeleton: React.FC<BottomSheetFooterProps> = (props) => {
   const { bottom } = useSafeAreaInsets()
   const color = useColor()
 

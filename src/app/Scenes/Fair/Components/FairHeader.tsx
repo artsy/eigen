@@ -1,13 +1,13 @@
 import { Flex, Image, Text, useScreenDimensions } from "@artsy/palette-mobile"
 import { FairHeader_fair$key } from "__generated__/FairHeader_fair.graphql"
-import { FC } from "react"
+import React from "react"
 import { graphql, useFragment } from "react-relay"
 import { FairTimingFragmentContainer as FairTiming } from "./FairTiming"
 interface FairHeaderProps {
   fair: FairHeader_fair$key
 }
 
-export const FairHeader: FC<FairHeaderProps> = ({ fair }) => {
+export const FairHeader: React.FC<FairHeaderProps> = ({ fair }) => {
   const data = useFragment(fragment, fair)
   const { width } = useScreenDimensions()
 

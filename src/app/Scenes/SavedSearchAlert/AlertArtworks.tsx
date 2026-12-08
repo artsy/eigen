@@ -11,14 +11,14 @@ import {
 } from "app/Scenes/SavedSearchAlert/AlertArtworksPills"
 import { EditSavedSearchAlertNavigationStack } from "app/Scenes/SavedSearchAlert/SavedSearchAlertModel"
 import { goBack } from "app/system/navigation/navigate"
-import { FC, Suspense, useCallback, useState } from "react"
+import React, { Suspense, useCallback, useState } from "react"
 
 type ScreenNavigationProps = StackScreenProps<EditSavedSearchAlertNavigationStack, "AlertArtworks">
 interface AlertArtworksProps extends ScreenNavigationProps {
   alertId?: string
 }
 
-export const AlertArtworks: FC<AlertArtworksProps> = ({ alertId: alertIdProp, route }) => {
+export const AlertArtworks: React.FC<AlertArtworksProps> = ({ alertId: alertIdProp, route }) => {
   const alertId = alertIdProp ?? route.params.alertId
   // This is a workaround to force the component to re-fetch data when navigating back
   const [fetchKey, setFetchKey] = useState(0)

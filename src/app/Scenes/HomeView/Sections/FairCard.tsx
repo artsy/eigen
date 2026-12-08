@@ -6,7 +6,7 @@ import { FairFollowButton } from "app/Components/FairFollowButton"
 import { MultipleImageLayout } from "app/Components/MultipleImageLayout"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { compact, concat, take } from "lodash"
-import { FC, memo } from "react"
+import React, { memo } from "react"
 import { useWindowDimensions } from "react-native"
 import { graphql, useFragment } from "react-relay"
 
@@ -16,7 +16,7 @@ interface FairCardProps {
   isFluid?: boolean
 }
 
-export const FairCard: FC<FairCardProps> = memo(({ fair: fairFragment, onPress, isFluid }) => {
+export const FairCard: React.FC<FairCardProps> = memo(({ fair: fairFragment, onPress, isFluid }) => {
   const enableFollowShowsAndFairs = useFeatureFlag("AREnableFollowShowsAndFairs")
   const fair = useFragment(fragment, fairFragment)
 

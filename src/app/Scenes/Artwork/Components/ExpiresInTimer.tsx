@@ -3,7 +3,7 @@ import { Color, Flex, Text } from "@artsy/palette-mobile"
 import { ArtworkPrice_partnerOffer$data } from "__generated__/ArtworkPrice_partnerOffer.graphql"
 import { formattedTimeLeftForPartnerOffer } from "app/Scenes/Artwork/utils/formattedTimeLeftForPartnerOffer"
 import { getTimer } from "app/utils/getTimer"
-import { FC, useEffect, useRef, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 
 const INTERVAL = 1000
 
@@ -11,11 +11,11 @@ interface ExpiresInTimerProps {
   item: Pick<ArtworkPrice_partnerOffer$data, "endAt">
 }
 
-const WatchIcon: FC<{ fill?: Color }> = ({ fill = "red100" }) => {
+const WatchIcon: React.FC<{ fill?: Color }> = ({ fill = "red100" }) => {
   return <StopwatchIcon fill={fill} height={15} width={15} mr="2px" />
 }
 
-export const ExpiresInTimer: FC<ExpiresInTimerProps> = ({ item }) => {
+export const ExpiresInTimer: React.FC<ExpiresInTimerProps> = ({ item }) => {
   const expiresAt = item?.endAt ?? ""
 
   const intervalId = useRef<ReturnType<typeof setInterval> | null>(null)

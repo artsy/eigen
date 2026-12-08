@@ -24,14 +24,14 @@ import { AnalyticsContextProvider } from "app/system/analytics/AnalyticsContext"
 import { Sentinel } from "app/utils/Sentinel"
 import { useCollectorSignal } from "app/utils/artwork/useCollectorSignal"
 import { withSuspense } from "app/utils/hooks/withSuspense"
-import { FC } from "react"
+import React from "react"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 
 interface AboutTheWorkTabProps {
   artwork: NewUserOnboardingAboutTheWorkTab_artwork$key
 }
 
-const AboutTheWorkTab: FC<AboutTheWorkTabProps> = ({ artwork }) => {
+const AboutTheWorkTab: React.FC<AboutTheWorkTabProps> = ({ artwork }) => {
   const data = useFragment(fragment, artwork)
   const { setArtworkAsRecentlyViewed } = useSetArtworkAsRecentlyViewed(data?.internalID)
   const { signalTitle } = useCollectorSignal({ artwork: data })
@@ -181,7 +181,7 @@ const newUserOnboardingAboutTheWorkQuery = graphql`
   }
 `
 
-export const NewUserOnboardingAboutTheWorkTab: FC<NewUserOnboardingAboutTheWorkTabProps> =
+export const NewUserOnboardingAboutTheWorkTab: React.FC<NewUserOnboardingAboutTheWorkTabProps> =
   withSuspense({
     Component: ({ artworkID }) => {
       const data = useLazyLoadQuery<NewUserOnboardingAboutTheWorkTabQuery>(
@@ -211,7 +211,7 @@ export const NewUserOnboardingAboutTheWorkTab: FC<NewUserOnboardingAboutTheWorkT
     },
   })
 
-const NewUserOnboardingAboutTheWorkTabSkeleton: FC = () => {
+const NewUserOnboardingAboutTheWorkTabSkeleton: React.FC = () => {
   return (
     <BottomSheetScrollView scrollEnabled={false}>
       <Skeleton>

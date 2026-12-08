@@ -28,7 +28,7 @@ import { RouterLink } from "app/system/navigation/RouterLink"
 import { Sentinel } from "app/utils/Sentinel"
 import { useCollectorSignal } from "app/utils/artwork/useCollectorSignal"
 import { withSuspense } from "app/utils/hooks/withSuspense"
-import { FC } from "react"
+import React from "react"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 
 interface AboutTheWorkTabProps {
@@ -37,7 +37,7 @@ interface AboutTheWorkTabProps {
 }
 
 // TODO: export TAB_BAR_HEIGHT from palette-mobile
-export const AboutTheWorkTab: FC<AboutTheWorkTabProps> = ({ artwork, me }) => {
+export const AboutTheWorkTab: React.FC<AboutTheWorkTabProps> = ({ artwork, me }) => {
   const data = useFragment(fragment, artwork)
   const { collapse } = useBottomSheet()
   const { setArtworkAsRecentlyViewed } = useSetArtworkAsRecentlyViewed(data?.internalID)
@@ -226,7 +226,7 @@ const infiniteDiscoveryAboutTheWorkQuery = graphql`
   }
 `
 
-export const InfiniteDiscoveryAboutTheWorkTab: FC<InfiniteDiscoveryAboutTheWorkTabProps> =
+export const InfiniteDiscoveryAboutTheWorkTab: React.FC<InfiniteDiscoveryAboutTheWorkTabProps> =
   withSuspense({
     Component: ({ artworkID }) => {
       const data = useLazyLoadQuery<InfiniteDiscoveryAboutTheWorkTabQuery>(
@@ -257,7 +257,7 @@ export const InfiniteDiscoveryAboutTheWorkTab: FC<InfiniteDiscoveryAboutTheWorkT
     },
   })
 
-export const InfiniteDiscoveryAboutTheWorkTabSkeleton: FC = () => {
+export const InfiniteDiscoveryAboutTheWorkTabSkeleton: React.FC = () => {
   return (
     <Tabs.ScrollView scrollEnabled={false} contentContainerStyle={{ marginHorizontal: 0 }}>
       <Skeleton>

@@ -9,12 +9,12 @@ import { extractNodes } from "app/utils/extractNodes"
 import { useDebouncedValue } from "app/utils/hooks/useDebouncedValue"
 import { KeyboardAvoidingContainer } from "app/utils/keyboard/KeyboardAvoidingContainer"
 import { useClientQuery } from "app/utils/useClientQuery"
-import { FC, useState } from "react"
+import React, { useState } from "react"
 import { FlatList } from "react-native"
 import { KeyboardController } from "react-native-keyboard-controller"
 import { graphql } from "react-relay"
 
-export const MyCollectionArtistsAutosuggest: FC = () => {
+export const MyCollectionArtistsAutosuggest: React.FC = () => {
   const {
     safeAreaInsets: { bottom },
   } = useScreenDimensions()

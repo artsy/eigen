@@ -30,7 +30,7 @@ import { ProvidePlaceholderContext } from "app/utils/placeholders"
 import { useRefreshControl } from "app/utils/refreshHelpers"
 import { ProvideScreenTrackingWithCohesionSchema } from "app/utils/track"
 import { screen } from "app/utils/track/helpers"
-import { FC, Suspense, useCallback, useState } from "react"
+import React, { Suspense, useCallback, useState } from "react"
 import { graphql, useLazyLoadQuery, usePaginationFragment } from "react-relay"
 
 interface SharedArtworkListScreenProps {
@@ -38,7 +38,7 @@ interface SharedArtworkListScreenProps {
   userID: string
 }
 
-export const SharedArtworkList: FC<SharedArtworkListScreenProps> = ({ collectionID, userID }) => {
+export const SharedArtworkList: React.FC<SharedArtworkListScreenProps> = ({ collectionID, userID }) => {
   const [isManageViewVisible, setIsManageViewVisible] = useState(false)
 
   const currentUserID = GlobalStore.useAppState((state) => state.auth.userID)
@@ -220,7 +220,7 @@ const sharedArtworkListFragment = graphql`
   }
 `
 
-export const SharedArtworkListScreen: FC<SharedArtworkListScreenProps> = (props) => {
+export const SharedArtworkListScreen: React.FC<SharedArtworkListScreenProps> = (props) => {
   return (
     <Screen>
       <ProvideScreenTrackingWithCohesionSchema
@@ -237,7 +237,7 @@ export const SharedArtworkListScreen: FC<SharedArtworkListScreenProps> = (props)
   )
 }
 
-const SharedArtworkListPlaceholder: FC = () => {
+const SharedArtworkListPlaceholder: React.FC = () => {
   const { width } = useScreenDimensions()
   const space = useSpace()
 

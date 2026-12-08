@@ -11,7 +11,7 @@ import {
 import { MultipleImageLayout } from "app/Components/MultipleImageLayout"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { compact } from "lodash"
-import { FC } from "react"
+import React from "react"
 import { graphql, useFragment } from "react-relay"
 
 interface HomeViewSectionSalesItemProps {
@@ -19,7 +19,7 @@ interface HomeViewSectionSalesItemProps {
   onPress?: (sale: HomeViewSectionSalesItem_sale$data) => void
 }
 
-export const HomeViewSectionSalesItem: FC<HomeViewSectionSalesItemProps> = ({
+export const HomeViewSectionSalesItem: React.FC<HomeViewSectionSalesItemProps> = ({
   sale: saleProp,
   onPress,
 }) => {

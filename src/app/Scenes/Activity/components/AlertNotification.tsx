@@ -5,7 +5,7 @@ import { ActivityErrorScreen } from "app/Scenes/Activity/components/ActivityErro
 import { NotificationArtworkList } from "app/Scenes/Activity/components/NotificationArtworkList"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { goBack } from "app/system/navigation/navigate"
-import { FC } from "react"
+import React from "react"
 import { ScrollView } from "react-native"
 import { graphql, useFragment } from "react-relay"
 
@@ -13,7 +13,7 @@ interface AlertNotificationProps {
   notification: AlertNotification_notification$key
 }
 
-export const AlertNotification: FC<AlertNotificationProps> = ({ notification }) => {
+export const AlertNotification: React.FC<AlertNotificationProps> = ({ notification }) => {
   const notificationData = useFragment(alertNotificationFragment, notification)
 
   const { artworksConnection, headline, item } = notificationData

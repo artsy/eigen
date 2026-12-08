@@ -7,7 +7,7 @@ import { lotIsClosed } from "app/Scenes/Artwork/utils/lotIsClosed"
 import { useCreateAlertTracking } from "app/Scenes/SavedSearchAlert/useCreateAlertTracking"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { getTimer } from "app/utils/getTimer"
-import { FC, useState } from "react"
+import React, { useState } from "react"
 import { graphql, useFragment } from "react-relay"
 import { useTracking } from "react-tracking"
 
@@ -15,7 +15,7 @@ interface ArtworkAuctionCreateAlertHeaderProps {
   artwork: ArtworkAuctionCreateAlertHeader_artwork$key
 }
 
-export const ArtworkAuctionCreateAlertHeader: FC<ArtworkAuctionCreateAlertHeaderProps> = ({
+export const ArtworkAuctionCreateAlertHeader: React.FC<ArtworkAuctionCreateAlertHeaderProps> = ({
   artwork,
 }) => {
   const tracking = useTracking()

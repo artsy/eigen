@@ -3,11 +3,11 @@ import { Button } from "@artsy/palette-mobile"
 import { FilterParamName } from "app/Components/ArtworkFilter/ArtworkFilterHelpers"
 import { SearchCriteriaAttributes } from "app/Components/ArtworkFilter/SavedSearch/types"
 import { navigate } from "app/system/navigation/navigate"
-import { FC } from "react"
+import React from "react"
 
 const BUTTON_TEXT = "Explore more on Artsy"
 
-export const BrowseSimilarWorksExploreMoreButton: FC<{
+export const BrowseSimilarWorksExploreMoreButton: React.FC<{
   attributes: SearchCriteriaAttributes
 }> = ({ attributes }) => {
   const primaryArtistId = attributes.artistIDs?.[0]

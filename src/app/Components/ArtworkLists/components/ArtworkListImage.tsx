@@ -1,6 +1,6 @@
 import { Flex, FlexProps, Image } from "@artsy/palette-mobile"
 import { ArtworkListNoImage } from "app/Components/ArtworkLists/components/ArtworkListNoImage"
-import { FC } from "react"
+import React from "react"
 
 export interface ArtworkListImageProps extends FlexProps {
   size: number
@@ -8,7 +8,7 @@ export interface ArtworkListImageProps extends FlexProps {
   withoutBorder?: boolean
 }
 
-export const ArtworkListImage: FC<ArtworkListImageProps> = ({
+export const ArtworkListImage: React.FC<ArtworkListImageProps> = ({
   imageURL,
   size,
   withoutBorder,

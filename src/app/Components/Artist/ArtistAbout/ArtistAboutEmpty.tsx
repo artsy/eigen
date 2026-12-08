@@ -1,8 +1,8 @@
 import { Box, BoxProps, Text } from "@artsy/palette-mobile"
 import { RouterLink } from "app/system/navigation/RouterLink"
-import { FC } from "react"
+import React from "react"
 
-export const ArtistAboutEmpty: FC<BoxProps> = (props) => {
+export const ArtistAboutEmpty: React.FC<BoxProps> = (props) => {
   return (
     <Box {...props}>
       <Text variant="md" textAlign="center">

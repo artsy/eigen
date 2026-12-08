@@ -8,10 +8,10 @@ import { useCompleteProfile } from "app/Scenes/CompleteMyProfile/hooks/useComple
 import { useHandleIDVerification } from "app/Scenes/MyProfile/useHandleVerification"
 // eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
-import { FC } from "react"
+import React from "react"
 import { graphql, useFragment } from "react-relay"
 
-export const IdentityVerificationStep: FC = () => {
+export const IdentityVerificationStep: React.FC = () => {
   const { goNext } = useCompleteProfile()
   const { me } = useCompleteMyProfileSteps()
   const data = useFragment<IdentityVerificationStep_me$key>(fragment, me)

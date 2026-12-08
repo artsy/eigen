@@ -5,7 +5,7 @@ import { ActivityErrorScreen } from "app/Scenes/Activity/components/ActivityErro
 import { goBack } from "app/system/navigation/navigate"
 import { extractNodes } from "app/utils/extractNodes"
 import { useFollowProfile } from "app/utils/mutations/useFollowProfile"
-import { FC } from "react"
+import React from "react"
 import { ScrollView } from "react-native"
 import { useFragment, graphql } from "react-relay"
 
@@ -13,7 +13,7 @@ interface PartnerShowOpenedNotificationProps {
   notification: PartnerShowOpenedNotification_notification$key
 }
 
-export const PartnerShowOpenedNotification: FC<PartnerShowOpenedNotificationProps> = ({
+export const PartnerShowOpenedNotification: React.FC<PartnerShowOpenedNotificationProps> = ({
   notification,
 }) => {
   const notificationData = useFragment(PartnerShowOpenedNotificationFragment, notification)

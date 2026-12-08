@@ -20,7 +20,7 @@ import { useInfiniteDiscoveryTracking } from "app/Scenes/InfiniteDiscovery/hooks
 import { GlobalStore } from "app/store/GlobalStore"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { BLURHASH_DECODE_ASYNC } from "app/utils/blurhashDecodeAsync"
-import { FC } from "react"
+import React from "react"
 import { Alert } from "react-native"
 import RNShare from "react-native-share"
 import { graphql, useFragment } from "react-relay"
@@ -29,7 +29,7 @@ interface InfiniteDiscoveryNegativeSignalsProps {
   artwork: InfiniteDiscoveryNegativeSignals_artwork$key
 }
 
-export const InfiniteDiscoveryNegativeSignals: FC<InfiniteDiscoveryNegativeSignalsProps> = ({
+export const InfiniteDiscoveryNegativeSignals: React.FC<InfiniteDiscoveryNegativeSignalsProps> = ({
   artwork,
 }) => {
   const data = useFragment(fragment, artwork)
@@ -222,7 +222,7 @@ const fragment = graphql`
   }
 `
 
-export const InfiniteDiscoveryNegativeSignalsPlaceholder: FC = () => {
+export const InfiniteDiscoveryNegativeSignalsPlaceholder: React.FC = () => {
   return (
     <Flex flex={1}>
       <Flex p={2} flex={1}>

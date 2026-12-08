@@ -4,7 +4,7 @@ import { ArtistFollowButton_artist$key } from "__generated__/ArtistFollowButton_
 import { AnalyticsContextProps, useAnalyticsContext } from "app/system/analytics/AnalyticsContext"
 import { useFollowArtist } from "app/utils/mutations/useFollowArtist"
 import { ActionNames, ActionTypes, OwnerEntityTypes } from "app/utils/track/schema"
-import { FC } from "react"
+import React from "react"
 import { useLazyLoadQuery, graphql, useFragment } from "react-relay"
 import { useTracking } from "react-tracking"
 
@@ -12,7 +12,7 @@ interface ArtistFollowButtonProps {
   artist: ArtistFollowButton_artist$key
 }
 
-export const ArtistFollowButton: FC<ArtistFollowButtonProps> = ({ artist }) => {
+export const ArtistFollowButton: React.FC<ArtistFollowButtonProps> = ({ artist }) => {
   const data = useFragment(fragment, artist)
   const [commitMutation, isInFlight] = useFollowArtist()
   const { trackEvent } = useTracking()
@@ -55,7 +55,7 @@ interface ArtistFollowButtonQueryRendererProps {
   artistID: string
 }
 
-export const ArtistFollowButtonQueryRenderer: FC<ArtistFollowButtonQueryRendererProps> = ({
+export const ArtistFollowButtonQueryRenderer: React.FC<ArtistFollowButtonQueryRendererProps> = ({
   artistID,
 }) => {
   const data = useLazyLoadQuery<ArtistFollowButtonQuery>(query, { id: artistID })

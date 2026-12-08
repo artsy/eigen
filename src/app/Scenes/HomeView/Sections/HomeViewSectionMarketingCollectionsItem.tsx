@@ -7,7 +7,7 @@ import { FiveUpImageLayout } from "app/Components/FiveUpImageLayout"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { pluralize } from "app/utils/pluralize"
 import { compact } from "lodash"
-import { FC } from "react"
+import React from "react"
 import { graphql, useFragment } from "react-relay"
 
 interface HomeViewSectionMarketingCollectionsItemProps {
@@ -17,7 +17,7 @@ interface HomeViewSectionMarketingCollectionsItemProps {
   ) => void
 }
 
-export const HomeViewSectionMarketingCollectionsItem: FC<
+export const HomeViewSectionMarketingCollectionsItem: React.FC<
   HomeViewSectionMarketingCollectionsItemProps
 > = ({ marketingCollection: marketingCollectionFragment, onPress }) => {
   const marketingCollection = useFragment(fragment, marketingCollectionFragment)

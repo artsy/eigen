@@ -3,7 +3,7 @@ import { Flex, Text, Touchable } from "@artsy/palette-mobile"
 import { CollectorUpdateNotification_item$key } from "__generated__/CollectorUpdateNotification_item.graphql"
 import { CollectorUpdateNotification_notification$key } from "__generated__/CollectorUpdateNotification_notification.graphql"
 import { MyCollectionBottomSheetModalArtistsPrompt } from "app/Scenes/MyCollection/Components/MyCollectionBottomSheetModals/MyCollectionBottomSheetModalArtistsPrompt"
-import { FC, useState } from "react"
+import React, { useState } from "react"
 import { graphql, useFragment } from "react-relay"
 import { useTracking } from "react-tracking"
 import { CollectorProfilePrompt } from "./CollectorProfilePrompt"
@@ -14,7 +14,7 @@ interface CollectorUpdateNotificationProps {
   onPress: () => void
 }
 
-export const CollectorUpdateNotification: FC<CollectorUpdateNotificationProps> = ({
+export const CollectorUpdateNotification: React.FC<CollectorUpdateNotificationProps> = ({
   notification: _notification,
   item: _item,
   onPress,

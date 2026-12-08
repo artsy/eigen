@@ -13,7 +13,7 @@ import { getShareURL } from "app/Components/ShareSheet/helpers"
 import { useToast } from "app/Components/Toast/toastHook"
 import { HeaderMenuArtworkListEntity } from "app/Scenes/ArtworkList/types"
 import { GlobalStore } from "app/store/GlobalStore"
-import { FC, useState } from "react"
+import React, { useState } from "react"
 import { useTracking } from "react-tracking"
 import { useShareArtworkList } from "./useShareArtworkList"
 
@@ -24,7 +24,7 @@ interface ShareArtworkListViewProps extends Omit<AutoHeightBottomSheetProps, "ch
   onDismiss: () => void
 }
 
-export const ShareArtworkListView: FC<ShareArtworkListViewProps> = ({
+export const ShareArtworkListView: React.FC<ShareArtworkListViewProps> = ({
   artworkListEntity,
   ...rest
 }) => {

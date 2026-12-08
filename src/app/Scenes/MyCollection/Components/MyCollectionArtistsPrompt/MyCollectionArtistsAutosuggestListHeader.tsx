@@ -3,7 +3,7 @@ import { LoadingSpinner } from "app/Components/Modals/LoadingModal"
 import { ArtworkFormScreen } from "app/Scenes/MyCollection/Screens/ArtworkForm/MyCollectionArtworkForm"
 import { MyCollectionAddCollectedArtistsStore } from "app/Scenes/MyCollection/Screens/MyCollectionAddCollectedArtists/MyCollectionAddCollectedArtistsStore"
 import { goBack, navigate } from "app/system/navigation/navigate"
-import { FC } from "react"
+import React from "react"
 
 type CustomArtistNavigationProps = ArtworkFormScreen["AddMyCollectionArtist"]
 
@@ -14,7 +14,7 @@ interface MyCollectionArtistsAutosuggestListHeaderProps {
   isLoading?: boolean
 }
 
-export const MyCollectionArtistsAutosuggestListHeader: FC<
+export const MyCollectionArtistsAutosuggestListHeader: React.FC<
   MyCollectionArtistsAutosuggestListHeaderProps
 > = ({ query, debouncedQuery, resultsLength, isLoading }) => {
   const addCustomArtist = MyCollectionAddCollectedArtistsStore.useStoreActions(

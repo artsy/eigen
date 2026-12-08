@@ -1,6 +1,6 @@
 import { MyProfileEditModal_me$key } from "__generated__/MyProfileEditModal_me.graphql"
 import { MyProfileEditModal } from "app/Scenes/MyProfile/MyProfileEditModal"
-import { FC } from "react"
+import React from "react"
 
 interface CompleteProfilePromptProps {
   me: MyProfileEditModal_me$key
@@ -8,7 +8,7 @@ interface CompleteProfilePromptProps {
   onDismiss: () => void
 }
 
-export const CollectorProfilePrompt: FC<CompleteProfilePromptProps> = ({ me, ...rest }) => {
+export const CollectorProfilePrompt: React.FC<CompleteProfilePromptProps> = ({ me, ...rest }) => {
   return (
     <MyProfileEditModal
       me={me}

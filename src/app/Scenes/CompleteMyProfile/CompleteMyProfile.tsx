@@ -13,7 +13,7 @@ import { IdentityVerificationStep } from "app/Scenes/CompleteMyProfile/IdentityV
 import { LocationStep } from "app/Scenes/CompleteMyProfile/LocationStep"
 import { ProfessionStep } from "app/Scenes/CompleteMyProfile/ProfessionStep"
 import { useCompleteMyProfileSteps } from "app/Scenes/CompleteMyProfile/hooks/useCompleteMyProfileSteps"
-import { FC, useEffect } from "react"
+import React, { useEffect } from "react"
 
 export type CompleteMyProfileNavigationStack = NavigationProp<CompleteMyProfileNavigationRoutes>
 
@@ -29,7 +29,7 @@ export type Routes = keyof CompleteMyProfileNavigationRoutes
 
 const Stack = createStackNavigator()
 
-const CompleteMyProfileNavigator: FC = () => {
+const CompleteMyProfileNavigator: React.FC = () => {
   const { steps: _steps } = useCompleteMyProfileSteps()
   const setSteps = CompleteMyProfileStore.useStoreActions((actions) => actions.setSteps)
   const steps = CompleteMyProfileStore.useStoreState((state) => state.steps)
@@ -82,7 +82,7 @@ interface CompleteMyProfileProps {
   meKey: useCompleteMyProfileSteps_me$key
 }
 
-export const CompleteMyProfile: FC<CompleteMyProfileProps> = ({ meKey }) => {
+export const CompleteMyProfile: React.FC<CompleteMyProfileProps> = ({ meKey }) => {
   return (
     <CompleteMyProfileStore.Provider runtimeModel={{ meKey }}>
       <CompleteMyProfileNavigator />

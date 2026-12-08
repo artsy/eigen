@@ -9,7 +9,7 @@ import { useCollectionByCategoryTracking } from "app/Scenes/CollectionsByCategor
 import { useCollectionsByCategoryParams } from "app/Scenes/CollectionsByCategory/hooks/useCollectionsByCategoryParams"
 import { extractNodes } from "app/utils/extractNodes"
 import { NoFallback, withSuspense } from "app/utils/hooks/withSuspense"
-import { FC } from "react"
+import React from "react"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 
 interface CollectionsByCategoryArtworksWithFiltersRailProps {
@@ -19,7 +19,7 @@ interface CollectionsByCategoryArtworksWithFiltersRailProps {
   lastElement?: boolean
 }
 
-export const CollectionsByCategoryArtworksWithFiltersRail: FC<
+export const CollectionsByCategoryArtworksWithFiltersRail: React.FC<
   CollectionsByCategoryArtworksWithFiltersRailProps
 > = ({ viewer, href, title, lastElement }) => {
   const data = useFragment(fragment, viewer)
@@ -94,7 +94,7 @@ const fragment = graphql`
   }
 `
 
-export const CollectionsByCategoryArtworksWithFiltersRailPlaceholder: FC<
+export const CollectionsByCategoryArtworksWithFiltersRailPlaceholder: React.FC<
   Omit<CollectionsByCategoryArtworksWithFiltersRailProps, "viewer">
 > = ({ title, href, lastElement }) => {
   return (

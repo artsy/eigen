@@ -4,9 +4,9 @@ import { CompleteMyProfileStore } from "app/Scenes/CompleteMyProfile/CompleteMyP
 import { useCompleteProfile } from "app/Scenes/CompleteMyProfile/hooks/useCompleteProfile"
 // eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
-import { FC } from "react"
+import React from "react"
 
-export const ChangesSummary: FC = () => {
+export const ChangesSummary: React.FC = () => {
   const { saveAndExit } = useCompleteProfile()
   const isLoading = CompleteMyProfileStore.useStoreState((state) => state.isLoading)
   const steps = CompleteMyProfileStore.useStoreState((state) => state.steps)

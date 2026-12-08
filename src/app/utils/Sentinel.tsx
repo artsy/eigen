@@ -9,7 +9,7 @@
  */
 
 import { Flex } from "@artsy/palette-mobile"
-import { FC, ReactNode, useEffect, useRef, useState } from "react"
+import React, { ReactNode, useEffect, useRef, useState } from "react"
 import { Dimensions, View } from "react-native"
 
 const DEFAULT_THRESHOLD = 1
@@ -34,7 +34,7 @@ export interface Props {
 
 const RNView = View as any
 
-export const Sentinel: FC<Props> = ({ children, onChange, threshold = DEFAULT_THRESHOLD }) => {
+export const Sentinel: React.FC<Props> = ({ children, onChange, threshold = DEFAULT_THRESHOLD }) => {
   const myView: any = useRef(null)
 
   const [isVisible, setIsVisible] = useState<boolean>(false)

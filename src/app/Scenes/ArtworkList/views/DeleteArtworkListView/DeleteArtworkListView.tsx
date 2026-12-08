@@ -12,7 +12,7 @@ import {
 import { HeaderMenuArtworkListEntity } from "app/Scenes/ArtworkList/types"
 import { GlobalStore } from "app/store/GlobalStore"
 import { goBack } from "app/system/navigation/navigate"
-import { FC } from "react"
+import React from "react"
 import { useTracking } from "react-tracking"
 import { useDeleteArtworkList } from "./useDeleteArtworkList"
 
@@ -23,7 +23,7 @@ interface DeleteArtworkListViewProps extends Omit<AutoHeightBottomSheetProps, "c
   onDismiss: () => void
 }
 
-export const DeleteArtworkListView: FC<DeleteArtworkListViewProps> = ({
+export const DeleteArtworkListView: React.FC<DeleteArtworkListViewProps> = ({
   artworkListEntity,
   ...rest
 }) => {

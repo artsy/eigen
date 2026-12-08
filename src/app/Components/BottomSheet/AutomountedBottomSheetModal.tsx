@@ -8,7 +8,7 @@ import { DefaultBottomSheetBackdrop } from "app/Components/BottomSheet/DefaultBo
 import { defaultIndicatorHandleStyle } from "app/Components/BottomSheet/defaultIndicatorHandleStyle"
 import { usePresentedOverlay } from "app/Components/ProgressiveOnboarding/popoverPresentationContext"
 import { useSentryBottomSheetTag } from "app/system/errorReporting/useSentryBottomSheetTag"
-import { FC, useCallback, useEffect, useId, useRef, useState } from "react"
+import React, { useCallback, useEffect, useId, useRef, useState } from "react"
 import { BackHandler } from "react-native"
 
 export interface AutomountedBottomSheetModalProps extends BottomSheetModalProps {
@@ -25,7 +25,7 @@ export interface AutomountedBottomSheetModalProps extends BottomSheetModalProps 
   sentryName?: string
 }
 
-export const AutomountedBottomSheetModal: FC<AutomountedBottomSheetModalProps> = ({
+export const AutomountedBottomSheetModal: React.FC<AutomountedBottomSheetModalProps> = ({
   visible,
   closeOnBackdropClick = true,
   sentryName,
