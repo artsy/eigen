@@ -12,7 +12,6 @@ import {
 import { HeaderMenuArtworkListEntity } from "app/Scenes/ArtworkList/types"
 import { GlobalStore } from "app/store/GlobalStore"
 import { goBack } from "app/system/navigation/navigate"
-import React from "react"
 import { useTracking } from "react-tracking"
 import { useDeleteArtworkList } from "./useDeleteArtworkList"
 

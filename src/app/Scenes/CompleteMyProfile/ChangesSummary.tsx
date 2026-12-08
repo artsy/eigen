@@ -4,7 +4,6 @@ import { CompleteMyProfileStore } from "app/Scenes/CompleteMyProfile/CompleteMyP
 import { useCompleteProfile } from "app/Scenes/CompleteMyProfile/hooks/useCompleteProfile"
 // eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
-import React from "react"
 
 export const ChangesSummary: React.FC = () => {
   const { saveAndExit } = useCompleteProfile()

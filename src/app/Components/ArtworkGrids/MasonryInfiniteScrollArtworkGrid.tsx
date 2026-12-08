@@ -11,7 +11,7 @@ import {
   NUM_COLUMNS_MASONRY,
 } from "app/utils/masonryHelpers"
 import { AnimatedMasonryListFooter } from "app/utils/masonryHelpers/AnimatedMasonryListFooter"
-import React, { useCallback, useMemo } from "react"
+import { isValidElement, useCallback, useMemo } from "react"
 import Animated from "react-native-reanimated"
 
 type MasonryFlashListOmittedProps = Omit<FlashListProps<MasonryArtworkItem>, "renderItem" | "data">
@@ -248,7 +248,7 @@ const Footer: React.FC<{
     return <AnimatedMasonryListFooter shouldDisplaySpinner={isLoading} />
   }
 
-  if (React.isValidElement(ListFooterComponent)) {
+  if (isValidElement(ListFooterComponent)) {
     return ListFooterComponent
   }
 

@@ -6,7 +6,7 @@ import { FairFollowButton } from "app/Components/FairFollowButton"
 import { MultipleImageLayout } from "app/Components/MultipleImageLayout"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { compact, concat, take } from "lodash"
-import React, { memo } from "react"
+import { memo } from "react"
 import { useWindowDimensions } from "react-native"
 import { graphql, useFragment } from "react-relay"
 

@@ -1,5 +1,5 @@
 import { useArtworkSavedStateChanged } from "app/Components/ArtworkLists/ArtworkListEvents"
-import React, { createContext, useCallback, useContext, useState } from "react"
+import { createContext, useCallback, useContext, useState } from "react"
 
 interface ArtworkListContextState {
   artworkListID: string | null

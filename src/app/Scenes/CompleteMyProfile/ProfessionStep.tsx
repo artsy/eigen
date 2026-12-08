@@ -3,7 +3,7 @@ import { CompleteMyProfileStore } from "app/Scenes/CompleteMyProfile/CompleteMyP
 import { Footer } from "app/Scenes/CompleteMyProfile/Footer"
 import { useCompleteProfile } from "app/Scenes/CompleteMyProfile/hooks/useCompleteProfile"
 import { KeyboardAvoidingContainer } from "app/utils/keyboard/KeyboardAvoidingContainer"
-import React, { useRef } from "react"
+import { useRef } from "react"
 
 export const ProfessionStep: React.FC = () => {
   const ref = useRef<InputRef>(null)

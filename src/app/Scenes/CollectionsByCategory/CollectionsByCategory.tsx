@@ -5,7 +5,6 @@ import { useCollectionsByCategoryParams } from "app/Scenes/CollectionsByCategory
 import { goBack } from "app/system/navigation/navigate"
 import { ProvideScreenTrackingWithCohesionSchema } from "app/utils/track"
 import { screen } from "app/utils/track/helpers"
-import React from "react"
 
 export const CollectionsByCategory: React.FC = () => {
   const { slug, title } = useCollectionsByCategoryParams()

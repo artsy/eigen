@@ -7,7 +7,7 @@ import {
   InfiniteDiscoveryNegativeSignalsPlaceholder,
 } from "app/Scenes/InfiniteDiscovery/Components/InfiniteDiscoveryNegativeSignals"
 import { GlobalStore } from "app/store/GlobalStore"
-import React, { Suspense, useRef } from "react"
+import { Suspense, useRef } from "react"
 import { graphql, useLazyLoadQuery } from "react-relay"
 
 interface NegativeSignalsBottomSheetProps {

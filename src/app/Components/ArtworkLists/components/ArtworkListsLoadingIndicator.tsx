@@ -1,5 +1,4 @@
 import { Flex, Spinner } from "@artsy/palette-mobile"
-import React from "react"
 
 interface ArtworkListsLoadingIndicatorProps {
   visible: boolean

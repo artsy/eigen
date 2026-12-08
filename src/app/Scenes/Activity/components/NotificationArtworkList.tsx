@@ -5,7 +5,6 @@ import { PriceOfferMessage } from "app/Components/ArtworkGrids/ArtworkGridItem"
 import { MasonryInfiniteScrollArtworkGrid } from "app/Components/ArtworkGrids/MasonryInfiniteScrollArtworkGrid"
 import { PartnerOffer } from "app/Scenes/Activity/components/PartnerOfferCreatedNotification"
 import { extractNodes } from "app/utils/extractNodes"
-import React from "react"
 import { graphql, useFragment } from "react-relay"
 
 interface NotificationArtworkListProps {

@@ -9,7 +9,6 @@ import { useArtworkListsBottomOffset } from "app/Components/ArtworkLists/useArtw
 import { useSaveArtworkListsChanges } from "app/Components/ArtworkLists/views/SelectArtworkListsForArtworkView/useSaveArtworkListsChanges"
 import { ArtworkListsViewName } from "app/Components/ArtworkLists/views/constants"
 import { useOnSaveArtwork } from "app/Components/ProgressiveOnboarding/useOnSaveArtwork"
-import React from "react"
 
 const STICKY_BOTTOM_CONTENT_HEIGHT = 100
 

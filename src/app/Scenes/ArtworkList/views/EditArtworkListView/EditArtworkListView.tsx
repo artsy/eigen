@@ -16,7 +16,6 @@ import {
 import { HeaderMenuArtworkListEntity } from "app/Scenes/ArtworkList/types"
 import { GlobalStore } from "app/store/GlobalStore"
 import { FormikHelpers } from "formik"
-import React from "react"
 import { useTracking } from "react-tracking"
 import { useEditArtworkList } from "./useEditArtworkList"
 

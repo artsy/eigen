@@ -8,7 +8,7 @@ import { DefaultBottomSheetBackdrop } from "app/Components/BottomSheet/DefaultBo
 import { defaultIndicatorHandleStyle } from "app/Components/BottomSheet/defaultIndicatorHandleStyle"
 import { usePresentedOverlay } from "app/Components/ProgressiveOnboarding/popoverPresentationContext"
 import { useSentryBottomSheetTag } from "app/system/errorReporting/useSentryBottomSheetTag"
-import React, { useCallback, useEffect, useId, useRef, useState } from "react"
+import { useCallback, useEffect, useId, useRef, useState } from "react"
 import { BackHandler } from "react-native"
 
 export interface AutomountedBottomSheetModalProps extends BottomSheetModalProps {

@@ -7,7 +7,6 @@ import {
 } from "app/Scenes/CompleteMyProfile/CompleteMyProfile"
 import { CompleteMyProfileStore } from "app/Scenes/CompleteMyProfile/CompleteMyProfileProvider"
 import { useCompleteProfile } from "app/Scenes/CompleteMyProfile/hooks/useCompleteProfile"
-import React from "react"
 
 export const Header: React.FC = () => {
   const { progress, currentStep, lastStep, saveAndExit, goBack } = useCompleteProfile()

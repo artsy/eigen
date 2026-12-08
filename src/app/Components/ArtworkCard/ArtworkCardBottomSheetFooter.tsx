@@ -26,7 +26,6 @@ import {
   AuctionWebsocketContextProvider,
 } from "app/utils/Websockets/auctions/AuctionSocketContext"
 import { withSuspense } from "app/utils/hooks/withSuspense"
-import React from "react"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 

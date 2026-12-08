@@ -13,7 +13,6 @@ import { useAnalyticsContext } from "app/system/analytics/AnalyticsContext"
 // eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
 import { refreshMyCollection } from "app/utils/refreshHelpers"
-import React from "react"
 import { useTracking } from "react-tracking"
 
 export const MyCollectionArtistsPromptBody: React.FC = () => {

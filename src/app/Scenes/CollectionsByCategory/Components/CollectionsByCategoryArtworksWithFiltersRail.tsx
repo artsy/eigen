@@ -9,7 +9,6 @@ import { useCollectionByCategoryTracking } from "app/Scenes/CollectionsByCategor
 import { useCollectionsByCategoryParams } from "app/Scenes/CollectionsByCategory/hooks/useCollectionsByCategoryParams"
 import { extractNodes } from "app/utils/extractNodes"
 import { NoFallback, withSuspense } from "app/utils/hooks/withSuspense"
-import React from "react"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 
 interface CollectionsByCategoryArtworksWithFiltersRailProps {

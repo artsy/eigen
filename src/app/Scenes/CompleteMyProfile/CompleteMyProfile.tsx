@@ -13,7 +13,7 @@ import { IdentityVerificationStep } from "app/Scenes/CompleteMyProfile/IdentityV
 import { LocationStep } from "app/Scenes/CompleteMyProfile/LocationStep"
 import { ProfessionStep } from "app/Scenes/CompleteMyProfile/ProfessionStep"
 import { useCompleteMyProfileSteps } from "app/Scenes/CompleteMyProfile/hooks/useCompleteMyProfileSteps"
-import React, { useEffect } from "react"
+import { useEffect } from "react"
 
 export type CompleteMyProfileNavigationStack = NavigationProp<CompleteMyProfileNavigationRoutes>
 

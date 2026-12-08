@@ -1,7 +1,6 @@
 import { Flex, Pill } from "@artsy/palette-mobile"
 import { AlertArtworksPillsQuery } from "__generated__/AlertArtworksPillsQuery.graphql"
 import { PlaceholderRaggedText } from "app/utils/placeholders"
-import React from "react"
 import { graphql, useLazyLoadQuery } from "react-relay"
 
 interface AlertArtworksPillsProps {

@@ -7,7 +7,7 @@ import { lotIsClosed } from "app/Scenes/Artwork/utils/lotIsClosed"
 import { useCreateAlertTracking } from "app/Scenes/SavedSearchAlert/useCreateAlertTracking"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { getTimer } from "app/utils/getTimer"
-import React, { useState } from "react"
+import { useState } from "react"
 import { graphql, useFragment } from "react-relay"
 import { useTracking } from "react-tracking"
 

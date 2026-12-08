@@ -6,7 +6,7 @@ import { ProgressState } from "app/Scenes/CompleteMyProfile/CompleteMyProfilePro
 import { useCompleteMyProfileSteps } from "app/Scenes/CompleteMyProfile/hooks/useCompleteMyProfileSteps"
 import { getConvertedImageUrlFromS3 } from "app/utils/getConvertedImageUrlFromS3"
 import { showPhotoActionSheet } from "app/utils/requestPhotos"
-import React, { useState } from "react"
+import { useState } from "react"
 import { graphql, useFragment } from "react-relay"
 
 interface ImageSelectorProps {

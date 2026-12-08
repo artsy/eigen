@@ -4,7 +4,6 @@ import { MyCollectionArtistsPromptBody } from "app/Scenes/MyCollection/Component
 import { SNAP_POINTS } from "app/Scenes/MyCollection/Components/MyCollectionBottomSheetModals/MyCollectionBottomSheetModalArtistsPrompt"
 import { MyCollectionAddCollectedArtistsStore } from "app/Scenes/MyCollection/Screens/MyCollectionAddCollectedArtists/MyCollectionAddCollectedArtistsStore"
 import { MotiView } from "moti"
-import React from "react"
 import { StyleProp, ViewStyle } from "react-native"
 import { useAnimatedStyle, withTiming } from "react-native-reanimated"
 

@@ -1,6 +1,5 @@
 import { Flex, Text, Touchable, useColor } from "@artsy/palette-mobile"
 import { ArtworkSaveIconWrapper } from "app/Components/ArtworkGrids/ArtworkSaveIconWrapper"
-import React from "react"
 
 interface ArtworkCardSaveButtonProps {
   isSaved: boolean

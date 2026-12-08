@@ -5,7 +5,7 @@ import { ArtworkListsLoadingIndicator } from "app/Components/ArtworkLists/compon
 import { ArtworkListMode, ArtworkListOfferSettingsMode } from "app/Components/ArtworkLists/types"
 import { extractNodes } from "app/utils/extractNodes"
 import { ExtractNodeType } from "app/utils/relayHelpers"
-import React, { useCallback, useEffect } from "react"
+import { useCallback, useEffect } from "react"
 import { graphql, usePaginationFragment } from "react-relay"
 import { ArtworkListItem, PressedArtworkListItem } from "./ArtworkListItem"
 

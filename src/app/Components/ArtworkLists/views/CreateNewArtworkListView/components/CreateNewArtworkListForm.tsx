@@ -12,7 +12,6 @@ import { ArtworkListsViewName } from "app/Components/ArtworkLists/views/constant
 import { useAnalyticsContext } from "app/system/analytics/AnalyticsContext"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { FormikHelpers } from "formik"
-import React from "react"
 import { useTracking } from "react-tracking"
 
 export const CreateNewArtworkListForm: React.FC = () => {

@@ -3,7 +3,6 @@ import { CompleteMyProfileStore } from "app/Scenes/CompleteMyProfile/CompleteMyP
 import { Footer } from "app/Scenes/CompleteMyProfile/Footer"
 import { ImageSelector } from "app/Scenes/CompleteMyProfile/ImageSelector"
 import { useCompleteProfile } from "app/Scenes/CompleteMyProfile/hooks/useCompleteProfile"
-import React from "react"
 
 export const AvatarStep: React.FC = () => {
   const { goNext } = useCompleteProfile()

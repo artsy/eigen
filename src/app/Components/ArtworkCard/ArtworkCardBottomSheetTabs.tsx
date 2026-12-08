@@ -6,7 +6,6 @@ import {
   InfiniteDiscoveryAboutTheWorkTabSkeleton,
 } from "app/Scenes/InfiniteDiscovery/Components/InfiniteDiscoveryAboutTheWorkTab"
 import { InfiniteDiscoveryMoreWorksTab } from "app/Scenes/InfiniteDiscovery/Components/InfiniteDiscoveryMoreWorksTab"
-import React from "react"
 import { IndexChangeEventData } from "react-native-collapsible-tab-view/lib/typescript/src/types"
 import { useTracking } from "react-tracking"
 

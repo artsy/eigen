@@ -16,7 +16,6 @@ import { extractNodes } from "app/utils/extractNodes"
 import { pluralize } from "app/utils/pluralize"
 import { ProvideScreenTrackingWithCohesionSchema } from "app/utils/track"
 import { screen } from "app/utils/track/helpers"
-import React from "react"
 import { graphql, useLazyLoadQuery } from "react-relay"
 
 interface AlertArtworksGridProps {

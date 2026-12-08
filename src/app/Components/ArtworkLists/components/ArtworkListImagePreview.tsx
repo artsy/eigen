@@ -2,7 +2,6 @@ import {
   ArtworkListImage,
   ArtworkListImageProps,
 } from "app/Components/ArtworkLists/components/ArtworkListImage"
-import React from "react"
 
 export const PREVIEW_SIZE = 60
 

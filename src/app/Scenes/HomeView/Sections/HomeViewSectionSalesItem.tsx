@@ -11,7 +11,6 @@ import {
 import { MultipleImageLayout } from "app/Components/MultipleImageLayout"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { compact } from "lodash"
-import React from "react"
 import { graphql, useFragment } from "react-relay"
 
 interface HomeViewSectionSalesItemProps {

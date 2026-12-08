@@ -15,7 +15,7 @@ import { NUM_COLUMNS_MASONRY, ON_END_REACHED_THRESHOLD_MASONRY } from "app/utils
 import { AnimatedMasonryListFooter } from "app/utils/masonryHelpers/AnimatedMasonryListFooter"
 import { PlaceholderGrid } from "app/utils/placeholderGrid"
 import { ExtractNodeType } from "app/utils/relayHelpers"
-import React, { useCallback, useMemo } from "react"
+import { useCallback, useMemo } from "react"
 import { Platform } from "react-native"
 import { graphql, useLazyLoadQuery, usePaginationFragment } from "react-relay"
 

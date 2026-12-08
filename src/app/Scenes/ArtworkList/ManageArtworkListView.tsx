@@ -5,7 +5,7 @@ import { AutoHeightBottomSheet } from "app/Components/BottomSheet/AutoHeightBott
 import { HeaderMenuArtworkListEntity } from "app/Scenes/ArtworkList/types"
 import { EditArtworkListView } from "app/Scenes/ArtworkList/views/EditArtworkListView/EditArtworkListView"
 import { ShareArtworkListView } from "app/Scenes/ArtworkList/views/ShareArtworkListView/ShareArtworkListView"
-import React, { useCallback, useState } from "react"
+import { useCallback, useState } from "react"
 import { useTracking } from "react-tracking"
 import { ManageArtworkListMenuItem } from "./ManageArtworkListMenuItem"
 import { tracks } from "./tracks"

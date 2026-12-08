@@ -1,7 +1,6 @@
 import { Flex, Text } from "@artsy/palette-mobile"
 import { ArtworkDetailSection_artwork$key } from "__generated__/ArtworkDetailSection_artwork.graphql"
 import { useArtworkDimensions } from "app/utils/hooks/useArtworkDimensions"
-import React from "react"
 import { graphql, useFragment } from "react-relay"
 
 interface ArtworkDetailSectionProps {

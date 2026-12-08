@@ -20,7 +20,6 @@ import { useInfiniteDiscoveryTracking } from "app/Scenes/InfiniteDiscovery/hooks
 import { GlobalStore } from "app/store/GlobalStore"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { BLURHASH_DECODE_ASYNC } from "app/utils/blurhashDecodeAsync"
-import React from "react"
 import { Alert } from "react-native"
 import RNShare from "react-native-share"
 import { graphql, useFragment } from "react-relay"

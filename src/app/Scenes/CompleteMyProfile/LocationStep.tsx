@@ -5,7 +5,7 @@ import { Footer } from "app/Scenes/CompleteMyProfile/Footer"
 import { useCompleteProfile } from "app/Scenes/CompleteMyProfile/hooks/useCompleteProfile"
 import { LocationWithDetails } from "app/utils/googleMaps"
 import { KeyboardAvoidingContainer } from "app/utils/keyboard/KeyboardAvoidingContainer"
-import React, { useRef } from "react"
+import { useRef } from "react"
 
 export const LocationStep: React.FC = () => {
   const ref = useRef<InputRef>(null)

@@ -6,7 +6,6 @@ import { ActivityErrorScreen } from "app/Scenes/Activity/components/ActivityErro
 import { NotificationArtworkList } from "app/Scenes/Activity/components/NotificationArtworkList"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { goBack } from "app/system/navigation/navigate"
-import React from "react"
 import { ScrollView } from "react-native"
 import { graphql, useFragment, useMutation } from "react-relay"
 

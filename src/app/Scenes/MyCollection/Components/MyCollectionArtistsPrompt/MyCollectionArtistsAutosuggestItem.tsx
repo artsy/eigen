@@ -3,7 +3,6 @@ import { Avatar, Button, Flex, Text } from "@artsy/palette-mobile"
 import { MyCollectionArtistsAutosuggestItem_artist$key } from "__generated__/MyCollectionArtistsAutosuggestItem_artist.graphql"
 import { MyCollectionAddCollectedArtistsStore } from "app/Scenes/MyCollection/Screens/MyCollectionAddCollectedArtists/MyCollectionAddCollectedArtistsStore"
 import { MotiView } from "moti"
-import React from "react"
 import { graphql, useFragment } from "react-relay"
 
 interface MyCollectionArtistsAutosuggestItemProps {

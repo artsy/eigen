@@ -13,7 +13,7 @@ import { getShareURL } from "app/Components/ShareSheet/helpers"
 import { useToast } from "app/Components/Toast/toastHook"
 import { HeaderMenuArtworkListEntity } from "app/Scenes/ArtworkList/types"
 import { GlobalStore } from "app/store/GlobalStore"
-import React, { useState } from "react"
+import { useState } from "react"
 import { useTracking } from "react-tracking"
 import { useShareArtworkList } from "./useShareArtworkList"
 

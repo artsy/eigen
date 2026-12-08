@@ -1,6 +1,5 @@
 import { Box, BoxProps, Text } from "@artsy/palette-mobile"
 import { RouterLink } from "app/system/navigation/RouterLink"
-import React from "react"
 
 export const ArtistAboutEmpty: React.FC<BoxProps> = (props) => {
   return (

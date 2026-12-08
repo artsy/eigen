@@ -7,7 +7,6 @@ import { useArtworkListsColCount } from "app/Scenes/ArtworkLists/useArtworkLists
 import { useFavoritesTracking } from "app/Scenes/Favorites/useFavoritesTracking"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
-import React from "react"
 import { graphql, useFragment } from "react-relay"
 
 interface ArtworkListItemProps {

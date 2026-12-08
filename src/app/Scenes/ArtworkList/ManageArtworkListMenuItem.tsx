@@ -1,5 +1,4 @@
 import { Flex, Text, Touchable } from "@artsy/palette-mobile"
-import React from "react"
 
 interface ManageArtworkListMenuProps {
   label: string

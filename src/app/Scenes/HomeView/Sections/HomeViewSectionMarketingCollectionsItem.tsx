@@ -7,7 +7,6 @@ import { FiveUpImageLayout } from "app/Components/FiveUpImageLayout"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { pluralize } from "app/utils/pluralize"
 import { compact } from "lodash"
-import React from "react"
 import { graphql, useFragment } from "react-relay"
 
 interface HomeViewSectionMarketingCollectionsItemProps {

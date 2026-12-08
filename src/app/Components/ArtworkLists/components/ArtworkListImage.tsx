@@ -1,6 +1,5 @@
 import { Flex, FlexProps, Image } from "@artsy/palette-mobile"
 import { ArtworkListNoImage } from "app/Components/ArtworkLists/components/ArtworkListNoImage"
-import React from "react"
 
 export interface ArtworkListImageProps extends FlexProps {
   size: number

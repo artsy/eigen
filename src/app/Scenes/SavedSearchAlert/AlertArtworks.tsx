@@ -11,7 +11,7 @@ import {
 } from "app/Scenes/SavedSearchAlert/AlertArtworksPills"
 import { EditSavedSearchAlertNavigationStack } from "app/Scenes/SavedSearchAlert/SavedSearchAlertModel"
 import { goBack } from "app/system/navigation/navigate"
-import React, { Suspense, useCallback, useState } from "react"
+import { Suspense, useCallback, useState } from "react"
 
 type ScreenNavigationProps = StackScreenProps<EditSavedSearchAlertNavigationStack, "AlertArtworks">
 interface AlertArtworksProps extends ScreenNavigationProps {

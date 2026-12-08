@@ -1,6 +1,5 @@
 import { NoArtIcon } from "@artsy/icons/native"
 import { Flex, FlexProps } from "@artsy/palette-mobile"
-import React from "react"
 
 const NO_ICON_SIZE = 18
 

@@ -4,7 +4,6 @@ import { ArtistFollowButton_artist$key } from "__generated__/ArtistFollowButton_
 import { AnalyticsContextProps, useAnalyticsContext } from "app/system/analytics/AnalyticsContext"
 import { useFollowArtist } from "app/utils/mutations/useFollowArtist"
 import { ActionNames, ActionTypes, OwnerEntityTypes } from "app/utils/track/schema"
-import React from "react"
 import { useLazyLoadQuery, graphql, useFragment } from "react-relay"
 import { useTracking } from "react-tracking"
 

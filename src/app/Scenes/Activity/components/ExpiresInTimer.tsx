@@ -4,7 +4,7 @@ import { ActivityItem_notification$data } from "__generated__/ActivityItem_notif
 import { formattedTimeLeft } from "app/Scenes/Activity/utils/formattedTimeLeft"
 import { Time, getTimer } from "app/utils/getTimer"
 import { DateTime } from "luxon"
-import React, { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 interface ExpiresInTimerProps {
   // TOFIX: this should have it's own relay fragment, no prop drilling with relay data!

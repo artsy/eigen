@@ -1,6 +1,5 @@
 import { MyProfileEditModal_me$key } from "__generated__/MyProfileEditModal_me.graphql"
 import { MyProfileEditModal } from "app/Scenes/MyProfile/MyProfileEditModal"
-import React from "react"
 
 interface CompleteProfilePromptProps {
   me: MyProfileEditModal_me$key

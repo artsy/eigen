@@ -13,7 +13,6 @@ import { RouterLink } from "app/system/navigation/RouterLink"
 import { truncatedTextLimit } from "app/utils/hardware"
 import { withSuspense } from "app/utils/hooks/withSuspense"
 import { compact } from "lodash"
-import React from "react"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 
 interface FairOverviewProps {

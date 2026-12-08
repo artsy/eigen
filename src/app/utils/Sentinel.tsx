@@ -9,7 +9,7 @@
  */
 
 import { Flex } from "@artsy/palette-mobile"
-import React, { ReactNode, useEffect, useRef, useState } from "react"
+import { ReactNode, useEffect, useRef, useState } from "react"
 import { Dimensions, View } from "react-native"
 
 const DEFAULT_THRESHOLD = 1

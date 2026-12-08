@@ -1,7 +1,6 @@
 import { Flex, Separator, Text } from "@artsy/palette-mobile"
 import { ArtworksFilterHeader } from "app/Components/ArtworkGrids/ArtworksFilterHeader"
 import { ArtworkListTitle } from "app/Scenes/ArtworkList/ArtworkListTitle"
-import React from "react"
 
 interface ArtworkListArtworksGridHeaderProps {
   title: string
