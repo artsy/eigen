@@ -176,7 +176,11 @@ jobs:
             echo "::warning::The PAT can't read @${GITHUB_REPOSITORY_OWNER}/${ENGINEERING_TEAM}, so cleanup PRs would be opened unassigned."
             echo "The PAT can read @${GITHUB_REPOSITORY_OWNER}/${ENGINEERING_TEAM}: **no**" >> "$GITHUB_STEP_SUMMARY"
           fi
-          if [ "$(gh api "repos/${ECHO_REPOSITORY}" --jq '.permissions.push' 2>/dev/null)" = "true" ]; then
+          # Whether the token itself can write to Echo (not just its owner): creating a branch at a
+          # commit that doesn't exist fails with 422 when it can, and 403 when it can't. Nothing is created.
+          echo_status="$(gh api -X POST "repos/${ECHO_REPOSITORY}/git/refs" -f ref="refs/heads/flag-cleanup-access-check" \
+            -f sha=0000000000000000000000000000000000000000 --include 2>/dev/null | head -1 | awk '{print $2}' || true)"
+          if [ "$echo_status" = "422" ]; then
             echo "The PAT can open PRs on ${ECHO_REPOSITORY}: yes." | tee -a "$GITHUB_STEP_SUMMARY"
           else
             echo "::warning::The PAT can't push to ${ECHO_REPOSITORY}, so no Echo PRs would be opened."
@@ -615,9 +619,12 @@ jobs:
           gh api -X PUT "repos/${ECHO_REPOSITORY}/contents/Echo.json5" --input "$RUNNER_TEMP/echo-put.json" --silent
 
           {
-            echo "Tags \`${ECHO_KEY}\` as removed from Eigen in ${GITHUB_REPOSITORY}#${PR_NUMBER}."
+            echo "Tags \`${ECHO_KEY}\` as removed from Eigen in ${PR_URL}."
             echo
-            echo "**Merge this after ${GITHUB_REPOSITORY}#${PR_NUMBER}.** Opened by the feature flag cleanup workflow in ${GITHUB_REPOSITORY}."
+            echo "- **Merge this after ${GITHUB_REPOSITORY}#${PR_NUMBER}**, and update the date in the comment if that was later than $(date -u +%Y-%m-%d)."
+            echo "- **Close this if ${GITHUB_REPOSITORY}#${PR_NUMBER} is closed**: the flag is still in use."
+            echo
+            echo "Opened by the feature flag cleanup workflow in ${GITHUB_REPOSITORY}."
           } > "$RUNNER_TEMP/echo-pr-body.md"
           echo_pr="$(gh api "repos/${ECHO_REPOSITORY}/pulls" \
             -f title="chore: mark ${ECHO_KEY} as removed from eigen" \
