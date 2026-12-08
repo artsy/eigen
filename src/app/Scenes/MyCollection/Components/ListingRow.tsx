@@ -3,10 +3,10 @@ import {
   ListingRow_resaleSubmission$key,
   ResaleSubmissionState,
 } from "__generated__/ListingRow_resaleSubmission.graphql"
+import { ListingChannelChip } from "app/Scenes/MyCollection/Components/ListingChannelChip"
 import { RouterLink } from "app/system/navigation/RouterLink"
 // eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
-import { getSellChannelName } from "app/utils/sellChannels"
 import { graphql, useFragment } from "react-relay"
 
 const IMAGE_WIDTH = 102
@@ -42,7 +42,6 @@ export const ListingRow: React.FC<ListingRowProps> = ({ resaleSubmission }) => {
     state === "LISTED" && priceListed?.display
       ? `${priceListed.display} asking price`
       : status?.detail
-  const channelLabel = getSellChannelName(channel)
 
   return (
     <RouterLink
@@ -63,13 +62,9 @@ export const ListingRow: React.FC<ListingRowProps> = ({ resaleSubmission }) => {
         )}
 
         <Flex flex={1} ml={2}>
-          {!!channelLabel && (
-            <Flex flexDirection="row" mb={1}>
-              <Flex bg="mono5" borderRadius={50} px={1} py={0.5}>
-                <Text variant="xxs">{channelLabel}</Text>
-              </Flex>
-            </Flex>
-          )}
+          <Flex mb={1}>
+            <ListingChannelChip channel={channel} />
+          </Flex>
 
           <Flex gap={0.5}>
             <Text variant="sm-display" weight="medium">
