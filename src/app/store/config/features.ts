@@ -185,6 +185,18 @@ export const features = {
     showInDevMenu: true,
     echoFlagKey: "AREnableArtAssistant",
   },
+  // TODO: Remove both search chip flags once design picks a variant
+  AREnableArtAssistantSearchChipHideOnScroll: {
+    description: "Hide the search overlay's Ask Art Assistant chip while scrolling results",
+    readyForRelease: false,
+    showInDevMenu: true,
+  },
+  AREnableArtAssistantSearchChipEditPrompt: {
+    description:
+      "Open Art Assistant from the search chip with the query ready to edit instead of sending it",
+    readyForRelease: false,
+    showInDevMenu: true,
+  },
   AREnableArtAssistantImageSearch: {
     description: "Enable searching by image in Art Assistant",
     readyForRelease: true,

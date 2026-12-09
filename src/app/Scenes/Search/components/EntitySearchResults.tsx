@@ -26,7 +26,7 @@ const PAGE_SIZE = isTablet() ? 40 : 20
 export const EntitySearchResults: React.FC<SearchResultsProps> = ({ query, selectedPill }) => {
   const space = useSpace()
   const flashListRef = useRef<FlashListRef<SearchResultInterface>>(null)
-  const { inputRef } = useContext(SearchContext)
+  const { inputRef, onResultsScroll } = useContext(SearchContext)
 
   const selectedEntity = SEARCH_PILL_KEY_TO_SEARCH_ENTITY?.[selectedPill.key]
 
@@ -106,6 +106,8 @@ export const EntitySearchResults: React.FC<SearchResultsProps> = ({ query, selec
         </Flex>
       )}
       onScrollBeginDrag={handleOnScrollBeginDrag}
+      onScroll={onResultsScroll}
+      scrollEventThrottle={16}
       onEndReached={handleLoadMore}
       onEndReachedThreshold={0.5}
     />

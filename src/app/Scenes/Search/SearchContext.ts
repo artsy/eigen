@@ -1,9 +1,12 @@
 import { InputRef } from "@artsy/palette-mobile"
 import { createContext, Ref, RefObject, useMemo, useRef } from "react"
+import { NativeScrollEvent, NativeSyntheticEvent } from "react-native"
 
 export const SearchContext = createContext<{
   inputRef: RefObject<InputRef | null>
   queryRef: Ref<string>
+  /** Called as the user scrolls whichever results list is showing */
+  onResultsScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void
 }>(null as any)
 
 export function useSearchProviderValues(query: string) {
