@@ -26,7 +26,6 @@ const resaleSubmission = (
     statusMessage?: string
     artistNames?: string
     isEditable?: boolean
-    missingRequirements?: string[]
     priceListed?: string
   }
 ): { node: ResaleSubmissionNode } => ({
@@ -35,7 +34,6 @@ const resaleSubmission = (
     isEditable: overrides.isEditable ?? false,
     state,
     statusMessage: overrides.statusMessage ?? "Status message",
-    missingRequirements: overrides.missingRequirements ?? [],
     priceListed: overrides.priceListed ? { display: overrides.priceListed } : null,
     channel: overrides.channel ?? "MARKETPLACE",
     submittedArtwork: {
@@ -112,18 +110,14 @@ describe("MyCollectionListings", () => {
       Me: () => ({
         resaleSubmissionsConnection: {
           edges: [
-            resaleSubmission("ACCEPTED", {
-              id: "submission-1",
-              isEditable: true,
-              missingRequirements: ["price_listed_minor", "packaging"],
-            }),
+            resaleSubmission("ACCEPTED", { id: "submission-1", isEditable: true }),
             resaleSubmission("LISTED", { id: "submission-2" }),
           ],
         },
       }),
     })
 
-    expect(screen.getByText("In progress · Step 2 of 3")).toBeOnTheScreen()
+    expect(screen.getByText("In progress")).toBeOnTheScreen()
     expect(screen.getAllByText("Continue listing")).toHaveLength(1)
 
     await fireEvent.press(screen.getByText("Continue listing"))

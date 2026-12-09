@@ -1,13 +1,9 @@
 import { Color } from "@artsy/palette-mobile"
 import { ResaleSubmissionState } from "__generated__/ListingRow_resaleSubmission.graphql"
 
-// Step 2 asks for these. Gravity names the price `price_listed_minor`
-const STEP_2_REQUIREMENTS = ["condition", "price_listed_minor"]
-
 interface ListingStatusInput {
   state: ResaleSubmissionState
   statusMessage: string
-  missingRequirements: readonly string[]
   priceListed: { display: string | null | undefined } | null | undefined
 }
 
@@ -22,18 +18,11 @@ export interface ListingStatus {
 export const getListingStatus = ({
   state,
   statusMessage,
-  missingRequirements,
   priceListed,
 }: ListingStatusInput): ListingStatus => {
   switch (state) {
-    case "ACCEPTED": {
-      const step = missingRequirements.some((requirement) =>
-        STEP_2_REQUIREMENTS.includes(requirement)
-      )
-        ? 2
-        : 3
-      return { label: `In progress · Step ${step} of 3`, dotColor: "blue100" }
-    }
+    case "ACCEPTED":
+      return { label: "In progress", dotColor: "blue100" }
     case "AUCTION_REVIEW":
       return {
         label: "In review",

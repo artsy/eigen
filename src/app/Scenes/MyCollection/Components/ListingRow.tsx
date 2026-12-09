@@ -98,7 +98,6 @@ const fragment = graphql`
     isEditable
     state
     statusMessage
-    missingRequirements
     channel
     priceListed {
       display

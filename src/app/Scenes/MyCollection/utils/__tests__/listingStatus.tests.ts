@@ -2,20 +2,15 @@ import { getListingStatus } from "app/Scenes/MyCollection/utils/listingStatus"
 
 const submission = {
   statusMessage: "Status message",
-  missingRequirements: [],
   priceListed: null,
 }
 
 describe("getListingStatus", () => {
-  it.each([
-    [["condition", "packaging"], "In progress · Step 2 of 3"],
-    [["price_listed_minor"], "In progress · Step 2 of 3"],
-    [["packaging", "user_address_id"], "In progress · Step 3 of 3"],
-    [[], "In progress · Step 3 of 3"],
-  ])("places an in-progress listing missing %j on its step", (missingRequirements, label) => {
-    expect(
-      getListingStatus({ ...submission, state: "ACCEPTED", missingRequirements })
-    ).toMatchObject({ label, dotColor: "blue100" })
+  it("says an accepted listing is in progress", () => {
+    expect(getListingStatus({ ...submission, state: "ACCEPTED" })).toEqual({
+      label: "In progress",
+      dotColor: "blue100",
+    })
   })
 
   it("says a listed work is live, with its asking price", () => {
