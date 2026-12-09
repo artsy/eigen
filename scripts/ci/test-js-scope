@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Fail closed: any unexpected error runs the whole suite instead of failing the step.
+trap 'echo all; exit 0' ERR
+
+# Prints which Jest tests a CI run should cover:
+#   "all"   - run the whole suite
+#   <sha>   - only tests related to files changed since this commit (for `jest --changedSince`)
+#
+# The whole suite runs on main, in the echo workflow, and whenever a PR touches files whose
+# effect on tests Jest's dependency graph can't follow (setup files, mocks, config, dependencies,
+# the GraphQL schema, CI config, setupJest and the modules it loads).
+
+if [ "${CIRCLE_BRANCH:-}" = "main" ] || [ "${FORCE_ALL_TESTS:-false}" = "true" ]; then
+  echo "all"
+  exit 0
+fi
+
+if ! git fetch --quiet origin main 2>/dev/null; then
+  echo "all"
+  exit 0
+fi
+
+BASE=$(git merge-base FETCH_HEAD HEAD 2>/dev/null || true)
+if [ -z "$BASE" ]; then
+  echo "all"
+  exit 0
+fi
+
+# JSON files src/ imports (app.json, metaflags.json, EchoNew.json) are listed because Jest's
+# moduleFileExtensions leaves out json, so it doesn't link them to the tests that read them.
+GLOBAL_PATHS='^(package\.json|app\.json|metaflags\.json|ios/Artsy/App/EchoNew\.json|yarn\.lock|\.yarnrc\.yml|patches/|\.yarn/|jest\.config\.js|babel\.config\.js|relay\.config\.js|alias\.js|tsconfig\.json|data/|\.circleci/|scripts/ci/)|^src/setupJest\.tsx$|^src/app/utils/tests/|(^|/)__mocks__/'
+
+# Modules that src/setupJest.tsx imports, requires or mocks load before every test, but Jest's
+# dependency graph doesn't link them to tests. Treat each one's own file as global too.
+SETUP_MODULES=$(grep -oE "[\"']app/[A-Za-z0-9_./-]+[\"']" src/setupJest.tsx | tr -d "\"'" | sed -E 's/\.(tsx?|js)$//' | sort -u || true)
+for MODULE in $SETUP_MODULES; do
+  ESCAPED=$(printf '%s' "$MODULE" | sed 's/[.]/\\./g')
+  GLOBAL_PATHS="$GLOBAL_PATHS|^src/$ESCAPED(\\.(tsx?|js)|/index\\.(tsx?|js))\$"
+done
+
+# Capture the list before matching: with pipefail, `git diff | grep -q` can fail with SIGPIPE
+# when grep stops early, which would read as "no match" and skip the full suite.
+if ! CHANGED=$(git diff --name-only "$BASE" HEAD); then
+  echo "all"
+  exit 0
+fi
+
+if grep -qE "$GLOBAL_PATHS" <<<"$CHANGED"; then
+  echo "all"
+  exit 0
+fi
+
+echo "$BASE"

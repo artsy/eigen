@@ -401,6 +401,21 @@ jobs:
               echo "No warm Jest transform cache for $CACHE_ID, using 2 workers"
             fi
             SHARD=$(expr $CIRCLE_NODE_INDEX + 1)/$CIRCLE_NODE_TOTAL
+            # On PR branches, only run tests related to the files the branch changed. main, the echo
+            # workflow and branches touching global test setup still run everything.
+            # Passed inline: CircleCI writes a boolean parameter as true/false in a command, but
+            # not reliably as "true" in `environment:`.
+            SCOPE=$(FORCE_ALL_TESTS="<< pipeline.parameters.run_workflow_build-run-tests-for-echo >>" scripts/ci/test-js-scope)
+            SCOPE_ARGS=""
+            if [ "$SCOPE" = "all" ]; then
+              echo "Running the full suite"
+            else
+              echo "Running tests related to changes since $SCOPE"
+              SCOPE_ARGS="--changedSince=$SCOPE --passWithNoTests"
+              # A partial run must not save the transform cache below: caches are immutable, so a
+              # partly filled one would stay for its key and be marked warm.
+              touch .partial-test-run
+            fi
             echo "Running shard $SHARD with $WORKERS workers"
             # Jest's own --shard instead of `circleci tests split --split-by=timings`: junit testcase
             # times leave out per-file module load/transform (most of the cost here), so timing-based
@@ -408,22 +423,32 @@ jobs:
             yarn jest --ci --forceExit --logHeapUsage \
               --maxWorkers=$WORKERS --workerIdleMemoryLimit=1.5G \
               --reporters=default --reporters=jest-junit \
-              --shard=$SHARD
+              --shard=$SHARD $SCOPE_ARGS
             # Only reached if Jest passed; marks the cache as warm for this exact key.
-            mkdir -p .cache/jest && echo "$CACHE_ID" > .cache/jest/.cache-id
+            if [ "$SCOPE" = "all" ]; then
+              mkdir -p .cache/jest && echo "$CACHE_ID" > .cache/jest/.cache-id
+            fi
           environment:
             JEST_JUNIT_OUTPUT_DIR: ./reports/junit/
             # jest-junit compares this against the string "true"; quoted so YAML doesn't turn it
             # into a boolean, which CircleCI doesn't pass through as "true".
             JEST_JUNIT_UNIQUE_OUTPUT_NAME: "true"
+      - store_test_results:
+          path: ./reports/junit/
+      - run:
+          name: Skip saving the Jest cache after a partial run
+          command: |
+            if [ -f .partial-test-run ]; then
+              circleci-agent step halt
+            fi
       # All shards race to save the same key; the first one wins and the rest skip. Only shards
       # whose tests passed save, so a crashed shard can't lock in a partial cache.
       - save_cache:
           key: << pipeline.parameters.jest_cache_key >>-<< pipeline.parameters.node_version >>-{{ checksum ".manifests/js_transform" }}
           paths:
             - .cache/jest
-      - store_test_results:
-          path: ./reports/junit/
+      # Halted above only after a partial run, which only happens on PR branches, so on main this
+      # still runs when an earlier step fails.
       - notify-main-failure
 
   update-metaphysics:
