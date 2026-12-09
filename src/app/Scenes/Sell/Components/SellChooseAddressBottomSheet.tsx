@@ -8,6 +8,7 @@ import {
   SellAddressLines,
   addressLines,
 } from "app/Scenes/Sell/Components/SellAddressCard"
+import { fadedWhenDisabled } from "app/Scenes/Sell/Components/SellFormLayout"
 import { SellSavedAddress } from "app/Scenes/Sell/State/SellLocationStore"
 import { useEffect, useState } from "react"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -105,15 +106,17 @@ export const SellChooseAddressBottomSheet: React.FC<SellChooseAddressBottomSheet
             <SellAddNewAddressButton onPress={onAddNew} />
           </Flex>
 
-          <Button
-            block
-            haptic
-            variant="fillSuccess"
-            disabled={!selected}
-            onPress={() => selected && onUse(selected)}
-          >
-            Use this address
-          </Button>
+          <Flex style={fadedWhenDisabled("fillSuccess", !selected)}>
+            <Button
+              block
+              haptic
+              variant="fillSuccess"
+              disabled={!selected}
+              onPress={() => selected && onUse(selected)}
+            >
+              Use this address
+            </Button>
+          </Flex>
         </Flex>
       </BottomSheetScrollView>
     </AutomountedBottomSheetModal>

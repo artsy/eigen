@@ -8,6 +8,11 @@ import {
 import Animated, { useAnimatedStyle } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
+// palette draws a disabled fillSuccess button in its enabled blue, so fade it as Figma does
+export const fadedWhenDisabled = (variant: ButtonProps["variant"], disabled: boolean) => ({
+  opacity: variant === "fillSuccess" && disabled ? 0.4 : 1,
+})
+
 interface SellFormLayoutProps {
   buttonLabel: string
   buttonDisabled: boolean
@@ -56,22 +61,24 @@ export const SellFormLayout: React.FC<React.PropsWithChildren<SellFormLayoutProp
       >
         <Box px={2} pt={2} bg="mono0" style={{ paddingBottom: bottom + space(2) }}>
           {!!footerContent && <Flex pb={2}>{footerContent}</Flex>}
-          <Button
-            // palette animates the colour through setNativeProps, which misses updates in an iOS modal
-            key={String(buttonDisabled)}
-            block
-            haptic
-            variant={buttonVariant}
-            disabled={buttonDisabled}
-            loading={buttonLoading}
-            onPress={() => {
-              // An open keyboard would cover the sheet that confirms the last step
-              KeyboardController.dismiss()
-              onButtonPress()
-            }}
-          >
-            {buttonLabel}
-          </Button>
+          <Flex style={fadedWhenDisabled(buttonVariant, buttonDisabled)}>
+            <Button
+              // palette animates the colour through setNativeProps, which misses updates in an iOS modal
+              key={String(buttonDisabled)}
+              block
+              haptic
+              variant={buttonVariant}
+              disabled={buttonDisabled}
+              loading={buttonLoading}
+              onPress={() => {
+                // An open keyboard would cover the sheet that confirms the last step
+                KeyboardController.dismiss()
+                onButtonPress()
+              }}
+            >
+              {buttonLabel}
+            </Button>
+          </Flex>
         </Box>
       </Animated.View>
     </Flex>
