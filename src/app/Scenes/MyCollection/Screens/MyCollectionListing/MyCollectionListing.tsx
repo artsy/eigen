@@ -109,6 +109,7 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
     courierHandoff,
     phoneNumber,
     submittedArtwork,
+    userAddress,
   } = data
   const toast = useToast()
   const cancelResaleSubmission = useCancelResaleSubmission()
@@ -123,6 +124,7 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
   )
   const maskedPhoneNumber = maskPhoneNumber(phoneNumber)
   const shipping = courierHandoff && SHIPPING_LABELS[courierHandoff]
+  const location = formatAddress(userAddress)
 
   const openSellFlow = () =>
     navigate("/my-collection/sell", { passProps: { resaleSubmissionID: internalID } })
@@ -228,6 +230,10 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
                   <ListingSubmissionRow label="Shipping" value={shipping} onEdit={onEdit} />
                 )}
 
+                {channel !== "AUCTION" && !!location && (
+                  <ListingSubmissionRow label="Location" value={location} onEdit={onEdit} />
+                )}
+
                 {!!condition?.displayText && (
                   <ListingSubmissionRow
                     label="Condition"
@@ -259,6 +265,10 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
                     label="Price"
                     value="Estimate pending. Your specialist will set this after review."
                   />
+                )}
+
+                {channel === "AUCTION" && !!location && (
+                  <ListingSubmissionRow label="Location" value={location} onEdit={onEdit} />
                 )}
 
                 {!!maskedPhoneNumber && (
@@ -397,6 +407,20 @@ const MyCollectionListingLoadFailure: React.FC<{ error?: Error; onRetry: () => v
   onRetry,
 }) => <LoadFailureView onRetry={onRetry} showBackButton error={error} trackErrorBoundary={false} />
 
+/** One line, as Figma shows it: “3611 Drive Way, Sag Harbor, NY 11963, US” */
+const formatAddress = (
+  address: MyCollectionListing_resaleSubmission$data["userAddress"]
+): string | null => {
+  if (!address) {
+    return null
+  }
+
+  const { addressLine1, addressLine2, city, region, postalCode, country } = address
+  const regionAndPostalCode = [region, postalCode].filter(Boolean).join(" ")
+
+  return [addressLine1, addressLine2, city, regionAndPostalCode, country].filter(Boolean).join(", ")
+}
+
 const fragment = graphql`
   fragment MyCollectionListing_resaleSubmission on ResaleSubmission {
     internalID
@@ -430,6 +454,14 @@ const fragment = graphql`
         aspectRatio
         blurhash
       }
+    }
+    userAddress {
+      addressLine1
+      addressLine2
+      city
+      region
+      postalCode
+      country
     }
   }
 `

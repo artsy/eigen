@@ -46,6 +46,14 @@ const resaleSubmission = (overrides: Partial<ResaleSubmission> = {}): ResaleSubm
     date: "1937",
     image: null,
   },
+  userAddress: {
+    addressLine1: "3611 Drive Way",
+    addressLine2: null,
+    city: "Sag Harbor",
+    region: "NY",
+    postalCode: "11963",
+    country: "US",
+  },
   ...overrides,
 })
 
@@ -88,6 +96,7 @@ describe("MyCollectionListing", () => {
     expect(screen.getByLabelText("Live on Artsy, current step")).toBeOnTheScreen()
     expect(screen.getByLabelText("Sold, to do")).toBeOnTheScreen()
     expect(screen.getByText("Artsy shipping · courier collection")).toBeOnTheScreen()
+    expect(screen.getByText("3611 Drive Way, Sag Harbor, NY 11963, US")).toBeOnTheScreen()
     expect(screen.getByText("Excellent · 2 photos")).toBeOnTheScreen()
     expect(
       within(screen.getByTestId("remove-listing-button")).getByText("Remove listing")
@@ -106,12 +115,20 @@ describe("MyCollectionListing", () => {
     expect(
       screen.getByText("Estimate pending. Your specialist will set this after review.")
     ).toBeOnTheScreen()
+    expect(screen.getByText("3611 Drive Way, Sag Harbor, NY 11963, US")).toBeOnTheScreen()
     expect(screen.getByText("Lorik Ibrahimi · +1 ••• ••• 4471")).toBeOnTheScreen()
     expect(
       within(screen.getByTestId("remove-listing-button")).getByText("Withdraw submission")
     ).toBeOnTheScreen()
     expect(screen.queryByText(/Edit/)).not.toBeOnTheScreen()
     expect(screen.queryByText("Your asking price")).not.toBeOnTheScreen()
+  })
+
+  it("leaves out the location until the seller gives one", async () => {
+    await render({ userAddress: null })
+
+    expect(await screen.findByText("Artsy shipping · courier collection")).toBeOnTheScreen()
+    expect(screen.queryByText("Location")).not.toBeOnTheScreen()
   })
 
   it("leaves out the price box without a listed price", async () => {
@@ -183,6 +200,7 @@ describe("MyCollectionListing", () => {
   it.each([
     ["Edit price", () => screen.findByText("Edit price")],
     ["Edit Shipping", () => screen.findByLabelText("Edit Shipping")],
+    ["Edit Location", () => screen.findByLabelText("Edit Location")],
   ])("opens the edit listing screen from %s", async (_, findLink) => {
     await render()
 
