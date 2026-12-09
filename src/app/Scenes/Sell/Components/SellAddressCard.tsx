@@ -51,8 +51,12 @@ export const SellSelectedAddress: React.FC<{
   </Flex>
 )
 
-export const SellAddNewAddressButton: React.FC<{ onPress: () => void }> = ({ onPress }) => (
-  <Touchable accessibilityRole="button" accessibilityLabel="Add new address" onPress={onPress}>
+export const SellAddNewAddressButton: React.FC<{
+  onPress: () => void
+  /** “Add address” when the seller has none yet */
+  label?: string
+}> = ({ onPress, label = "Add new address" }) => (
+  <Touchable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
     <Flex
       flexDirection="row"
       alignItems="center"
@@ -64,7 +68,7 @@ export const SellAddNewAddressButton: React.FC<{ onPress: () => void }> = ({ onP
       borderRadius={4}
     >
       <AddIcon width={18} height={18} />
-      <Text variant="sm-display">Add new address</Text>
+      <Text variant="sm-display">{label}</Text>
     </Flex>
   </Touchable>
 )
