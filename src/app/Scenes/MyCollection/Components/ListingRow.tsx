@@ -1,6 +1,8 @@
-import { Button, Flex, Image, Text } from "@artsy/palette-mobile"
-import { ListingRow_resaleSubmission$key } from "__generated__/ListingRow_resaleSubmission.graphql"
-import { getListingStatus } from "app/Scenes/MyCollection/utils/listingStatus"
+import { Button, Color, Flex, Image, Text } from "@artsy/palette-mobile"
+import {
+  ListingRow_resaleSubmission$key,
+  ResaleSubmissionState,
+} from "__generated__/ListingRow_resaleSubmission.graphql"
 import { RouterLink } from "app/system/navigation/RouterLink"
 // eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
@@ -10,15 +12,36 @@ import { graphql, useFragment } from "react-relay"
 const IMAGE_WIDTH = 102
 const STATE_DOT_SIZE = 8
 
+// Metaphysics says “Submitted” for both auction review and listed works, so the state picks the
+// label. Rejected and canceled listings show the server’s message.
+const STATUSES: Partial<
+  Record<ResaleSubmissionState, { label?: string; dotColor: Color; detail?: string }>
+> = {
+  ACCEPTED: { label: "In progress", dotColor: "blue100" },
+  AUCTION_REVIEW: {
+    label: "In review",
+    dotColor: "orange100",
+    detail: "Specialist review · up to 5 days",
+  },
+  LISTED: { label: "Live on Artsy", dotColor: "green100" },
+  REJECTED: { dotColor: "red100" },
+  CANCELED: { dotColor: "mono30" },
+}
+
 interface ListingRowProps {
   resaleSubmission: ListingRow_resaleSubmission$key
 }
 
 export const ListingRow: React.FC<ListingRowProps> = ({ resaleSubmission }) => {
   const data = useFragment(fragment, resaleSubmission)
-  const { internalID, isEditable, state, channel, submittedArtwork } = data
+  const { internalID, isEditable, state, statusMessage, channel, priceListed, submittedArtwork } =
+    data
 
-  const status = getListingStatus(data)
+  const status = STATUSES[state]
+  const detail =
+    state === "LISTED" && priceListed?.display
+      ? `${priceListed.display} asking price`
+      : status?.detail
   const channelLabel = getSellChannelName(channel)
 
   return (
@@ -56,7 +79,7 @@ export const ListingRow: React.FC<ListingRowProps> = ({ resaleSubmission }) => {
           </Text>
 
           <Flex flexDirection="row" alignItems="center" gap={0.5}>
-            {!!status.dotColor && (
+            {!!status && (
               <Flex
                 width={STATE_DOT_SIZE}
                 height={STATE_DOT_SIZE}
@@ -64,12 +87,12 @@ export const ListingRow: React.FC<ListingRowProps> = ({ resaleSubmission }) => {
                 bg={status.dotColor}
               />
             )}
-            <Text variant="sm">{status.label}</Text>
+            <Text variant="sm">{status?.label ?? statusMessage}</Text>
           </Flex>
 
-          {!!status.detail && (
+          {!!detail && (
             <Text variant="sm" color="mono60">
-              {status.detail}
+              {detail}
             </Text>
           )}
 
