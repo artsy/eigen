@@ -5,6 +5,7 @@ import { MyCollectionArtworkDemandIndex_artwork$key } from "__generated__/MyColl
 import { MyCollectionArtworkDemandIndex_artworkPriceInsights$key } from "__generated__/MyCollectionArtworkDemandIndex_artworkPriceInsights.graphql"
 import { InfoButton } from "app/Components/Buttons/InfoButton"
 import HighDemandIcon from "app/Components/Icons/HighDemandIcon"
+import { getDemandIndex } from "app/utils/demandIndex"
 import { DimensionValue } from "react-native"
 import LinearGradient from "react-native-linear-gradient"
 import { graphql, useFragment } from "react-relay"
@@ -29,8 +30,6 @@ export const MyCollectionArtworkDemandIndex: React.FC<MyCollectionArtworkDemandI
     return null
   }
 
-  const demandRank = Number((marketPriceInsights.demandRank * 10).toFixed(2))
-
   return (
     <Flex mt={1}>
       <InfoButton
@@ -45,7 +44,10 @@ export const MyCollectionArtworkDemandIndex: React.FC<MyCollectionArtworkDemandI
       />
 
       <Spacer y={1} />
-      <DemandRankScale demandRank={demandRank} demandRankDisplayText={demandRankDisplayText} />
+      <DemandRankScale
+        demandRank={marketPriceInsights.demandRank}
+        demandRankDisplayText={demandRankDisplayText}
+      />
       <Separator my={4} borderColor="mono10" />
     </Flex>
   )
@@ -55,20 +57,13 @@ const DemandRankScale: React.FC<{
   demandRank: number
   demandRankDisplayText: string | null | undefined
 }> = ({ demandRank, demandRankDisplayText }) => {
-  let width = demandRank * 10
-  if (width > 100) {
-    width = 100
-  }
-  const adjustedDemandRank = demandRank.toFixed(1) === "10.0" ? "9.9" : demandRank.toFixed(1)
-
-  const isHighDemand = Number(demandRank) >= 9
-  const color = demandRank >= 7 ? "blue100" : "mono60"
+  const { label, color, percent: width, isHighDemand } = getDemandIndex(demandRank)
 
   return (
     <>
       <Flex>
         <Text color={color} variant="xl">
-          {adjustedDemandRank}
+          {label}
         </Text>
         <Flex flexDirection="row" alignItems="center" mb={1}>
           {!!isHighDemand && <HighDemandIcon style={{ marginTop: 2, marginRight: 2 }} />}

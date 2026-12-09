@@ -2,11 +2,11 @@ import { CloseIcon } from "@artsy/icons/native"
 import { Flex, Separator, Text, Touchable, useSpace } from "@artsy/palette-mobile"
 import { SellInsightsModal_artwork$key } from "__generated__/SellInsightsModal_artwork.graphql"
 import { ICON_HIT_SLOP } from "app/Components/constants"
+import { DEMAND_INDEX_MAX, getDemandIndex } from "app/utils/demandIndex"
 import { Modal, ScrollView } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { graphql, useFragment } from "react-relay"
 
-const DEMAND_SCALE_MAX = 10
 const PLACEHOLDER_HEIGHT = 150
 
 interface SellInsightsModalProps {
@@ -99,11 +99,7 @@ const DemandIndex: React.FC<{ demandRank: number; displayText: string | null | u
   demandRank,
   displayText,
 }) => {
-  const score = Number((demandRank * DEMAND_SCALE_MAX).toFixed(2))
-  const percent = Math.min(score * 10, 100)
-  // Matches My Collection, which never shows a rounded-up 10.0
-  const scoreLabel = score.toFixed(1) === "10.0" ? "9.9" : score.toFixed(1)
-  const textColor = score >= 7 ? "blue100" : "mono60"
+  const { label, color: textColor, percent } = getDemandIndex(demandRank)
 
   return (
     <Flex gap={1}>
@@ -117,7 +113,7 @@ const DemandIndex: React.FC<{ demandRank: number; displayText: string | null | u
 
       <Flex>
         <Text variant="lg-display" color={textColor}>
-          {scoreLabel}
+          {label}
         </Text>
         {!!displayText && (
           <Text variant="xs" color={textColor}>
@@ -135,7 +131,7 @@ const DemandIndex: React.FC<{ demandRank: number; displayText: string | null | u
             0.0
           </Text>
           <Text variant="xxs" color="mono60">
-            {DEMAND_SCALE_MAX.toFixed(1)}
+            {DEMAND_INDEX_MAX.toFixed(1)}
           </Text>
         </Flex>
       </Flex>
