@@ -34,6 +34,7 @@ const loadFresh = () => {
 }
 
 const flushPromises = () => act(() => Promise.resolve())
+const advance = (ms: number) => act(async () => jest.advanceTimersByTime(ms))
 
 describe("storefrontCountryCode", () => {
   afterEach(() => {
@@ -91,6 +92,24 @@ describe("storefrontCountryCode", () => {
       await flushPromises()
 
       expect(getStorefrontCountryCodeSnapshot()).toBe("CHN")
+    })
+
+    it("gives up after a timeout and leaves a breadcrumb when the lookup hangs", async () => {
+      jest.useFakeTimers()
+      const { subscribeToStorefrontCountryCode, getStorefrontCountryCodeSnapshot, ...store } =
+        loadFresh()
+      store.getStorefrontCountryCode.mockReturnValue(new Promise<string | null>(() => {}))
+      subscribeToStorefrontCountryCode(jest.fn())
+      await flushPromises()
+      expect(getStorefrontCountryCodeSnapshot()).toBeUndefined()
+
+      await advance(5000)
+
+      expect(getStorefrontCountryCodeSnapshot()).toBeNull()
+      expect(store.addBreadcrumb).toHaveBeenCalledWith(
+        expect.objectContaining({ message: "Storefront lookup timed out" })
+      )
+      jest.useRealTimers()
     })
 
     it("stops looking once the last subscriber leaves", async () => {

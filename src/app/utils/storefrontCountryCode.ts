@@ -2,6 +2,10 @@ import { addBreadcrumb } from "@sentry/react-native"
 import { ArtsyNativeModule } from "app/NativeModules/ArtsyNativeModule"
 import { AppState, NativeEventSubscription, Platform } from "react-native"
 
+// `Storefront.current` has no documented guarantee that it resolves, so a hung call must not leave
+// the status stuck on "loading" for the session.
+const LOOKUP_TIMEOUT_MS = 5000
+
 type Listener = () => void
 
 // `undefined` until the first answer, `null` when StoreKit has no storefront.
@@ -18,15 +22,30 @@ const setCountryCode = (code: string | null) => {
   listeners.forEach((listener) => listener())
 }
 
-// StoreKit 2's `Storefront.current` awaits StoreKit, so a single lookup is enough at launch.
-// We look again on foreground to catch an Apple ID region switch while the app was backgrounded.
+// StoreKit 2's `Storefront.current` awaits StoreKit, so one lookup usually resolves at launch.
+// The foreground re-check only recovers an unknown result (a failed or timed-out lookup); once a
+// code is known it is kept for the session. Catching a mid-session region switch would need
+// `Storefront.updates`.
 const lookUp = async () => {
   if (pendingLookup || countryCode) {
     return
   }
 
   pendingLookup = true
-  const code = await ArtsyNativeModule.getStorefrontCountryCode().catch((error) => {
+
+  let timeoutId: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<null>((resolve) => {
+    timeoutId = setTimeout(() => {
+      addBreadcrumb({
+        category: "storefront",
+        message: "Storefront lookup timed out",
+        level: "warning",
+      })
+      resolve(null)
+    }, LOOKUP_TIMEOUT_MS)
+  })
+
+  const lookup = ArtsyNativeModule.getStorefrontCountryCode().catch((error) => {
     addBreadcrumb({
       category: "storefront",
       message: "Storefront lookup failed",
@@ -35,6 +54,9 @@ const lookUp = async () => {
     })
     return null
   })
+
+  const code = await Promise.race([lookup, timeout])
+  clearTimeout(timeoutId)
   pendingLookup = false
   setCountryCode(code)
 }

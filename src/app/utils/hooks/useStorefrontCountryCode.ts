@@ -13,6 +13,7 @@ export const useStorefrontCountryCode = () => {
     getStorefrontCountryCodeSnapshot
   )
 
-  // Dev toggles are always off in release builds, so this is a no-op in production.
+  // This dev toggle defaults off and can only be enabled by dev/staff users, so normal users are
+  // unaffected.
   return simulateChinaStorefront ? "CHN" : countryCode
 }

@@ -77,6 +77,32 @@ describe("HomeViewSectionNavigationPills", () => {
       expect(screen.queryByText("Art Assistant")).not.toBeOnTheScreen()
       expect(screen.getByText("Follows")).toBeOnTheScreen()
     })
+
+    it("hides the pill for an absolute art-assistant href when AI content is not enabled", async () => {
+      jest.mocked(useIsAIContentEnabled).mockReturnValue(false)
+
+      await renderWithRelay({
+        HomeViewSectionNavigationPills: () => ({
+          navigationPills: [
+            {
+              icon: "FollowArtistIcon",
+              title: "Follows",
+              href: "/favorites",
+              ownerType: "follows",
+            },
+            {
+              icon: "SparklesMessageIcon",
+              title: "Art Assistant",
+              href: "https://www.artsy.net/art-assistant",
+              ownerType: "artAssistant",
+            },
+          ],
+        }),
+      })
+
+      expect(screen.queryByText("Art Assistant")).not.toBeOnTheScreen()
+      expect(screen.getByText("Follows")).toBeOnTheScreen()
+    })
   })
 
   it("renders the section pills properly", async () => {
