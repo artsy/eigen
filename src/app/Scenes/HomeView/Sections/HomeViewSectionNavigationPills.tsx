@@ -67,8 +67,7 @@ export const HomeViewSectionNavigationPills: React.FC<HomeViewSectionNavigationP
     if (isAIContentEnabled) {
       return true
     }
-    // Resolve the href to its route so an absolute art-assistant URL is blocked too, not just a
-    // path that starts with /art-assistant.
+    // Match the resolved route so an absolute art-assistant URL is blocked too, not just a path.
     const route = matchRoute(pill.href)
     return !(route.type === "match" && route.module === "ArtAssistant")
   }) as NavigationPill[]

@@ -2,8 +2,7 @@ import { addBreadcrumb } from "@sentry/react-native"
 import { ArtsyNativeModule } from "app/NativeModules/ArtsyNativeModule"
 import { AppState, NativeEventSubscription, Platform } from "react-native"
 
-// `Storefront.current` has no documented guarantee that it resolves, so a hung call must not leave
-// the status stuck on "loading" for the session.
+// A hung `Storefront.current` must not pin the status on "loading" for the session.
 const LOOKUP_TIMEOUT_MS = 5000
 
 type Listener = () => void
@@ -22,10 +21,8 @@ const setCountryCode = (code: string | null) => {
   listeners.forEach((listener) => listener())
 }
 
-// StoreKit 2's `Storefront.current` awaits StoreKit, so one lookup usually resolves at launch.
-// The foreground re-check only recovers an unknown result (a failed or timed-out lookup); once a
-// code is known it is kept for the session. Catching a mid-session region switch would need
-// `Storefront.updates`.
+// The foreground re-check only recovers an unknown result; once a code is known it is kept for the
+// session. A mid-session region switch would need `Storefront.updates`.
 const lookUp = async () => {
   if (pendingLookup || countryCode) {
     return
