@@ -25,6 +25,8 @@ jest.mock("app/utils/getConvertedImageUrlFromS3", () => ({
 
 jest.mock("app/utils/requestPhotos", () => ({ showPhotoActionSheet: jest.fn() }))
 
+jest.mock("app/utils/validatePhoneNumber", () => ({ validatePhoneNumber: jest.fn(() => true) }))
+
 jest.mock("app/utils/googleMaps", () => ({
   getLocationPredictions: jest.fn(),
   getLocationDetails: jest.fn(),
@@ -1431,9 +1433,16 @@ describe("Sell", () => {
     await fireEvent.press(screen.getByTestId("sell-street-address"))
     await fireEvent.changeText(await screen.findByLabelText("Search addresses"), "1 Main")
     await fireEvent.press(await screen.findByText(NEW_PLACE.name))
+    expect(screen.getByText("Save Address")).toBeDisabled()
+    await fireEvent.changeText(screen.getByLabelText("Phone number"), "212 555 0100")
     await waitFor(() => expect(screen.getByText("Save Address")).toBeEnabled())
     await fireEvent.press(screen.getByText("Save Address"))
 
+    await waitFor(() =>
+      expect(
+        view.env.mock.getMostRecentOperation().request.variables.input.attributes
+      ).toMatchObject({ phoneNumber: "+1 (212) 555-0100", phoneNumberCountryCode: "US" })
+    )
     await resolveWhenPending(view, "useCreateUserAddressMutation", {
       CreateUserAddressPayload: () => ({
         me: {
