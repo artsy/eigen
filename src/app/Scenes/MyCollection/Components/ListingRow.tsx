@@ -66,41 +66,46 @@ export const ListingRow: React.FC<ListingRowProps> = ({ resaleSubmission }) => {
           {!!channelLabel && (
             <Flex flexDirection="row" mb={1}>
               <Flex bg="mono5" borderRadius={50} px={1} py={0.5}>
-                <Text variant="xs">{channelLabel}</Text>
+                <Text variant="xxs">{channelLabel}</Text>
               </Flex>
             </Flex>
           )}
 
-          <Text variant="sm-display">{submittedArtwork?.artistNames}</Text>
-
-          <Text variant="sm" color="mono60" numberOfLines={1}>
-            {submittedArtwork?.title}
-            {submittedArtwork?.date ? `, ${submittedArtwork.date}` : ""}
-          </Text>
-
-          <Flex flexDirection="row" alignItems="center" gap={0.5}>
-            {!!status && (
-              <Flex
-                width={STATE_DOT_SIZE}
-                height={STATE_DOT_SIZE}
-                borderRadius={STATE_DOT_SIZE / 2}
-                bg={status.dotColor}
-              />
-            )}
-            <Text variant="sm">{status?.label ?? statusMessage}</Text>
-          </Flex>
-
-          {!!detail && (
-            <Text variant="sm" color="mono60">
-              {detail}
+          <Flex gap={0.5}>
+            <Text variant="sm-display" weight="medium">
+              {submittedArtwork?.artistNames}
             </Text>
-          )}
+
+            <Text variant="xs" color="mono60" numberOfLines={1}>
+              {submittedArtwork?.title}
+              {submittedArtwork?.date ? `, ${submittedArtwork.date}` : ""}
+            </Text>
+
+            <Flex flexDirection="row" alignItems="center" gap={0.5}>
+              {!!status && (
+                <Flex
+                  width={STATE_DOT_SIZE}
+                  height={STATE_DOT_SIZE}
+                  borderRadius={STATE_DOT_SIZE / 2}
+                  bg={status.dotColor}
+                />
+              )}
+              <Text variant="xs">{status?.label ?? statusMessage}</Text>
+            </Flex>
+
+            {!!detail && (
+              <Text variant="xs" color="mono60">
+                {detail}
+              </Text>
+            )}
+          </Flex>
 
           {!!isEditable && state === "ACCEPTED" && (
             <Flex flexDirection="row" mt={1}>
               <Button
                 haptic
                 size="small"
+                variant="fillSuccess"
                 onPress={() =>
                   navigate("/my-collection/sell", { passProps: { resaleSubmissionID: internalID } })
                 }
