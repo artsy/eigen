@@ -37684,6 +37684,11 @@ type ResaleSubmission {
     """
     timezone: String
   ): String
+
+  """
+  The seller’s saved address where the work is located. Null until given, or once that address is deleted.
+  """
+  userAddress: UserAddress
 }
 
 enum ResaleSubmissionChannel {
