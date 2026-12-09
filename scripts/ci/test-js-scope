@@ -2,7 +2,14 @@
 set -euo pipefail
 
 # Fail closed: any unexpected error runs the whole suite instead of failing the step.
-trap 'echo all; exit 0' ERR
+trap 'echo "test-js-scope: unexpected error, running the whole suite" >&2; echo all; exit 0' ERR
+
+# Prints "all" and says why on stderr, so the CI log shows why the whole suite ran.
+run_all() {
+  echo "test-js-scope: $1, running the whole suite" >&2
+  echo "all"
+  exit 0
+}
 
 # Prints which Jest tests a CI run should cover:
 #   "all"   - run the whole suite
@@ -12,29 +19,32 @@ trap 'echo all; exit 0' ERR
 # effect on tests Jest's dependency graph can't follow (setup files, mocks, config, dependencies,
 # the GraphQL schema, CI config, setupJest and the modules it loads).
 
-if [ "${CIRCLE_BRANCH:-}" = "main" ] || [ "${FORCE_ALL_TESTS:-false}" = "true" ]; then
-  echo "all"
-  exit 0
+if [ "${CIRCLE_BRANCH:-}" = "main" ]; then
+  run_all "on main"
+fi
+if [ "${FORCE_ALL_TESTS:-false}" = "true" ]; then
+  run_all "FORCE_ALL_TESTS is set"
 fi
 
 if ! git fetch --quiet origin main 2>/dev/null; then
-  echo "all"
-  exit 0
+  run_all "couldn't fetch main"
 fi
 
 BASE=$(git merge-base FETCH_HEAD HEAD 2>/dev/null || true)
 if [ -z "$BASE" ]; then
-  echo "all"
-  exit 0
+  run_all "couldn't find where this branch left main"
 fi
 
 # JSON files src/ imports (app.json, metaflags.json, EchoNew.json) are listed because Jest's
 # moduleFileExtensions leaves out json, so it doesn't link them to the tests that read them.
-GLOBAL_PATHS='^(package\.json|app\.json|metaflags\.json|ios/Artsy/App/EchoNew\.json|yarn\.lock|\.yarnrc\.yml|patches/|\.yarn/|jest\.config\.js|babel\.config\.js|relay\.config\.js|alias\.js|tsconfig\.json|data/|\.circleci/|scripts/ci/)|^src/setupJest\.tsx$|^src/app/utils/tests/|(^|/)__mocks__/'
+GLOBAL_PATHS='^(package\.json|app\.json|metaflags\.json|ios/Artsy/App/EchoNew\.json|yarn\.lock|\.yarnrc\.yml|patches/|\.yarn/|jest\.config\.js|babel\.config\.js|relay\.config\.js|alias\.js|tsconfig\.json|data/|\.circleci/|scripts/ci/|scripts/setup/update-(staging-)?echo$)|^src/setupJest\.tsx$|^src/app/utils/tests/|(^|/)__mocks__/'
 
 # Modules that src/setupJest.tsx imports, requires or mocks load before every test, but Jest's
-# dependency graph doesn't link them to tests. Treat each one's own file as global too.
-SETUP_MODULES=$(grep -oE "[\"']app/[A-Za-z0-9_./-]+[\"']" src/setupJest.tsx | tr -d "\"'" | sed -E 's/\.(tsx?|js)$//' | sort -u || true)
+# dependency graph doesn't link them to tests. Treat each one's own file as global too, whether
+# setupJest names it as "app/..." or "./app/...".
+# Gap: only the files setupJest names count. A change to a module that one of them imports, and
+# that no test reaches some other way, still runs only the related tests.
+SETUP_MODULES=$(grep -oE "[\"'](\./)?app/[A-Za-z0-9_./-]+[\"']" src/setupJest.tsx | tr -d "\"'" | sed -E 's#^\./##; s/\.(tsx?|js)$//' | sort -u || true)
 for MODULE in $SETUP_MODULES; do
   ESCAPED=$(printf '%s' "$MODULE" | sed 's/[.]/\\./g')
   GLOBAL_PATHS="$GLOBAL_PATHS|^src/$ESCAPED(\\.(tsx?|js)|/index\\.(tsx?|js))\$"
@@ -42,14 +52,19 @@ done
 
 # Capture the list before matching: with pipefail, `git diff | grep -q` can fail with SIGPIPE
 # when grep stops early, which would read as "no match" and skip the full suite.
-if ! CHANGED=$(git diff --name-only "$BASE" HEAD); then
-  echo "all"
-  exit 0
+# --no-renames lists both sides of a rename, so moving a file out of a global path still counts.
+if ! CHANGED=$(git diff --no-renames --name-only "$BASE" HEAD); then
+  run_all "couldn't list the changed files"
 fi
 
-if grep -qE "$GLOBAL_PATHS" <<<"$CHANGED"; then
-  echo "all"
-  exit 0
+# grep exits 0 on a match, 1 on none and 2 on an error such as a broken pattern. Only 1 is safe
+# to read as "no global file changed".
+MATCH_STATUS=0
+grep -qE "$GLOBAL_PATHS" <<<"$CHANGED" || MATCH_STATUS=$?
+if [ "$MATCH_STATUS" -eq 0 ]; then
+  run_all "a file that affects every test changed"
+elif [ "$MATCH_STATUS" -ne 1 ]; then
+  run_all "couldn't match the changed files"
 fi
 
 echo "$BASE"
