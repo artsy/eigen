@@ -56,6 +56,15 @@ const lookUp = async () => {
   clearTimeout(timeoutId)
   pendingLookup = false
   setCountryCode(code)
+
+  // The timeout fails open to "enabled", so honor the real answer if it still arrives late.
+  if (!code) {
+    lookup.then((late) => {
+      if (late) {
+        setCountryCode(late)
+      }
+    })
+  }
 }
 
 export const getStorefrontCountryCodeSnapshot = () => {

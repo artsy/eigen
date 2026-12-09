@@ -112,6 +112,29 @@ describe("storefrontCountryCode", () => {
       jest.useRealTimers()
     })
 
+    it("keeps a late answer that arrives after the timeout", async () => {
+      jest.useFakeTimers()
+      const { subscribeToStorefrontCountryCode, getStorefrontCountryCodeSnapshot, ...store } =
+        loadFresh()
+      let resolveLookup!: (code: string | null) => void
+      store.getStorefrontCountryCode.mockReturnValue(
+        new Promise<string | null>((resolve) => {
+          resolveLookup = resolve
+        })
+      )
+      subscribeToStorefrontCountryCode(jest.fn())
+      await flushPromises()
+
+      await advance(5000)
+      expect(getStorefrontCountryCodeSnapshot()).toBeNull()
+
+      resolveLookup("CHN")
+      await flushPromises()
+
+      expect(getStorefrontCountryCodeSnapshot()).toBe("CHN")
+      jest.useRealTimers()
+    })
+
     it("stops looking once the last subscriber leaves", async () => {
       const { subscribeToStorefrontCountryCode, ...store } = loadFresh()
       store.getStorefrontCountryCode.mockResolvedValue(null)
