@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react-native"
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native"
 import { Sell } from "app/Scenes/Sell/Sell"
 import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
 import { dismissModal, goBack, navigate } from "app/system/navigation/navigate"
@@ -294,6 +294,13 @@ describe("Sell", () => {
 
   describe("editing a listing", () => {
     const artwork = { internalID: "id-a2", artistNames: "Artist A" }
+    const OTHER_ADDRESS = {
+      ...SAVED_ADDRESS,
+      internalID: "address-2",
+      addressLine1: "1 Main St",
+      addressLine2: null,
+      isDefault: false,
+    }
     const savedAnswers = {
       condition: { value: "GOOD" },
       priceListed: { major: 3200 },
@@ -302,13 +309,8 @@ describe("Sell", () => {
       packer: "SELLER",
       courierHandoff: "COURIER_PICKUP",
       phoneNumber: { originalNumber: "+12125550123" },
-      missingRequirements: [],
-    }
-    const OTHER_ADDRESS = {
-      ...SAVED_ADDRESS,
-      internalID: "address-2",
-      addressLine1: "1 Main St",
-      isDefault: false,
+      // The listing was saved with an address other than the seller's default
+      userAddress: OTHER_ADDRESS,
     }
 
     const renderEditListing = (submission: object = {}) =>
@@ -343,7 +345,15 @@ describe("Sell", () => {
       expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0123")
     })
 
-    it("saves both steps in one call, without replacing the saved address, then closes", async () => {
+    it("shows the address saved on the listing, not the default", async () => {
+      await renderEditListing()
+
+      const card = within(await screen.findByTestId("sell-selected-address"))
+      expect(card.getByText("1 Main St")).toBeOnTheScreen()
+      expect(card.queryByText(/Default address/i)).not.toBeOnTheScreen()
+    })
+
+    it("saves both steps and the saved address in one call, then closes", async () => {
       const view = await renderEditListing()
 
       await fireEvent.press(await screen.findByRole("radio", { name: /^Rolled\./ }))
@@ -356,6 +366,7 @@ describe("Sell", () => {
         notes: "Signed on the back",
         priceListed: "3500",
         phoneNumber: "+12125550123",
+        userAddressID: "address-2",
         packaging: "ROLLED",
         packer: "SELLER",
         courierHandoff: "COURIER_PICKUP",
@@ -386,17 +397,21 @@ describe("Sell", () => {
     it("sends the address the seller picks", async () => {
       const view = await renderEditListing()
 
-      await fireEvent.press(await screen.findByRole("radio", { name: /^Collector, 1 Main St/ }))
+      await fireEvent.press(await screen.findByLabelText("Change address"))
+      await fireEvent.press(screen.getByRole("radio", { name: /^Collector, 401 Broadway/ }))
+      await fireEvent.press(screen.getByText("Use this address"))
       await saveChanges()
 
-      expect(await resolveSave(view)).toMatchObject({ userAddressID: "address-2" })
+      expect(await resolveSave(view)).toMatchObject({ userAddressID: "address-1" })
     })
 
     it("sends the default address when the submission has none", async () => {
-      const view = await renderEditListing({ missingRequirements: ["user_address_id"] })
+      const view = await renderEditListing({ userAddress: null })
 
       await waitFor(() =>
-        expect(screen.getByRole("radio", { name: /^Collector, 401 Broadway/ })).toBeChecked()
+        expect(
+          within(screen.getByTestId("sell-selected-address")).getByText(/^401 Broadway/)
+        ).toBeOnTheScreen()
       )
       await saveChanges()
 
@@ -421,6 +436,7 @@ describe("Sell", () => {
         condition: "FAIR",
         notes: "Signed on the back",
         phoneNumber: "+12125550123",
+        userAddressID: "address-2",
       })
     })
 
@@ -708,7 +724,9 @@ describe("Sell", () => {
     expect(screen.getByText("List Artwork")).toBeDisabled()
     // Step 3 selects the default address in an effect, after its first render
     await waitFor(() =>
-      expect(screen.getByRole("radio", { name: /^Collector, 401 Broadway/ })).toBeChecked()
+      expect(
+        within(screen.getByTestId("sell-selected-address")).getByText(/^401 Broadway/)
+      ).toBeOnTheScreen()
     )
 
     await fireEvent.press(screen.getByRole("radio", { name: /^Framed\./ }))
@@ -1360,7 +1378,9 @@ describe("Sell", () => {
     await resolveSave(view)
     await resolveLocationStep(view, { internalID: "id-a2", artistNames: "Artist A" })
     await waitFor(() =>
-      expect(screen.getByRole("radio", { name: /^Collector, 401 Broadway/ })).toBeChecked()
+      expect(
+        within(screen.getByTestId("sell-selected-address")).getByText(/^401 Broadway/)
+      ).toBeOnTheScreen()
     )
 
     await fireEvent.changeText(screen.getByLabelText("Mobile number"), "212 555 0100")
@@ -1408,7 +1428,9 @@ describe("Sell", () => {
     expect(await screen.findByText("Step 3 · Location & Contact")).toBeOnTheScreen()
     expect(screen.queryByText("How will this be packed?")).not.toBeOnTheScreen()
     await waitFor(() =>
-      expect(screen.getByRole("radio", { name: /^Collector, 401 Broadway/ })).toBeChecked()
+      expect(
+        within(screen.getByTestId("sell-selected-address")).getByText(/^401 Broadway/)
+      ).toBeOnTheScreen()
     )
     expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("")
 
@@ -1444,7 +1466,9 @@ describe("Sell", () => {
       { phoneNumber: { originalNumber: "+12125550123" } }
     )
     await waitFor(() =>
-      expect(screen.getByRole("radio", { name: /^Collector, 401 Broadway/ })).toBeChecked()
+      expect(
+        within(screen.getByTestId("sell-selected-address")).getByText(/^401 Broadway/)
+      ).toBeOnTheScreen()
     )
 
     expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0123")
@@ -1454,6 +1478,29 @@ describe("Sell", () => {
       userAddressID: "address-1",
       phoneNumber: "+12125550123",
     })
+  })
+
+  it("starts step 3 from the address saved on the submission", async () => {
+    const view = await renderSell()
+    await openAuctionConditionStep(view)
+    await fireEvent.press(screen.getByRole("radio", { name: /^Fair\./ }))
+    await fireEvent.press(screen.getByText("Continue"))
+    await resolveSave(view)
+    await resolveLocationStep(
+      view,
+      { internalID: "id-b4", artistNames: "Artist C" },
+      {
+        phoneNumber: { originalNumber: "+12125550123" },
+        userAddress: { ...NEW_ADDRESS, addressLine2: null },
+      }
+    )
+
+    const card = within(await screen.findByTestId("sell-selected-address"))
+    expect(card.getByText("1 Main St")).toBeOnTheScreen()
+    expect(card.queryByText(/Default address/i)).not.toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByText("Submit for Review"))
+    expect(await resolveSave(view)).toMatchObject({ userAddressID: "address-2" })
   })
 
   it("adds an address from step 3 and selects it there", async () => {
@@ -1511,7 +1558,9 @@ describe("Sell", () => {
     })
 
     await waitFor(() =>
-      expect(screen.getByRole("radio", { name: /^Collector, 1 Main St/ })).toBeChecked()
+      expect(
+        within(screen.getByTestId("sell-selected-address")).getByText(/^1 Main St/)
+      ).toBeOnTheScreen()
     )
     expect(screen.queryByText("Add address")).not.toBeOnTheScreen()
     expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0199")

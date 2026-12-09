@@ -61,7 +61,7 @@ const LocationAndContactContent: React.FC<{ resaleSubmissionID: string }> = with
     const isAuction = resaleSubmission.channel === "AUCTION"
 
     return (
-      // Starts from the saved answers, a saved phone number included
+      // Starts from the saved answers, the phone number and address included
       <SellLocationStore.Provider runtimeModel={toSavedShippingAnswers(submission)}>
         {isAuction ? (
           <AuctionLocationForm
@@ -179,7 +179,9 @@ const AuctionLocationForm: React.FC<FormProps> = ({ artwork, me, resaleSubmissio
         <SellWorkCard artwork={artwork} resaleSubmission={resaleSubmission} />
 
         <Flex gap={2}>
-          <Text variant="md">Location</Text>
+          <Text variant="md" weight="medium">
+            Location
+          </Text>
           <SellLocationFields me={me} />
         </Flex>
 
@@ -224,7 +226,9 @@ const MarketplaceShippingForm: React.FC<FormProps> = ({
         <SellWorkCard artwork={artwork} resaleSubmission={resaleSubmission} />
 
         <Flex gap={2}>
-          <Text variant="md">Shipping</Text>
+          <Text variant="md" weight="medium">
+            Shipping
+          </Text>
           <SellLocationFields me={me} />
         </Flex>
       </Flex>

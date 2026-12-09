@@ -80,8 +80,6 @@ const EditListingContent: React.FC<{ resaleSubmissionID: string }> = withSuspens
             me={me}
             resaleSubmission={resaleSubmission}
             savedShipping={savedShipping}
-            // Metaphysics can’t return the saved address, so the form only knows whether there is one
-            hasSavedAddress={!submission.missingRequirements.includes("user_address_id")}
           />
         </SellLocationStore.Provider>
       </SellConditionStore.Provider>
@@ -96,8 +94,7 @@ const EditListingForm: React.FC<{
   me: Me
   resaleSubmission: ResaleSubmissionWithChannel
   savedShipping: SavedShippingAnswers
-  hasSavedAddress: boolean
-}> = ({ artwork, me, resaleSubmission, savedShipping, hasSavedAddress }) => {
+}> = ({ artwork, me, resaleSubmission, savedShipping }) => {
   const toast = useToast()
   const setEditStatus = SellFlowStore.useStoreActions((actions) => actions.setEditStatus)
   const conditionAnswers = SellConditionStore.useStoreState((state) => state)
@@ -117,8 +114,6 @@ const EditListingForm: React.FC<{
   const canSave =
     sellConditionSchema(channelKind).isValidSync(conditionAnswers) &&
     sellLocationSchema(channelKind).isValidSync(locationAnswers)
-  // The default address fills in on load. Sending it would replace the address the seller saved.
-  const sendsAddress = locationAnswers.addressPicked || !hasSavedAddress
   const hasChanges =
     conditionAnswers.hasAnswers ||
     locationAnswers.addressPicked ||
@@ -141,7 +136,7 @@ const EditListingForm: React.FC<{
         condition: rating,
         notes: conditionAnswers.notes.trim(),
         phoneNumber: phoneNumber.trim(),
-        ...(sendsAddress && { userAddressID: address?.internalID }),
+        userAddressID: address?.internalID,
         ...(isMarketplace && { priceListed: askingPrice, packaging, packer, courierHandoff }),
       },
       conditionStore.getState
@@ -171,7 +166,9 @@ const EditListingForm: React.FC<{
       )}
 
       <Flex px={2} pt={4} pb={4} gap={2}>
-        <Text variant="md">{isMarketplace ? "Shipping" : "Location"}</Text>
+        <Text variant="md" weight="medium">
+          {isMarketplace ? "Shipping" : "Location"}
+        </Text>
         <SellLocationFields me={me} />
       </Flex>
       {!!isMarketplace && <SellShippingQuestions />}
@@ -200,7 +197,6 @@ const editListingQuery = graphql`
         ...conditionPhotos_resaleSubmission
         ...savedAnswers_conditionStep
         ...savedAnswers_shippingStep
-        missingRequirements
         submittedArtwork {
           internalID
           artistNames
