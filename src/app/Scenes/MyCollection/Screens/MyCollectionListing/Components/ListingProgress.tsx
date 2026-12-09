@@ -60,14 +60,14 @@ export const ListingProgress: React.FC<ListingProgressProps> = ({ steps, current
 
             <Flex flex={1} flexDirection="row" justifyContent="space-between">
               <Text
-                variant="sm"
+                variant="xs"
                 color={done || current ? "mono100" : "mono60"}
                 weight={current ? "medium" : "regular"}
               >
                 {step.label}
               </Text>
               {!!step.note && (
-                <Text variant="sm" color="mono60">
+                <Text variant="xs" color="mono60">
                   {step.note}
                 </Text>
               )}

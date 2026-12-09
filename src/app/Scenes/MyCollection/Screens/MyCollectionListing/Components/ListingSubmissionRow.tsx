@@ -19,16 +19,16 @@ export const ListingSubmissionRow: React.FC<ListingSubmissionRowProps> = ({
     <Separator borderColor="mono10" />
     <Flex flexDirection="row" py={1} gap={1}>
       <Flex flex={1}>
-        <Text variant="sm" color="mono60">
+        <Text variant="xs" color="mono60">
           {label}
         </Text>
-        <Text variant="sm">{value}</Text>
+        <Text variant="xs">{value}</Text>
         {children}
       </Flex>
 
       {!!onEdit && (
         <Touchable accessibilityRole="button" accessibilityLabel={`Edit ${label}`} onPress={onEdit}>
-          <Text variant="sm" underline>
+          <Text variant="xs" underline>
             Edit
           </Text>
         </Touchable>

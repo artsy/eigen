@@ -154,9 +154,9 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
           <Flex gap={4} pb={2}>
             <Flex gap={2}>
               <Flex gap={0.5}>
-                <Text variant="lg-display">{heading.title}</Text>
+                <Text variant="md">{heading.title}</Text>
                 {!!heading.message && (
-                  <Text variant="sm" color="mono60">
+                  <Text variant="xs" color="mono60">
                     {heading.message}
                   </Text>
                 )}
@@ -176,8 +176,10 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
 
                 <Flex flex={1} gap={0.5}>
                   <ListingChannelChip channel={channel} />
-                  <Text variant="sm-display">{submittedArtwork?.artistNames}</Text>
-                  <Text variant="sm" color="mono60">
+                  <Text variant="sm-display" weight="medium">
+                    {submittedArtwork?.artistNames}
+                  </Text>
+                  <Text variant="xs" color="mono60">
                     {submittedArtwork?.title}
                     {submittedArtwork?.date ? `, ${submittedArtwork.date}` : ""}
                   </Text>
@@ -187,22 +189,22 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
               {channel === "MARKETPLACE" && !!priceListed?.display && (
                 <Flex bg="mono5" p={2} gap={0.5}>
                   <Flex flexDirection="row" justifyContent="space-between">
-                    <Text variant="sm" color="mono60">
+                    <Text variant="xs" color="mono60">
                       Your asking price
                     </Text>
                     {!!onEdit && (
                       <Touchable accessibilityRole="button" onPress={onEdit}>
-                        <Text variant="sm" underline>
+                        <Text variant="xs" underline>
                           Edit price
                         </Text>
                       </Touchable>
                     )}
                   </Flex>
-                  <Text variant="lg-display" color="blue100">
+                  <Text variant="md" color="blue100">
                     {priceListed.display}
                   </Text>
                   {!!payout && (
-                    <Text variant="sm" color="mono60">
+                    <Text variant="xs" color="mono60">
                       You’ll receive {formatUSD(payout.payout)} after Artsy’s fee
                     </Text>
                   )}
@@ -216,7 +218,7 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
             <Flex gap={1}>
               <Text variant="sm-display">Your submission</Text>
               {!!inReview && (
-                <Text variant="sm" color="mono60">
+                <Text variant="xs" color="mono60">
                   You can’t make changes while your work is in review.
                 </Text>
               )}
@@ -269,7 +271,7 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
             </Flex>
 
             {state === "ACCEPTED" && !!isEditable && (
-              <Button block haptic onPress={openSellFlow}>
+              <Button block haptic variant="fillSuccess" onPress={openSellFlow}>
                 Continue listing
               </Button>
             )}
@@ -281,7 +283,7 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
                   testID="remove-listing-button"
                   onPress={() => setConfirming(true)}
                 >
-                  <Text variant="sm" underline>
+                  <Text variant={inReview ? "xs" : "sm-display"} underline>
                     {inReview ? "Withdraw submission" : "Remove listing"}
                   </Text>
                 </Touchable>
