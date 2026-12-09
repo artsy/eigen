@@ -228,7 +228,7 @@ import {
 } from "app/Scenes/Search/Search"
 import { discoverSomethingNewQuery } from "app/Scenes/Search/components/DiscoverSomethingNew/DiscoverSomethingNew"
 import { exploreByCategoryQuery } from "app/Scenes/Search/components/ExploreByCategory/ExploreByCategory"
-import { Sell } from "app/Scenes/Sell/Sell"
+import { Sell, SellEditListing } from "app/Scenes/Sell/Sell"
 import {
   ShowMoreInfoQueryRenderer,
   ShowMoreInfoScreenQuery,
@@ -576,6 +576,9 @@ export const routeScreens: RouteScreens = {
   },
   Sell: {
     Component: Sell,
+  },
+  SellEditListing: {
+    Component: SellEditListing,
   },
   MyCollectionListing: {
     Component: MyCollectionListingQueryRenderer,

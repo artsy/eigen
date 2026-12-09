@@ -31,8 +31,8 @@ export type SellNavigationProp = StackNavigationProp<SellNavigationRoutes>
 const Stack = createStackNavigator<SellNavigationRoutes>()
 
 interface SellProps {
+  /** Opens step 2 for this resale submission, or the edit listing screen when `editing` is set */
   resaleSubmissionID?: string
-  /** Opens steps 2 and 3 on one screen, for a listing that already has its answers */
   editing?: boolean
 }
 
@@ -42,6 +42,11 @@ const getInitialRouteName = ({ resaleSubmissionID, editing }: SellProps) => {
   }
   return editing ? "EditListing" : "Condition"
 }
+
+/** The /my-collection/resale-submissions/:resaleSubmissionID/edit route */
+export const SellEditListing: React.FC<{ resaleSubmissionID: string }> = ({
+  resaleSubmissionID,
+}) => <Sell resaleSubmissionID={resaleSubmissionID} editing />
 
 export const Sell: React.FC<SellProps> = ({ resaleSubmissionID, editing }) => {
   const enableSell = useFeatureFlag("AREnableSellMyCollectionArtwork")

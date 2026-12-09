@@ -140,9 +140,7 @@ describe("MyCollectionListing", () => {
 
     await fireEvent.press(await screen.findByText("Edit listing"))
 
-    expect(navigate).toHaveBeenCalledWith("/my-collection/sell", {
-      passProps: { resaleSubmissionID: "submission-1", editing: true },
-    })
+    expect(navigate).toHaveBeenCalledWith("/my-collection/resale-submissions/submission-1/edit")
   })
 
   it("leaves out Edit listing when the submission can’t be edited", async () => {

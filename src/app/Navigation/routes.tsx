@@ -978,6 +978,16 @@ export const artsyDotNetRoutes = defineRoutes([
     },
   },
   {
+    path: "/my-collection/resale-submissions/:resaleSubmissionID/edit",
+    name: "SellEditListing",
+    options: {
+      alwaysPresentModally: true,
+      screenOptions: {
+        headerShown: false,
+      },
+    },
+  },
+  {
     path: "/my-collection/resale-submissions/:resaleSubmissionID",
     name: "MyCollectionListing",
     options: {

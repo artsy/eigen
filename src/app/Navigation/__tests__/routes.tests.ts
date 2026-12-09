@@ -1119,6 +1119,16 @@ describe("artsy.net routes", () => {
     expect(sellRoute?.options?.alwaysPresentModally).toBe(true)
   })
 
+  it("routes a resale submission’s edit URL to the edit listing screen, presented modally", () => {
+    expect(matchRoute("/my-collection/resale-submissions/abc123/edit")).toEqual({
+      module: "SellEditListing",
+      params: { resaleSubmissionID: "abc123" },
+      type: "match",
+    })
+    const editRoute = artsyDotNetRoutes.find((route) => route.name === "SellEditListing")
+    expect(editRoute?.options?.alwaysPresentModally).toBe(true)
+  })
+
   it("routes a resale submission to its listing screen", () => {
     expect(matchRoute("/my-collection/resale-submissions/abc123")).toEqual({
       module: "MyCollectionListing",
