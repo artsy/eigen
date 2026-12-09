@@ -26871,16 +26871,6 @@ type Mutation {
   cancelResaleSubmission(input: CancelResaleSubmissionInput!): CancelResaleSubmissionPayload
 
   """
-  Creates a pending offer on an pending order.
-  """
-  commerceAddInitialOfferToOrder(
-    """
-    Parameters for AddInitialOfferToOrder
-    """
-    input: CommerceAddInitialOfferToOrderInput!
-  ): CommerceAddInitialOfferToOrderPayload
-
-  """
   Approves an order. Different procedures will be done depending on the payment method.
   In general, approving an order will: commit a tax transaction; capture a hold or charge the payment; book the shippment.
   If the payment method is asychronous, a pre-approval operation will be done instead.
@@ -26933,16 +26923,6 @@ type Mutation {
     """
     input: CommerceConfirmPickupInput!
   ): CommerceConfirmPickupPayload
-
-  """
-  Creates a bank debit setup intent in Stripe for a pending order. Also creates an internal Transaction record.
-  """
-  commerceCreateBankDebitSetupForOrder(
-    """
-    Parameters for CreateBankDebitSetupForOrder
-    """
-    input: CommerceCreateBankDebitSetupForOrderInput!
-  ): CommerceCreateBankDebitSetupForOrderPayload
 
   """
   Creates an offer Order with artwork_page as source.
@@ -27005,16 +26985,6 @@ type Mutation {
   commerceOptInReport(input: CommerceOptInReportMutationInput!): CommerceOptInReportMutationPayload
 
   """
-  Selects an ARTA shipping option for an order, updating the LineItem#selected_shipping_quote_id.
-  """
-  commerceSelectShippingOption(
-    """
-    Parameters for SelectShippingOption
-    """
-    input: CommerceSelectShippingOptionInput!
-  ): CommerceSelectShippingOptionPayload
-
-  """
   Accepts a buyer offer on an order from the seller perspective. This will essentially approve the order.
   """
   commerceSellerAcceptOffer(
@@ -27054,48 +27024,6 @@ type Mutation {
     """
     input: CommerceSellerRejectOfferInput!
   ): CommerceSellerRejectOfferPayload
-
-  """
-  Sets the payment method for an order.
-  """
-  commerceSetPayment(
-    """
-    Parameters for SetPayment
-    """
-    input: CommerceSetPaymentInput!
-  ): CommerceSetPaymentPayload
-
-  """
-  Creates a Stripe payment intent for ACH payments.
-  """
-  commerceSetPaymentByStripeIntent(
-    """
-    Parameters for SetPaymentByStripeIntent
-    """
-    input: CommerceSetPaymentByStripeIntentInput!
-  ): CommerceSetPaymentByStripeIntentPayload
-
-  """
-  Sets shipping information on an order based on the fulfillment type.
-  Additionally, it recalculates and updates the order's total costs and tax values accordingly.
-  If 'address_verified_by' is provided, a server side address verification will be performed accordingly.
-  """
-  commerceSetShipping(
-    """
-    Parameters for SetShipping
-    """
-    input: CommerceSetShippingInput!
-  ): CommerceSetShippingPayload
-
-  """
-  Submits an order. If the order is from a private sale, it will also approve the order.
-  """
-  commerceSubmitOrder(
-    """
-    Parameters for SubmitOrder
-    """
-    input: CommerceSubmitOrderInput!
-  ): CommerceSubmitOrderPayload
 
   """
   Submits a pending offer.
@@ -28290,9 +28218,6 @@ type Mutation {
   submitInquiryRequestMutation(
     input: SubmitInquiryRequestMutationInput!
   ): SubmitInquiryRequestMutationPayload
-  submitOfferOrderWithConversation(
-    input: CommerceSubmitOrderWithOfferInput!
-  ): CommerceSubmitOrderWithOfferPayload
 
   """
   Submit an order
@@ -34744,11 +34669,6 @@ type Query {
     """
     term: String
   ): CollectorProfileTypeConnection
-
-  """
-  Find balance of an account associated with a setup intent
-  """
-  commerceBankAccountBalance(bankAccountId: ID, setupIntentId: ID): CommerceBankAccountBalance
 
   """
   Buyer Activity Data for Collector Resume
