@@ -6,6 +6,8 @@ import {
   SellCourierHandoff,
   SellPackaging,
   SellPacker,
+  SellSavedAddress,
+  isSellableAddress,
 } from "app/Scenes/Sell/State/SellLocationStore"
 import { graphql, readInlineData } from "react-relay"
 
@@ -36,13 +38,16 @@ export const toSavedShippingAnswers = (
   packer: SellPacker | null
   courierHandoff: SellCourierHandoff | null
   phoneNumber: string
+  /** Null when there's none, or it isn't in the US, so step 3 picks the default */
+  address: SellSavedAddress | null
 } => {
-  const { packaging, packer, courierHandoff, phoneNumber } = readInlineData(
+  const { packaging, packer, courierHandoff, phoneNumber, userAddress } = readInlineData(
     shippingStepFragment,
     key
   )
 
   return {
+    address: userAddress && isSellableAddress(userAddress) ? userAddress : null,
     packaging: known(packaging),
     packer: known(packer),
     courierHandoff: known(courierHandoff),
@@ -69,6 +74,17 @@ const shippingStepFragment = graphql`
     courierHandoff
     phoneNumber {
       originalNumber
+    }
+    userAddress {
+      internalID
+      name
+      addressLine1
+      addressLine2
+      city
+      region
+      postalCode
+      country
+      isDefault
     }
   }
 `
