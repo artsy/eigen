@@ -1,43 +1,36 @@
-import { renderHook, waitFor } from "@testing-library/react-native"
+import { renderHook } from "@testing-library/react-native"
 import { useStorefrontCountryCode } from "app/utils/hooks/useStorefrontCountryCode"
 import {
-  getCachedStorefrontCountryCode,
-  loadStorefrontCountryCode,
+  getStorefrontCountryCodeSnapshot,
+  subscribeToStorefrontCountryCode,
 } from "app/utils/storefrontCountryCode"
 
 jest.mock("app/utils/storefrontCountryCode", () => ({
-  getCachedStorefrontCountryCode: jest.fn(),
-  loadStorefrontCountryCode: jest.fn(),
+  getStorefrontCountryCodeSnapshot: jest.fn(),
+  subscribeToStorefrontCountryCode: jest.fn(() => jest.fn()),
 }))
 
 describe("useStorefrontCountryCode", () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    jest.mocked(getCachedStorefrontCountryCode).mockReturnValue(undefined)
   })
 
-  it("returns the storefront once it has loaded", async () => {
-    jest.mocked(loadStorefrontCountryCode).mockResolvedValue("CHN")
+  it.each([undefined, null, "CHN"])("returns %s from the store", async (value) => {
+    jest.mocked(getStorefrontCountryCodeSnapshot).mockReturnValue(value)
 
     const { result } = await renderHook(() => useStorefrontCountryCode())
 
-    await waitFor(() => expect(result.current).toBe("CHN"))
+    expect(result.current).toBe(value)
   })
 
-  it("returns null when the storefront is unknown", async () => {
-    jest.mocked(loadStorefrontCountryCode).mockResolvedValue(null)
+  it("subscribes while mounted and unsubscribes on unmount", async () => {
+    const unsubscribe = jest.fn()
+    jest.mocked(subscribeToStorefrontCountryCode).mockReturnValue(unsubscribe)
 
-    const { result } = await renderHook(() => useStorefrontCountryCode())
+    const { unmount } = await renderHook(() => useStorefrontCountryCode())
+    expect(subscribeToStorefrontCountryCode).toHaveBeenCalledTimes(1)
 
-    await waitFor(() => expect(result.current).toBeNull())
-  })
-
-  it("returns a cached storefront on the first render without another lookup", async () => {
-    jest.mocked(getCachedStorefrontCountryCode).mockReturnValue("CHN")
-
-    const { result } = await renderHook(() => useStorefrontCountryCode())
-
-    expect(result.current).toBe("CHN")
-    expect(loadStorefrontCountryCode).not.toHaveBeenCalled()
+    await unmount()
+    expect(unsubscribe).toHaveBeenCalledTimes(1)
   })
 })
