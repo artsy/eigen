@@ -5,7 +5,7 @@ import { ArtworkListsLoadingIndicator } from "app/Components/ArtworkLists/compon
 import { ArtworkListMode, ArtworkListOfferSettingsMode } from "app/Components/ArtworkLists/types"
 import { extractNodes } from "app/utils/extractNodes"
 import { ExtractNodeType } from "app/utils/relayHelpers"
-import { FC, useCallback, useEffect } from "react"
+import { useCallback, useEffect } from "react"
 import { graphql, usePaginationFragment } from "react-relay"
 import { ArtworkListItem, PressedArtworkListItem } from "./ArtworkListItem"
 
@@ -17,7 +17,7 @@ type ArtworkList =
   | NonNullable<ArtworkLists_me$data["savedArtworksArtworkList"]>
   | ExtractNodeType<ArtworkLists_me$data["customArtworkLists"]>
 
-export const ArtworkLists: FC<ArtworkListsProps> = (props) => {
+export const ArtworkLists: React.FC<ArtworkListsProps> = (props) => {
   const {
     shareArtworkListIDs,
     addingArtworkListIDs,

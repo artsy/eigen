@@ -5,14 +5,13 @@ import { useCollectionsByCategoryParams } from "app/Scenes/CollectionsByCategory
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { extractNodes } from "app/utils/extractNodes"
 import { NoFallback, withSuspense } from "app/utils/hooks/withSuspense"
-import { FC } from "react"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 
 interface CollectionsByCategoryFooterProps {
   categories: CollectionsByCategoryFooter_category$key
 }
 
-export const CollectionsByCategoryFooter: FC<CollectionsByCategoryFooterProps> = ({
+export const CollectionsByCategoryFooter: React.FC<CollectionsByCategoryFooterProps> = ({
   categories: categoriesProp,
 }) => {
   const { slug } = useCollectionsByCategoryParams()
@@ -58,7 +57,7 @@ const fragment = graphql`
   }
 `
 
-const CollectionsByCategoryFooterPlaceholder: FC = () => {
+const CollectionsByCategoryFooterPlaceholder: React.FC = () => {
   return (
     <Skeleton>
       <Flex p={2} gap={2}>

@@ -29,7 +29,7 @@ import { ProvidePlaceholderContext } from "app/utils/placeholders"
 import { useRefreshControl } from "app/utils/refreshHelpers"
 import { ProvideScreenTrackingWithCohesionSchema } from "app/utils/track"
 import { screen } from "app/utils/track/helpers"
-import { FC, Suspense } from "react"
+import { Suspense } from "react"
 import { graphql, useLazyLoadQuery, usePaginationFragment } from "react-relay"
 
 interface ArtworkListScreenProps {
@@ -38,7 +38,7 @@ interface ArtworkListScreenProps {
 
 export const artworkListVariables = { count: PAGE_SIZE, sort: DEFAULT_SORT_OPTION }
 
-export const ArtworkList: FC<ArtworkListScreenProps> = ({ listID }) => {
+export const ArtworkList: React.FC<ArtworkListScreenProps> = ({ listID }) => {
   const queryData = useLazyLoadQuery<ArtworkListQuery>(
     ArtworkListScreenQuery,
     {
@@ -158,7 +158,7 @@ const artworkListFragment = graphql`
   }
 `
 
-export const ArtworkListScreen: FC<ArtworkListScreenProps> = (props) => {
+export const ArtworkListScreen: React.FC<ArtworkListScreenProps> = (props) => {
   return (
     <Screen>
       <ProvideScreenTrackingWithCohesionSchema

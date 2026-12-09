@@ -162,7 +162,7 @@ We want to move towards an [atomic design](https://bradfrost.com/blog/post/atomi
 
 ### Component conventions
 
-- Type function components as `React.FC<Props>` with `import React from "react"`, rather than importing `FC` by name from `"react"` and writing `Component: FC<Props>`.
+- Type function components as `React.FC<Props>`, rather than importing `FC` by name from `"react"` and writing `Component: FC<Props>`. Don't add `import React from "react"` for this: JSX uses the automatic runtime and `React.FC` is only a type. Import runtime values by name instead (for example `import { useState, isValidElement } from "react"`), because using `React.useState` or `React.isValidElement` without a `React` import fails type-checking.
 - Prefer `Touchable` from `@artsy/palette-mobile` over React Native's `TouchableOpacity` / `TouchableHighlight`, unless there's a specific reason not to (e.g. a third-party library needs a native touchable for its own gesture handling).
 - Prefer an existing `@artsy/palette-mobile` component over hand-building a visual equivalent, even if the palette one doesn't match the Figma designs pixel-for-pixel.
 

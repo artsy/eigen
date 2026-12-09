@@ -3,14 +3,13 @@ import { Avatar, Button, Flex, Text } from "@artsy/palette-mobile"
 import { MyCollectionArtistsAutosuggestItem_artist$key } from "__generated__/MyCollectionArtistsAutosuggestItem_artist.graphql"
 import { MyCollectionAddCollectedArtistsStore } from "app/Scenes/MyCollection/Screens/MyCollectionAddCollectedArtists/MyCollectionAddCollectedArtistsStore"
 import { MotiView } from "moti"
-import { FC } from "react"
 import { graphql, useFragment } from "react-relay"
 
 interface MyCollectionArtistsAutosuggestItemProps {
   artist: MyCollectionArtistsAutosuggestItem_artist$key
 }
 
-export const MyCollectionArtistsAutosuggestItem: FC<MyCollectionArtistsAutosuggestItemProps> = ({
+export const MyCollectionArtistsAutosuggestItem: React.FC<MyCollectionArtistsAutosuggestItemProps> = ({
   artist: _artist,
 }) => {
   const artist = useFragment(QUERY, _artist)

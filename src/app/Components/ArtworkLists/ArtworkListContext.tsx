@@ -1,5 +1,5 @@
 import { useArtworkSavedStateChanged } from "app/Components/ArtworkLists/ArtworkListEvents"
-import { FC, createContext, useCallback, useContext, useState } from "react"
+import { createContext, useCallback, useContext, useState } from "react"
 
 interface ArtworkListContextState {
   artworkListID: string | null
@@ -16,7 +16,7 @@ const ArtworkListContext = createContext<ArtworkListContextState>({
 })
 
 // TODO: remove this one in favor of ArtworkListStore
-export const ArtworkListProvider: FC<React.PropsWithChildren<ArtworkListProviderProps>> = ({
+export const ArtworkListProvider: React.FC<React.PropsWithChildren<ArtworkListProviderProps>> = ({
   artworkListID,
   children,
 }) => {

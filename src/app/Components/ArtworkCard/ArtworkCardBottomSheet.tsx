@@ -10,7 +10,7 @@ import {
   TABS,
 } from "app/Components/ArtworkCard/ArtworkCardBottomSheetTabs"
 import { useSentryBottomSheetTag } from "app/system/errorReporting/useSentryBottomSheetTag"
-import { FC, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 import { Dimensions } from "react-native"
 import { IndexChangeEventData } from "react-native-collapsible-tab-view/lib/typescript/src/types"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -23,7 +23,7 @@ interface ArtworkCardBottomSheetProps {
   contextModule: ContextModule
 }
 
-export const ArtworkCardBottomSheet: FC<ArtworkCardBottomSheetProps> = ({
+export const ArtworkCardBottomSheet: React.FC<ArtworkCardBottomSheetProps> = ({
   artworkID,
   artworkSlug,
   artistIDs,

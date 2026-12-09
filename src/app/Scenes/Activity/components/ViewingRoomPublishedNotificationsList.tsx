@@ -3,14 +3,13 @@ import { ViewingRoomPublishedNotificationsList_viewingRoomsConnection$key } from
 import { ViewingRoomsListItem } from "app/Scenes/ViewingRoom/Components/ViewingRoomsListItem"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { extractNodes } from "app/utils/extractNodes"
-import { FC } from "react"
 import { graphql, useFragment } from "react-relay"
 
 interface ViewingRoomPublishedNotificationsList {
   viewingRoomsConnection?: ViewingRoomPublishedNotificationsList_viewingRoomsConnection$key | null
 }
 
-export const ViewingRoomPublishedNotificationsList: FC<ViewingRoomPublishedNotificationsList> = (
+export const ViewingRoomPublishedNotificationsList: React.FC<ViewingRoomPublishedNotificationsList> = (
   props
 ) => {
   const viewingRoomsConnection = useFragment(

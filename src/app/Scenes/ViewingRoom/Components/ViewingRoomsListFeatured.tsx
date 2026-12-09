@@ -8,7 +8,7 @@ import { RouterLink } from "app/system/navigation/RouterLink"
 import { extractNodes } from "app/utils/extractNodes"
 import { useStableShuffle } from "app/utils/hooks/useStableShuffle"
 import { Schema } from "app/utils/track"
-import { FC, useImperativeHandle, useRef } from "react"
+import { useImperativeHandle, useRef } from "react"
 import { FlatList, View } from "react-native"
 import { graphql, useFragment } from "react-relay"
 import { useTracking } from "react-tracking"
@@ -42,7 +42,7 @@ interface FeaturedRailProps {
   trackInfo?: { screen: string; ownerType: string }
 }
 
-export const FeaturedRail: FC<FeaturedRailProps & Partial<RailScrollProps>> = ({
+export const FeaturedRail: React.FC<FeaturedRailProps & Partial<RailScrollProps>> = ({
   scrollRef,
   trackInfo,
   ...props

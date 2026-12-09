@@ -4,7 +4,7 @@ import { CreateNewArtworkListInput } from "app/Components/ArtworkLists/views/Cre
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { Formik, FormikHelpers } from "formik"
 import { MotiView } from "moti"
-import { FC, useState } from "react"
+import { useState } from "react"
 import { Platform } from "react-native"
 import { KeyboardController } from "react-native-keyboard-controller"
 import * as Yup from "yup"
@@ -33,7 +33,7 @@ interface CreateOrEditArtworkListFormProps {
   ) => void
 }
 
-export const CreateOrEditArtworkListForm: FC<CreateOrEditArtworkListFormProps> = ({
+export const CreateOrEditArtworkListForm: React.FC<CreateOrEditArtworkListFormProps> = ({
   mode,
   initialValues: _initialValues,
   onSubmit,

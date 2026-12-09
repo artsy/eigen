@@ -12,10 +12,9 @@ import { ArtworkListsViewName } from "app/Components/ArtworkLists/views/constant
 import { useAnalyticsContext } from "app/system/analytics/AnalyticsContext"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { FormikHelpers } from "formik"
-import { FC } from "react"
 import { useTracking } from "react-tracking"
 
-export const CreateNewArtworkListForm: FC = () => {
+export const CreateNewArtworkListForm: React.FC = () => {
   const { setRecentlyAddedArtworkList: _setRecentlyAddedArtworkList, addOrRemoveArtworkList } =
     ArtworkListsStore.useStoreActions((actions) => ({
       setRecentlyAddedArtworkList: actions.setRecentlyAddedArtworkList,

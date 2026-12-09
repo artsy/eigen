@@ -3,13 +3,12 @@ import { Flex, ProgressBar, Text, Touchable, useScreenDimensions } from "@artsy/
 import { RouteProp, useRoute } from "@react-navigation/native"
 import { CompleteMyProfileStore } from "app/Scenes/CompleteMyProfile/CompleteMyProfileProvider"
 import { useCompleteProfile } from "app/Scenes/CompleteMyProfile/hooks/useCompleteProfile"
-import { FC } from "react"
 import type {
   CompleteMyProfileNavigationRoutes,
   Routes,
 } from "app/Scenes/CompleteMyProfile/CompleteMyProfile"
 
-export const Header: FC = () => {
+export const Header: React.FC = () => {
   const { progress, currentStep, lastStep, saveAndExit, goBack } = useCompleteProfile()
   const steps = CompleteMyProfileStore.useStoreState((state) => state.steps)
   const progressStateWithoutUndefined = CompleteMyProfileStore.useStoreState(
