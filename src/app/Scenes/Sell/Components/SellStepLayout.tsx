@@ -1,4 +1,4 @@
-import { Box, Button, Flex, useSpace } from "@artsy/palette-mobile"
+import { Box, Button, Flex, Text, useSpace } from "@artsy/palette-mobile"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 interface SellStepLayoutProps {
@@ -6,6 +6,8 @@ interface SellStepLayoutProps {
   buttonDisabled?: boolean
   buttonLoading?: boolean
   onButtonPress: () => void
+  /** Shown above the button */
+  footerText?: string
   /** How far the button area reaches above the bottom safe area */
   onFooterHeightChange?: (height: number) => void
 }
@@ -15,6 +17,7 @@ export const SellStepLayout: React.FC<React.PropsWithChildren<SellStepLayoutProp
   buttonDisabled,
   buttonLoading,
   onButtonPress,
+  footerText,
   onFooterHeightChange,
   children,
 }) => {
@@ -30,6 +33,11 @@ export const SellStepLayout: React.FC<React.PropsWithChildren<SellStepLayoutProp
         pt={2}
         onLayout={({ nativeEvent }) => onFooterHeightChange?.(nativeEvent.layout.height + space(2))}
       >
+        {!!footerText && (
+          <Text variant="xs" color="mono60" mb={1}>
+            {footerText}
+          </Text>
+        )}
         <Button
           block
           haptic

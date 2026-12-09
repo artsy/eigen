@@ -8,10 +8,12 @@ interface SellStepIntroProps extends FlexProps {
   description?: string
 }
 
-export const SellStepIntro: React.FC<SellStepIntroProps> = ({
+/** Anything passed as children shows under the description */
+export const SellStepIntro: React.FC<React.PropsWithChildren<SellStepIntroProps>> = ({
   stepName,
   channelKind,
   description,
+  children,
   ...flexProps
 }) => {
   const stepIndex = SELL_STEPS.findIndex((step) => step.name === stepName)
@@ -27,6 +29,7 @@ export const SellStepIntro: React.FC<SellStepIntroProps> = ({
       <Text variant="sm" color="mono60">
         {description ?? text.description}
       </Text>
+      {children}
     </Flex>
   )
 }

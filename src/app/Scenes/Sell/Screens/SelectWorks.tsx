@@ -4,10 +4,8 @@ import { SelectWorksQuery } from "__generated__/SelectWorksQuery.graphql"
 import { MasonryInfiniteScrollArtworkGrid } from "app/Components/ArtworkGrids/MasonryInfiniteScrollArtworkGrid"
 import { useToast } from "app/Components/Toast/toastHook"
 import { ToastOptions } from "app/Components/Toast/types"
-import {
-  SellSelectionNoteBottomSheet,
-  SellSelectionWork,
-} from "app/Scenes/Sell/Components/SellSelectionNoteBottomSheet"
+import { SellChannelsInfoBottomSheet } from "app/Scenes/Sell/Components/SellChannelsInfoBottomSheet"
+import { SellInfoBanner } from "app/Scenes/Sell/Components/SellInfoBanner"
 import { SellStepIntro } from "app/Scenes/Sell/Components/SellStepIntro"
 import { SellStepLayout } from "app/Scenes/Sell/Components/SellStepLayout"
 import { SellWorksSummary, SellWorksSummaryWork } from "app/Scenes/Sell/Components/SellWorksSummary"
@@ -25,6 +23,7 @@ import { extractNodes } from "app/utils/extractNodes"
 import { useBackHandler } from "app/utils/hooks/useBackHandler"
 import { SpinnerFallback, withSuspense } from "app/utils/hooks/withSuspense"
 import { useCallback, useState } from "react"
+import { Alert } from "react-native"
 import { graphql, useLazyLoadQuery } from "react-relay"
 
 export const SelectWorks: React.FC = () => {
@@ -74,8 +73,8 @@ const SelectWorksContent: React.FC<SelectWorksContentProps> = withSuspense({
     )
     const artworks = extractNodes(data.me?.myCollectionConnection)
     const [selectedWorkIDs, setSelectedWorkIDs] = useState<string[]>([])
-    const [reviewedWorks, setReviewedWorks] = useState<SellSelectionWork[]>()
     const [verifying, setVerifying] = useState(false)
+    const [showChannelsInfo, setShowChannelsInfo] = useState(false)
     const [footerHeight, setFooterHeight] = useState(0)
 
     const toast = useToast()
@@ -88,9 +87,6 @@ const SelectWorksContent: React.FC<SelectWorksContentProps> = withSuspense({
     const selectedArtworks = artworks.filter((artwork) =>
       selectedWorkIDs.includes(artwork.internalID)
     )
-    const isSellable = (artworkID: string) =>
-      isResaleSubmissionSellable(resaleSubmissionsByArtworkID[artworkID])
-
     // Both toasts sit just above the button
     const showToast = (message: string, options?: ToastOptions) => {
       toast.show(message, "bottom", { ...options, bottomPadding: footerHeight })
@@ -143,8 +139,22 @@ const SelectWorksContent: React.FC<SelectWorksContentProps> = withSuspense({
         }
       }
 
-      setReviewedWorks(selectedArtworks)
+      onShowWorksSummary()
     }
+
+    // Artsy can only sell works in the US, so the seller confirms that before the check
+    const confirmWorksInUS = () => {
+      Alert.alert(
+        "Are these works in the US?",
+        "All works must be located in the US. If any aren’t, go back and unselect them before continuing.",
+        [
+          { text: "Go Back", style: "cancel" },
+          { text: "Confirm", isPreferred: true, onPress: verifyWorks },
+        ]
+      )
+    }
+
+    const selectedCount = selectedWorkIDs.length
 
     if (showWorksSummary) {
       return (
@@ -155,6 +165,10 @@ const SelectWorksContent: React.FC<SelectWorksContentProps> = withSuspense({
               ? [{ artwork, resaleSubmission }]
               : []
           })}
+          unavailableWorks={selectedArtworks.filter(
+            (artwork) =>
+              !isResaleSubmissionSellable(resaleSubmissionsByArtworkID[artwork.internalID])
+          )}
           onStartSelling={onStartSelling}
         />
       )
@@ -166,7 +180,12 @@ const SelectWorksContent: React.FC<SelectWorksContentProps> = withSuspense({
           buttonLabel="Verify If Sellable"
           buttonDisabled={!selectedWorkIDs.length}
           buttonLoading={verifying}
-          onButtonPress={verifyWorks}
+          onButtonPress={confirmWorksInUS}
+          footerText={
+            selectedCount
+              ? `${selectedCount} ${selectedCount === 1 ? "work" : "works"} selected`
+              : "Select works to continue"
+          }
           onFooterHeightChange={setFooterHeight}
         >
           <MasonryInfiniteScrollArtworkGrid
@@ -182,7 +201,13 @@ const SelectWorksContent: React.FC<SelectWorksContentProps> = withSuspense({
             disableArtworksListPrompt
             disableProgressiveOnboarding
             // The grid pads its items, so the intro only needs half the screen gutter
-            ListHeaderComponent={<SellStepIntro stepName="SelectWorks" px={1} />}
+            ListHeaderComponent={
+              <SellStepIntro stepName="SelectWorks" px={1}>
+                <SellInfoBanner linkText="Learn more" onLinkPress={() => setShowChannelsInfo(true)}>
+                  We can’t support works outside the US yet.
+                </SellInfoBanner>
+              </SellStepIntro>
+            }
             ListEmptyComponent={
               <Flex>
                 <SellStepIntro stepName="SelectWorks" />
@@ -194,19 +219,8 @@ const SelectWorksContent: React.FC<SelectWorksContentProps> = withSuspense({
           />
         </SellStepLayout>
 
-        {!!reviewedWorks && (
-          <SellSelectionNoteBottomSheet
-            visible
-            sellableWorks={reviewedWorks.filter((work) => isSellable(work.internalID))}
-            unsellableWorks={reviewedWorks.filter((work) => !isSellable(work.internalID))}
-            selectedWorkIDs={selectedWorkIDs}
-            onToggleWork={toggleWork}
-            onProceed={() => {
-              setReviewedWorks(undefined)
-              onShowWorksSummary()
-            }}
-            onDismiss={() => setReviewedWorks(undefined)}
-          />
+        {!!showChannelsInfo && (
+          <SellChannelsInfoBottomSheet visible onDismiss={() => setShowChannelsInfo(false)} />
         )}
       </>
     )

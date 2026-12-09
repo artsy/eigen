@@ -3,6 +3,10 @@ import { Button, Flex, Separator, Text, Touchable, useSpace } from "@artsy/palet
 import { SellWorkCard_artwork$key } from "__generated__/SellWorkCard_artwork.graphql"
 import { SellChannelsInfoBottomSheet } from "app/Scenes/Sell/Components/SellChannelsInfoBottomSheet"
 import { SellStepIntro } from "app/Scenes/Sell/Components/SellStepIntro"
+import {
+  SellUnavailableWork,
+  SellUnavailableWorks,
+} from "app/Scenes/Sell/Components/SellUnavailableWorks"
 import { SellWorkCard } from "app/Scenes/Sell/Components/SellWorkCard"
 import { WORKS_SUMMARY_DESCRIPTION } from "app/Scenes/Sell/sellSteps"
 import { getSellChannel } from "app/Scenes/Sell/utils/getSellChannel"
@@ -18,10 +22,15 @@ export interface SellWorksSummaryWork {
 
 interface SellWorksSummaryProps {
   works: readonly SellWorksSummaryWork[]
+  unavailableWorks: readonly SellUnavailableWork[]
   onStartSelling: (work: SellWorksSummaryWork) => void
 }
 
-export const SellWorksSummary: React.FC<SellWorksSummaryProps> = ({ works, onStartSelling }) => {
+export const SellWorksSummary: React.FC<SellWorksSummaryProps> = ({
+  works,
+  unavailableWorks,
+  onStartSelling,
+}) => {
   const { bottom } = useSafeAreaInsets()
   const space = useSpace()
   const [showChannelsInfo, setShowChannelsInfo] = useState(false)
@@ -48,6 +57,8 @@ export const SellWorksSummary: React.FC<SellWorksSummaryProps> = ({ works, onSta
         {works.map((work) => (
           <SellWorksSummaryRow key={work.artwork.internalID} {...work} onStart={onStartSelling} />
         ))}
+
+        {unavailableWorks.length > 0 && <SellUnavailableWorks works={unavailableWorks} />}
       </ScrollView>
 
       {!!showChannelsInfo && (

@@ -31,6 +31,7 @@ describe("SellWorksSummary", () => {
           artwork,
           resaleSubmission: RESALE_SUBMISSIONS[artwork.internalID],
         }))}
+        unavailableWorks={[]}
         onStartSelling={onStartSelling}
       />
     ),
