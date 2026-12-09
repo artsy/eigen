@@ -125,11 +125,12 @@ export const MyCollectionListingsQueryRenderer: React.FC = () => {
 export const MyCollectionListingsEmptyState: React.FC = () => {
   return (
     <Flex bg="mono5" mt={2} px={2} py={4} gap={1} alignItems="center">
-      <Text variant="lg-display" textAlign="center">
+      <Text variant="md" textAlign="center">
         Thought about selling?
       </Text>
-      <Text variant="sm" color="mono60" textAlign="center">
-        Tell us which works you have considered selling, and we can support you from there.
+      <Text variant="xs" color="mono60" textAlign="center">
+        Tell us which works you’ve considered selling. We’ll find the best way to sell each one, and
+        you set the price.
       </Text>
 
       <Flex mt={2}>
@@ -140,7 +141,7 @@ export const MyCollectionListingsEmptyState: React.FC = () => {
           iconPosition="right"
           onPress={() => navigate("/my-collection/sell")}
         >
-          Sell With Us
+          Sell with us
         </Button>
       </Flex>
     </Flex>
