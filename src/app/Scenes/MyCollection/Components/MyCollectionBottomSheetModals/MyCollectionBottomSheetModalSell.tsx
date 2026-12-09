@@ -69,7 +69,7 @@ export const MyCollectionBottomSheetModalSell: React.FC<{ isVisible: boolean }> 
 
             <Checkbox
               checked={agreed}
-              text="I agree to the terms and conditions"
+              text={<Text variant="xs">I agree to the terms and conditions</Text>}
               accessibilityLabel="I agree to the terms and conditions"
               accessibilityState={{ checked: agreed }}
               py={1}
