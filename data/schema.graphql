@@ -30869,6 +30869,11 @@ type Partner implements Node {
     Filter by list type.
     """
     listType: PartnerListTypeEnum
+
+    """
+    Filter by any of several list types. Takes precedence over `listType` when both are given.
+    """
+    listTypes: [PartnerListTypeEnum!]
   ): PartnerListConnection
   partnerPageEligible: Boolean
   partnerType: String
