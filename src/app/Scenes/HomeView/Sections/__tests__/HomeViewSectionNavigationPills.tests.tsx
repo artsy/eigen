@@ -3,6 +3,7 @@ import { HomeViewSectionNavigationPillsTestsQuery } from "__generated__/HomeView
 import { HomeViewStoreProvider } from "app/Scenes/HomeView/HomeViewContext"
 import { HomeViewSectionNavigationPills } from "app/Scenes/HomeView/Sections/HomeViewSectionNavigationPills"
 import { navigate } from "app/system/navigation/navigate"
+import { useIsAIContentEnabled } from "app/utils/hooks/useIsAIContentEnabled"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
 import { graphql } from "react-relay"
 
@@ -17,7 +18,15 @@ jest.mock("react-native-svg", () => {
   return { ...actual, __esModule: true, default: MockSvg, Svg: MockSvg }
 })
 
+jest.mock("app/utils/hooks/useIsAIContentEnabled", () => ({
+  useIsAIContentEnabled: jest.fn(),
+}))
+
 describe("HomeViewSectionNavigationPills", () => {
+  beforeEach(() => {
+    jest.mocked(useIsAIContentEnabled).mockReturnValue(true)
+  })
+
   const { renderWithRelay } = setupTestWrapper<HomeViewSectionNavigationPillsTestsQuery>({
     Component: (props) => {
       return (
@@ -37,6 +46,37 @@ describe("HomeViewSectionNavigationPills", () => {
         }
       }
     `,
+  })
+
+  describe("Art Assistant pill", () => {
+    const artAssistantPills = {
+      HomeViewSectionNavigationPills: () => ({
+        navigationPills: [
+          { icon: "FollowArtistIcon", title: "Follows", href: "/favorites", ownerType: "follows" },
+          {
+            icon: "SparklesMessageIcon",
+            title: "Art Assistant",
+            href: "/art-assistant",
+            ownerType: "artAssistant",
+          },
+        ],
+      }),
+    }
+
+    it("shows the pill when AI content is enabled", async () => {
+      await renderWithRelay(artAssistantPills)
+
+      expect(screen.getByText("Art Assistant")).toBeOnTheScreen()
+    })
+
+    it("hides the pill when AI content is not enabled", async () => {
+      jest.mocked(useIsAIContentEnabled).mockReturnValue(false)
+
+      await renderWithRelay(artAssistantPills)
+
+      expect(screen.queryByText("Art Assistant")).not.toBeOnTheScreen()
+      expect(screen.getByText("Follows")).toBeOnTheScreen()
+    })
   })
 
   it("renders the section pills properly", async () => {

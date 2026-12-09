@@ -14,6 +14,7 @@ import {
   useSpace,
 } from "@artsy/palette-mobile"
 import { FlashList, FlashListRef } from "@shopify/flash-list"
+import { NotFoundFailureView } from "app/Components/NotFoundFailureView"
 import {
   ArtAssistantComposer,
   ArtAssistantComposerAction,
@@ -34,6 +35,7 @@ import {
 import { ArtAssistantErrorAction } from "app/Scenes/ArtAssistant/utils/artAssistantErrors"
 import { goBack } from "app/system/navigation/navigate"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
+import { useAIContentStatus } from "app/utils/hooks/useIsAIContentEnabled"
 import { KeyboardAvoidingContainer } from "app/utils/keyboard/KeyboardAvoidingContainer"
 import { ProvideScreenTrackingWithCohesionSchema } from "app/utils/track"
 import { screen } from "app/utils/track/helpers"
@@ -49,7 +51,7 @@ interface ArtAssistantProps {
   onClose?: () => void
 }
 
-export const ArtAssistant: React.FC<ArtAssistantProps> = ({
+const ArtAssistantContent: React.FC<ArtAssistantProps> = ({
   initialPrompt,
   sendInitialPrompt,
   onClose = goBack,
@@ -527,4 +529,24 @@ export const ArtAssistant: React.FC<ArtAssistantProps> = ({
       </Screen>
     </ProvideScreenTrackingWithCohesionSchema>
   )
+}
+
+// Deep links can reach this screen without going through the gated entry points.
+export const ArtAssistant: React.FC<ArtAssistantProps> = (props) => {
+  const aiContentStatus = useAIContentStatus()
+
+  if (aiContentStatus === "blocked") {
+    return (
+      <NotFoundFailureView
+        title="Not available in your region"
+        text="Art Assistant isn’t available in your region."
+      />
+    )
+  }
+
+  if (aiContentStatus === "loading") {
+    return null
+  }
+
+  return <ArtAssistantContent {...props} />
 }

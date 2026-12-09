@@ -30,6 +30,7 @@ import { HomeViewSectionSentinel } from "app/Scenes/HomeView/Components/HomeView
 import { FeaturedPillGlow } from "app/Scenes/HomeView/Sections/Components/FeaturedPillGlow"
 import { useHomeViewTracking } from "app/Scenes/HomeView/hooks/useHomeViewTracking"
 import { RouterLink } from "app/system/navigation/RouterLink"
+import { useIsAIContentEnabled } from "app/utils/hooks/useIsAIContentEnabled"
 import { NoFallback, withSuspense } from "app/utils/hooks/withSuspense"
 import React, { memo } from "react"
 import { FlatList, Platform } from "react-native"
@@ -56,8 +57,11 @@ export const HomeViewSectionNavigationPills: React.FC<HomeViewSectionNavigationP
 
   const tracking = useHomeViewTracking()
 
+  const isAIContentEnabled = useIsAIContentEnabled()
+
   const navigationPills = section.navigationPills.filter(
-    (pill) => pill?.title && pill.href
+    (pill) =>
+      pill?.title && pill.href && (isAIContentEnabled || !pill.href.startsWith("/art-assistant"))
   ) as NavigationPill[]
 
   if (!navigationPills.length) {

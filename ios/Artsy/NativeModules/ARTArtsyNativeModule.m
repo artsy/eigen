@@ -8,6 +8,7 @@
 #import "ArtsyAPI+Private.h"
 #import "ArtsyAPI+DeviceTokens.h"
 #import "ARAppConstants.h"
+#import <StoreKit/StoreKit.h>
 
 
 @implementation ARTArtsyNativeModule
@@ -35,6 +36,12 @@ RCT_EXPORT_METHOD(getPushToken:(RCTPromiseResolveBlock)completion reject:(RCTPro
 {
     NSString *pushToken = [[NSUserDefaults standardUserDefaults] stringForKey:ARAPNSDeviceTokenKey];
     completion(pushToken);
+}
+
+RCT_EXPORT_METHOD(getStorefrontCountryCode:(RCTPromiseResolveBlock)resolve
+                  reject:(RCTPromiseRejectBlock)reject)
+{
+    resolve([SKPaymentQueue defaultQueue].storefront.countryCode ?: [NSNull null]);
 }
 
 RCT_EXPORT_METHOD(getRecentPushPayloads:(RCTPromiseResolveBlock)resolve
