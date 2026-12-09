@@ -356,6 +356,7 @@
 		CBE3271D27E275A300395A93 /* ARNotificationView.m in Sources */ = {isa = PBXBuildFile; fileRef = CBE3259127E275A100395A93 /* ARNotificationView.m */; };
 		CBE3271E27E275A300395A93 /* AuctionCircularButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBE3259327E275A100395A93 /* AuctionCircularButtons.swift */; };
 		CBE3271F27E275A300395A93 /* Stringify.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBE3259427E275A200395A93 /* Stringify.swift */; };
+		CA11AB1E0000000000000002 /* ARStorefront.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA11AB1E0000000000000001 /* ARStorefront.swift */; };
 		CBE3272527E275A400395A93 /* ARTNativeScreenPresenterModule.m in Sources */ = {isa = PBXBuildFile; fileRef = CBE3259E27E275A200395A93 /* ARTNativeScreenPresenterModule.m */; };
 		CBE3272727E275A400395A93 /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CBE325A227E275A200395A93 /* Images.xcassets */; };
 		CBE3272827E275A400395A93 /* MapAnnotation_Artsy@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = CBE325A527E275A200395A93 /* MapAnnotation_Artsy@2x.png */; };
@@ -1114,6 +1115,7 @@
 		CBE3259227E275A100395A93 /* ARNotificationView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ARNotificationView.h; sourceTree = "<group>"; };
 		CBE3259327E275A100395A93 /* AuctionCircularButtons.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AuctionCircularButtons.swift; sourceTree = "<group>"; };
 		CBE3259427E275A200395A93 /* Stringify.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Stringify.swift; sourceTree = "<group>"; };
+		CA11AB1E0000000000000001 /* ARStorefront.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ARStorefront.swift; sourceTree = "<group>"; };
 		CBE3259927E275A200395A93 /* ARTNativeScreenPresenterModule.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ARTNativeScreenPresenterModule.h; sourceTree = "<group>"; };
 		CBE3259A27E275A200395A93 /* ARTLiveAuctionViewManager.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = ARTLiveAuctionViewManager.m; sourceTree = "<group>"; };
 		CBE3259B27E275A200395A93 /* LiveAuctionView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LiveAuctionView.swift; sourceTree = "<group>"; };
@@ -2844,6 +2846,7 @@
 				CBA500F52C6553FF00DDBCC0 /* ARTDeeplinkTimeoutModule.m */,
 				CBE3249927E275A100395A93 /* ARTArtsyNativeModule.h */,
 				CBE324AE27E275A100395A93 /* ARTArtsyNativeModule.m */,
+				CA11AB1E0000000000000001 /* ARStorefront.swift */,
 			);
 			path = NativeModules;
 			sourceTree = "<group>";
@@ -3698,6 +3701,7 @@
 				CBE3270727E275A300395A93 /* ARSerifNavigationViewController.m in Sources */,
 				CBE326FA27E275A300395A93 /* ARInformationView.m in Sources */,
 				CBE3271F27E275A300395A93 /* Stringify.swift in Sources */,
+				CA11AB1E0000000000000002 /* ARStorefront.swift in Sources */,
 				CBE326DA27E275A300395A93 /* ARMessageItemProvider.m in Sources */,
 				CBE3278F27E275A400395A93 /* Image.m in Sources */,
 				1A4B97C6283CDD5A00878EAE /* ARComponentViewController.m in Sources */,

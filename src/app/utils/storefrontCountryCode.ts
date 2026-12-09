@@ -2,16 +2,11 @@ import { addBreadcrumb } from "@sentry/react-native"
 import { ArtsyNativeModule } from "app/NativeModules/ArtsyNativeModule"
 import { AppState, NativeEventSubscription, Platform } from "react-native"
 
-const RETRY_DELAY_MS = 2000
-const MAX_RETRIES = 5
-
 type Listener = () => void
 
 // `undefined` until the first answer, `null` when StoreKit has no storefront.
 let countryCode: string | null | undefined
 let pendingLookup = false
-let retries = 0
-let retryTimer: ReturnType<typeof setTimeout> | undefined
 let appStateSubscription: NativeEventSubscription | undefined
 const listeners = new Set<Listener>()
 
@@ -23,13 +18,13 @@ const setCountryCode = (code: string | null) => {
   listeners.forEach((listener) => listener())
 }
 
-// StoreKit can report no storefront right after launch, so an unknown answer is looked up again.
+// StoreKit 2's `Storefront.current` awaits StoreKit, so a single lookup is enough at launch.
+// We look again on foreground to catch an Apple ID region switch while the app was backgrounded.
 const lookUp = async () => {
   if (pendingLookup || countryCode) {
     return
   }
 
-  clearTimeout(retryTimer)
   pendingLookup = true
   const code = await ArtsyNativeModule.getStorefrontCountryCode().catch((error) => {
     addBreadcrumb({
@@ -42,24 +37,6 @@ const lookUp = async () => {
   })
   pendingLookup = false
   setCountryCode(code)
-
-  if (code) {
-    return
-  }
-
-  if (retries >= MAX_RETRIES) {
-    addBreadcrumb({
-      category: "storefront",
-      message: "Storefront still unknown after retries",
-      level: "warning",
-    })
-    return
-  }
-
-  if (listeners.size) {
-    retries += 1
-    retryTimer = setTimeout(lookUp, RETRY_DELAY_MS)
-  }
 }
 
 export const getStorefrontCountryCodeSnapshot = () => {
@@ -74,10 +51,8 @@ export const subscribeToStorefrontCountryCode = (listener: Listener) => {
   listeners.add(listener)
 
   if (listeners.size === 1) {
-    retries = 0
     appStateSubscription = AppState.addEventListener("change", (state) => {
       if (state === "active") {
-        retries = 0
         lookUp()
       }
     })
@@ -90,7 +65,6 @@ export const subscribeToStorefrontCountryCode = (listener: Listener) => {
     if (!listeners.size) {
       appStateSubscription?.remove()
       appStateSubscription = undefined
-      clearTimeout(retryTimer)
     }
   }
 }

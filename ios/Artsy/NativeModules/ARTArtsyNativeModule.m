@@ -8,7 +8,7 @@
 #import "ArtsyAPI+Private.h"
 #import "ArtsyAPI+DeviceTokens.h"
 #import "ARAppConstants.h"
-#import <StoreKit/StoreKit.h>
+#import "Artsy-Swift.h"
 
 
 @implementation ARTArtsyNativeModule
@@ -41,7 +41,9 @@ RCT_EXPORT_METHOD(getPushToken:(RCTPromiseResolveBlock)completion reject:(RCTPro
 RCT_EXPORT_METHOD(getStorefrontCountryCode:(RCTPromiseResolveBlock)resolve
                   reject:(RCTPromiseRejectBlock)reject)
 {
-    resolve([SKPaymentQueue defaultQueue].storefront.countryCode ?: [NSNull null]);
+    [ARStorefront currentCountryCode:^(NSString *countryCode) {
+        resolve(countryCode ?: [NSNull null]);
+    }];
 }
 
 RCT_EXPORT_METHOD(getRecentPushPayloads:(RCTPromiseResolveBlock)resolve
