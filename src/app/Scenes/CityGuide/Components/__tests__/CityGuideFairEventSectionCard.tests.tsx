@@ -1,8 +1,8 @@
 import { fireEvent, screen } from "@testing-library/react-native"
 import { CityGuideFairEventSectionCard } from "app/Scenes/CityGuide/Components/CityGuideFairEventSectionCard"
-import { Fair } from "app/Scenes/CityGuide/utils/types"
 import { navigate } from "app/system/navigation/navigate"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
+import type { Fair } from "app/Scenes/CityGuide/utils/types"
 
 const fair = {
   slug: "frieze-new-york-2026",

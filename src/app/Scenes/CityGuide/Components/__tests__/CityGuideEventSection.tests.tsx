@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react-native"
 import { CityGuideEventSection } from "app/Scenes/CityGuide/Components/CityGuideEventSection"
-import { Show } from "app/Scenes/CityGuide/utils/types"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
+import type { Show } from "app/Scenes/CityGuide/utils/types"
 
 const data = [
   {

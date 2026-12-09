@@ -1,6 +1,6 @@
 import { SellConditionPhoto } from "app/Scenes/Sell/Components/SellConditionPhotos"
-import { SellConditionRating } from "app/Scenes/Sell/Components/SellConditionRatingPicker"
 import { Action, Computed, action, computed, createContextStore } from "easy-peasy"
+import type { SellConditionRating } from "app/Scenes/Sell/Components/SellConditionRatingPicker"
 
 /** The answers saved on the submission */
 export interface SellConditionSavedAnswers {

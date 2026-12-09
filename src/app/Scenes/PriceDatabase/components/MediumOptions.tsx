@@ -1,6 +1,5 @@
 import { Flex } from "@artsy/palette-mobile"
 import { StackScreenProps } from "@react-navigation/stack"
-import { ArtworkFilterNavigationStack } from "app/Components/ArtworkFilter"
 import {
   FilterData,
   FilterDisplayName,
@@ -10,6 +9,7 @@ import { MultiSelectOptionScreen } from "app/Components/ArtworkFilter/Filters/Mu
 import { ArtworkFilterApplyButton } from "app/Components/ArtworkFilter/components/ArtworkFilterApplyButton"
 import { PriceDatabaseSearchModel } from "app/Scenes/PriceDatabase/validation"
 import { useFormikContext } from "formik"
+import type { ArtworkFilterNavigationStack } from "app/Components/ArtworkFilter"
 
 type MediumOptionsScreenProps = StackScreenProps<
   ArtworkFilterNavigationStack,
@@ -42,11 +42,7 @@ export const MediumOptions: React.FC<MediumOptionsScreenProps> = ({ navigation }
         navigation={navigation}
       />
 
-      <ArtworkFilterApplyButton
-        onPress={navigation.goBack}
-        buttonText="Apply"
-        pb={2}
-      />
+      <ArtworkFilterApplyButton onPress={navigation.goBack} buttonText="Apply" pb={2} />
     </Flex>
   )
 }

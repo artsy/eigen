@@ -1,13 +1,13 @@
 import { CheckmarkFillIcon, CheckmarkStrokeIcon } from "@artsy/icons/native"
 import { Flex, ProgressBar, Text, Touchable, useScreenDimensions } from "@artsy/palette-mobile"
 import { RouteProp, useRoute } from "@react-navigation/native"
-import {
-  CompleteMyProfileNavigationRoutes,
-  Routes,
-} from "app/Scenes/CompleteMyProfile/CompleteMyProfile"
 import { CompleteMyProfileStore } from "app/Scenes/CompleteMyProfile/CompleteMyProfileProvider"
 import { useCompleteProfile } from "app/Scenes/CompleteMyProfile/hooks/useCompleteProfile"
 import { FC } from "react"
+import type {
+  CompleteMyProfileNavigationRoutes,
+  Routes,
+} from "app/Scenes/CompleteMyProfile/CompleteMyProfile"
 
 export const Header: FC = () => {
   const { progress, currentStep, lastStep, saveAndExit, goBack } = useCompleteProfile()

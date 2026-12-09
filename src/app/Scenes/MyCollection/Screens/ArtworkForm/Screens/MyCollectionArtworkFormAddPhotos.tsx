@@ -3,7 +3,6 @@ import { BorderBox, Box, Flex, useColor } from "@artsy/palette-mobile"
 import { useActionSheet } from "@expo/react-native-action-sheet"
 import { StackScreenProps } from "@react-navigation/stack"
 import { NavigationHeader as NavHeader } from "app/Components/NavigationHeader"
-import { ArtworkFormScreen } from "app/Scenes/MyCollection/Screens/ArtworkForm/MyCollectionArtworkForm"
 import { Image as ImageProps } from "app/Scenes/MyCollection/State/MyCollectionArtworkModel"
 import { GlobalStore } from "app/store/GlobalStore"
 import { useScreenDimensions } from "app/utils/hooks"
@@ -12,6 +11,7 @@ import { showPhotoActionSheet } from "app/utils/requestPhotos"
 import { useEffect, useState } from "react"
 import { ActivityIndicator, FlatList, Image, TouchableOpacity } from "react-native"
 import { isTablet } from "react-native-device-info"
+import type { ArtworkFormScreen } from "app/Scenes/MyCollection/Screens/ArtworkForm/MyCollectionArtworkForm"
 
 const MARGIN = 2
 export const DELAY_TIME_MS = 500

@@ -4,8 +4,8 @@ import {
   ResaleSubmissionPackaging,
   ResaleSubmissionPacker,
 } from "__generated__/useUpdateResaleSubmissionMutation.graphql"
-import { ExtractNodeType } from "app/utils/relayHelpers"
 import { Action, action, createContextStore } from "easy-peasy"
+import type { ExtractNodeType } from "app/utils/relayHelpers"
 
 export type SellSavedAddress = ExtractNodeType<SellLocationFields_me$data["addressConnection"]>
 

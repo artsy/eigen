@@ -1,6 +1,6 @@
 import { assignDeep } from "app/store/persistence"
-import { EXPERIMENT_NAME } from "app/system/flags/experiments"
 import { action, Action } from "easy-peasy"
+import type { EXPERIMENT_NAME } from "app/system/flags/experiments"
 
 export interface ExperimentsModel {
   sessionState: {

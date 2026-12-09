@@ -4,13 +4,13 @@ import {
   FilterDisplayName,
   FilterParamName,
 } from "app/Components/ArtworkFilter/ArtworkFilterHelpers"
-import { ArtworkFilterNavigationStack } from "app/Components/ArtworkFilter/ArtworkFilterNavigator"
 import {
   ArtworksFiltersStore,
   useSelectedOptionsDisplay,
 } from "app/Components/ArtworkFilter/ArtworkFilterStore"
 import React, { useState } from "react"
 import { MultiSelectOptionScreen } from "./MultiSelectOption"
+import type { ArtworkFilterNavigationStack } from "app/Components/ArtworkFilter/ArtworkFilterNavigator"
 
 type WaysToBuyOptionsScreenProps = StackScreenProps<
   ArtworkFilterNavigationStack,

@@ -2,7 +2,6 @@ import { artsyDotNetRoutes } from "app/Navigation/routes"
 import { addRoute } from "app/Navigation/utils/addRoute"
 import { matchRoute } from "app/system/navigation/utils/matchRoute"
 import { replaceParams } from "app/system/navigation/utils/replaceParams"
-import { View } from "react-native"
 
 describe("artsy.net routes", () => {
   it("routes to Home", () => {
@@ -1539,7 +1538,6 @@ describe("addRoute", () => {
     expect(
       addRoute("/home/:id/thing/:slug/other_thing/:slug2", {
         name: "Home",
-        Component: View,
       }).match(["home", "mounir", "thing", "blah", "other_thing", "blah2"])
     ).toEqual({ id: "mounir", slug: "blah", slug2: "blah2" })
   })

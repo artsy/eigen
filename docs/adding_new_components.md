@@ -21,30 +21,7 @@ export const MyNewComponent: React.FC<OurProps> = (props) => {
 
 ## Adding a new screen (Optional)
 
-To add your component as a new screen, open `AppRegistry.tsx` and add an import statement for the component:
-
-```tsx
-import MyNewComponent from "./Components/Path/To/MyNewComponent"
-```
-
-And add an entry to the `modules` object.
-
-```diff
-  FullFeaturedArtistList: { Component: CollectionFullFeaturedArtistListQueryRenderer },
-  Gene: { Component: Gene },
-+ MyNewComponent: {Component: MyNewComponent},
-  Home: { Component: HomeQueryRenderer, isRootViewForTabName: "home" },
-  Inbox: { Component: Inbox, isRootViewForTabName: "inbox" },
-```
-
-Then add a route in `routes.tsx`
-
-```diff
-  addRoute("/fair/:fairID/info", "FairMoreInfo"),
-+ addRoute("/my-new-component", "MyNewComponent"),
-  addRoute("/city/:citySlug/:section", "CitySectionList"),
-  addRoute("/city-fair/:citySlug", "CityFairList"),
-```
+To add your component as a new screen, follow [Adding a new route](adding_a_new_route.md).
 
 Any path parameters you declare in the route (using the `/foo/:paramName/bar` syntax) will be passed as props to your component.
 

@@ -18,13 +18,13 @@ import {
 } from "app/Scenes/Onboarding/Screens/Auth/hooks/useAuthNavigation"
 import { useCountryCode } from "app/Scenes/Onboarding/Screens/Auth/hooks/useCountryCode"
 import { useInputAutofocus } from "app/Scenes/Onboarding/Screens/Auth/hooks/useInputAutofocus"
-import { OnboardingNavigationStack } from "app/Scenes/Onboarding/Screens/Onboarding"
 import { GlobalStore } from "app/store/GlobalStore"
 import { showBlockedAuthError } from "app/utils/auth/authHelpers"
 import { Formik, useFormikContext } from "formik"
 import React, { useRef, useState } from "react"
 import { Alert } from "react-native"
 import * as Yup from "yup"
+import type { OnboardingNavigationStack } from "app/Scenes/Onboarding/Screens/Onboarding"
 
 interface SignUpNameStepFormValues {
   name: string

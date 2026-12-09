@@ -1,5 +1,4 @@
 import { StackScreenProps } from "@react-navigation/stack"
-import { ArtworkFilterNavigationStack } from "app/Components/ArtworkFilter"
 import {
   FilterData,
   FilterDisplayName,
@@ -7,6 +6,7 @@ import {
 } from "app/Components/ArtworkFilter/ArtworkFilterHelpers"
 import { MultiSelectOptionScreen } from "./MultiSelectOption"
 import { useMultiSelect } from "./useMultiSelect"
+import type { ArtworkFilterNavigationStack } from "app/Components/ArtworkFilter"
 
 type AttributionClassOptionsScreenProps = StackScreenProps<
   ArtworkFilterNavigationStack,

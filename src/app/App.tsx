@@ -3,6 +3,7 @@ import { useNetworkActivityDevTools } from "@rozenite/network-activity-plugin"
 import { usePerformanceMonitorDevTools } from "@rozenite/performance-monitor-plugin"
 import * as Sentry from "@sentry/react-native"
 import { Navigation } from "app/Navigation/Navigation"
+import { routeScreens } from "app/Navigation/routeScreens"
 import { GlobalStore, unsafe__getEnvironment, unsafe_getDevToggle } from "app/store/GlobalStore"
 import { useExpireLastSavedListOnForeground } from "app/store/LastSavedListModel"
 import { DevMenuWrapper } from "app/system/devTools/DevMenu/DevMenuWrapper"
@@ -33,7 +34,10 @@ import { useWebViewCookies } from "./Components/ArtsyWebView"
 import { Providers } from "./Providers"
 import { ForceUpdate } from "./Scenes/ForceUpdate/ForceUpdate"
 import { DynamicIslandEnvironmentIndicator } from "./utils/DynamicIslandEnvironmentIndicator"
-import { useInitializeQueryPrefetching } from "./utils/queryPrefetching"
+import {
+  initializeQueryPrefetchingScreens,
+  useInitializeQueryPrefetching,
+} from "./utils/queryPrefetching"
 import { ConsoleTrackingProvider } from "./utils/track/ConsoleTrackingProvider"
 import { useFreshInstallTracking } from "./utils/useFreshInstallTracking"
 import { usePreferredThemeTracking } from "./utils/usePreferredThemeTracking"
@@ -46,6 +50,10 @@ if (__DEV__) {
   // Don't open RN dev menu with shake. We use it for our own Dev Menu.
   NativeModules.DevSettings.setIsShakeToShowDevMenuEnabled(false)
 }
+
+// Prefetching needs the screens' queries. They're passed in here, not imported by
+// queryPrefetching, so the many components that prefetch don't import every screen.
+initializeQueryPrefetchingScreens(routeScreens)
 
 // Sentry must be setup early in the app lifecycle to hook into navigation
 const debugSentry = unsafe_getDevToggle("DTDebugSentry")

@@ -1,9 +1,9 @@
 import { Flex, Message, Spacer, Text, Touchable } from "@artsy/palette-mobile"
 import { LoadingSpinner } from "app/Components/Modals/LoadingModal"
-import { ArtworkFormScreen } from "app/Scenes/MyCollection/Screens/ArtworkForm/MyCollectionArtworkForm"
 import { MyCollectionAddCollectedArtistsStore } from "app/Scenes/MyCollection/Screens/MyCollectionAddCollectedArtists/MyCollectionAddCollectedArtistsStore"
 import { goBack, navigate } from "app/system/navigation/navigate"
 import { FC } from "react"
+import type { ArtworkFormScreen } from "app/Scenes/MyCollection/Screens/ArtworkForm/MyCollectionArtworkForm"
 
 type CustomArtistNavigationProps = ArtworkFormScreen["AddMyCollectionArtist"]
 

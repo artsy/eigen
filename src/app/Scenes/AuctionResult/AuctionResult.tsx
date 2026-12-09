@@ -22,7 +22,6 @@ import {
 } from "__generated__/AuctionResult_auctionResult.graphql"
 import { ratioColor } from "app/Components/AuctionResult/AuctionResultMidEstimate"
 import { InfoButton } from "app/Components/Buttons/InfoButton"
-import { AuthenticatedRoutesParams } from "app/Navigation/AuthenticatedRoutes/Tabs"
 // eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
 import { QAInfoPanel } from "app/utils/QAInfo"
@@ -39,6 +38,7 @@ import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 import { useTracking } from "react-tracking"
 import { ComparableWorksFragmentContainer } from "./ComparableWorks"
 import { AuctionResultHelperData, auctionResultText } from "./helpers"
+import type { AuthenticatedRoutesParams } from "app/Navigation/AuthenticatedRoutes/Tabs"
 
 const CONTAINER_HEIGHT = 400
 

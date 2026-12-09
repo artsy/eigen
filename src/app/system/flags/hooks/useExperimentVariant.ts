@@ -1,7 +1,7 @@
 import { IVariant, useVariant } from "@unleash/proxy-client-react"
 import { GlobalStore } from "app/store/GlobalStore"
-import { EXPERIMENT_NAME } from "app/system/flags/experiments"
 import { ContextProps, reportExperimentVariant } from "app/system/flags/reporter"
+import type { EXPERIMENT_NAME } from "app/system/flags/experiments"
 
 export function useExperimentVariant(name: EXPERIMENT_NAME): {
   variant: IVariant
@@ -21,7 +21,6 @@ export function useExperimentVariant(name: EXPERIMENT_NAME): {
   ) as { variant: IVariant; overrideApplied: boolean }
 
   const trackExperiment = (contextProps?: ContextProps) => {
-
     if (!variant.enabled || overrideApplied) {
       if (__DEV__) {
         console.warn(

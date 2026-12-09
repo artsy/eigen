@@ -1,4 +1,4 @@
-import { SelectOption } from "app/Components/Select"
+import type { SelectOption } from "app/Components/Select"
 
 export const DEFAULT_RANGE = [0, 50000]
 export const RANGE_DOT_SIZE = 32

@@ -1,5 +1,5 @@
 import { isSavedShow, SavedOptions } from "app/Scenes/CityGuide/utils/bucketCityResults"
-import { Fair, Show } from "app/Scenes/CityGuide/utils/types"
+import type { Fair, Show } from "app/Scenes/CityGuide/utils/types"
 
 // Here is a sample GeoJSON document
 // {

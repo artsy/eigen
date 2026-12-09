@@ -1,4 +1,4 @@
-import { ActionType, OwnerType, Screen, tappedTabBar } from "@artsy/cohesion"
+import { tappedTabBar } from "@artsy/cohesion"
 import { Flex, Text, useColor } from "@artsy/palette-mobile"
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs"
 import { PlatformPressable } from "@react-navigation/elements"
@@ -12,9 +12,13 @@ import { InboxTab } from "app/Navigation/AuthenticatedRoutes/InboxTab"
 import { ProfileTab } from "app/Navigation/AuthenticatedRoutes/ProfileTab"
 import { SearchTab } from "app/Navigation/AuthenticatedRoutes/SearchTab"
 import { modalRoutes } from "app/Navigation/AuthenticatedRoutes/modalRoutes"
-import { internal_navigationRef } from "app/Navigation/Navigation"
-import { AppModule } from "app/Navigation/routes"
-import { modules } from "app/Navigation/utils/modules"
+import {
+  BOTTOM_TABS_HEIGHT,
+  TAB_BAR_ANIMATION_DURATION,
+} from "app/Navigation/AuthenticatedRoutes/tabsConstants"
+import { tabsTracks } from "app/Navigation/AuthenticatedRoutes/tabsTracks"
+import { internal_navigationRef } from "app/Navigation/navigationRef"
+import { moduleDefinitions } from "app/Navigation/utils/moduleDefinitions"
 import { useBottomTabsBadges } from "app/Navigation/utils/useBottomTabsBadges"
 import { BottomTabOption, BottomTabType } from "app/Scenes/BottomTabs/BottomTabType"
 import { BottomTabsIcon } from "app/Scenes/BottomTabs/BottomTabsIcon"
@@ -25,8 +29,9 @@ import { useEnvironmentColor } from "app/utils/hooks/useEnvironmentColor"
 import { runAfterInteractions } from "app/utils/runAfterInteractions"
 import { postEventToProviders } from "app/utils/track/providers"
 import { useCallback, useEffect, useState } from "react"
-import { Easing, PixelRatio, Platform } from "react-native"
+import { Easing, Platform } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
+import type { AppModule } from "app/Navigation/routes"
 
 if (Platform.OS === "ios") {
   require("app/Navigation/AuthenticatedRoutes/NativeScreens")
@@ -49,9 +54,6 @@ type TabRoutesParams = {
 }
 
 const Tab = createBottomTabNavigator<TabRoutesParams>()
-
-export const BOTTOM_TABS_HEIGHT = PixelRatio.getFontScale() < 1.5 ? 65 : 85
-export const TAB_BAR_ANIMATION_DURATION = 300
 
 const AppTabs: React.FC = () => {
   const { tabsBadges } = useBottomTabsBadges()
@@ -91,7 +93,9 @@ const AppTabs: React.FC = () => {
   useEffect(() => {
     internal_navigationRef.current?.addListener("state", () => {
       const routeName = internal_navigationRef.current?.getCurrentRoute()?.name
-      setHidesBottomTabs(modules[routeName as AppModule]?.options?.hidesBottomTabs ?? false)
+      setHidesBottomTabs(
+        moduleDefinitions[routeName as AppModule]?.options?.hidesBottomTabs ?? false
+      )
     })
   }, [])
 
@@ -230,35 +234,4 @@ export const AuthenticatedRoutes: React.FC = () => {
       </AuthenticatedRoutesStack.Group>
     </AuthenticatedRoutesStack.Navigator>
   )
-}
-
-export const tabsTracks = {
-  tabScreenView: (tab: BottomTabType): Screen => {
-    let tabScreen = OwnerType.home
-    switch (tab) {
-      case "home":
-        tabScreen = OwnerType.home
-        break
-      case "inbox":
-        tabScreen = OwnerType.inbox
-        break
-      case "profile":
-        tabScreen = OwnerType.profile
-        break
-      case "search":
-        tabScreen = OwnerType.search
-        break
-      case "favorites":
-        /**
-         * Make sure tabScreen matches the default activeTab in FavoritesContextStore
-         */
-        tabScreen = OwnerType.favoritesSaves
-        break
-    }
-
-    return {
-      context_screen_owner_type: tabScreen,
-      action: ActionType.screen,
-    }
-  },
 }

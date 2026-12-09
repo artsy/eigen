@@ -21,7 +21,7 @@ import { Image } from "app/Components/Bidding/Elements/Image"
 import { buildLocationDisplay } from "app/Components/LocationAutocomplete"
 import LoadingModal from "app/Components/Modals/LoadingModal"
 import { ACCESSIBLE_DEFAULT_ICON_SIZE } from "app/Components/constants"
-import { BOTTOM_TABS_HEIGHT } from "app/Navigation/AuthenticatedRoutes/Tabs"
+import { BOTTOM_TABS_HEIGHT } from "app/Navigation/AuthenticatedRoutes/tabsConstants"
 import {
   UserProfileFields,
   UserProfileFormikSchema,

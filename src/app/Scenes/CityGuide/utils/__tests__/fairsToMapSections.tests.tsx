@@ -3,8 +3,8 @@ import { CityEventRowContext } from "app/Scenes/CityGuide/Components/CityEventRo
 import { CityEventSaveControl } from "app/Scenes/CityGuide/Components/CityEventSaveControls"
 import { CityEventSection } from "app/Scenes/CityGuide/utils/cityEventSections"
 import { fairsToMapSections } from "app/Scenes/CityGuide/utils/fairsToMapSections"
-import { Fair } from "app/Scenes/CityGuide/utils/types"
 import { isValidElement } from "react"
+import type { Fair } from "app/Scenes/CityGuide/utils/types"
 
 const TEST_CONTEXT: CityEventRowContext = {
   contextScreenOwnerType: OwnerType.cityGuideEventList,
