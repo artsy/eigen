@@ -655,6 +655,7 @@ function getNativeModules(): OurNativeModules {
       getRecentPushPayloads: jest.fn(),
       clearUserData: jest.fn(),
       moveTaskToBack: jest.fn(),
+      getStorefrontCountryCode: jest.fn().mockResolvedValue("USA"),
     },
   }
 }
@@ -704,6 +705,7 @@ jest.mock("app/NativeModules/LegacyNativeModules", () => ({
       clearUserData: jest.fn(),
       getPushToken: jest.fn(),
       getRecentPushPayloads: jest.fn(),
+      getStorefrontCountryCode: jest.fn().mockResolvedValue("USA"),
     },
   },
 }))
