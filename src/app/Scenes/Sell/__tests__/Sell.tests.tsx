@@ -25,9 +25,12 @@ jest.mock("app/utils/getConvertedImageUrlFromS3", () => ({
 
 jest.mock("app/utils/requestPhotos", () => ({ showPhotoActionSheet: jest.fn() }))
 // PhoneInput checks numbers with a query of its own, which would take the place of the step’s
-jest.mock("app/utils/validatePhoneNumber", () => ({ validatePhoneNumber: jest.fn(() => true) }))
-
-jest.mock("app/utils/validatePhoneNumber", () => ({ validatePhoneNumber: jest.fn(() => true) }))
+// queries in the mock environment. A full US number passes.
+jest.mock("app/utils/validatePhoneNumber", () => ({
+  validatePhoneNumber: jest.fn(
+    async ({ national }: { national: string }) => national.replace(/\D/g, "").length === 10
+  ),
+}))
 
 jest.mock("app/utils/googleMaps", () => ({
   getLocationPredictions: jest.fn(),
@@ -1401,7 +1404,12 @@ describe("Sell", () => {
     expect(screen.getByText("Submit for Review")).toBeDisabled()
     expect(await screen.findByText("Phone number is required")).toBeOnTheScreen()
 
+    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "212 55")
+    expect(await screen.findByText("Please enter a valid phone number.")).toBeOnTheScreen()
+    expect(screen.getByText("Submit for Review")).toBeDisabled()
+
     await fireEvent.changeText(screen.getByLabelText("Mobile number"), "212 555 0199")
+    await waitFor(() => expect(screen.getByText("Submit for Review")).toBeEnabled())
     await fireEvent.press(screen.getByText("Submit for Review"))
     expect(await resolveSave(view)).toEqual({
       id: "resaleSubmission-id-b4",

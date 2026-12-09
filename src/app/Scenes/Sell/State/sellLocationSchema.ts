@@ -11,6 +11,7 @@ const addressField = { address: Yup.object().nullable().required() }
 const locationFields = {
   ...addressField,
   phoneNumber: Yup.string().trim().required(),
+  phoneNumberValid: Yup.boolean().oneOf([true]).required(),
 }
 
 const shippingFields = {

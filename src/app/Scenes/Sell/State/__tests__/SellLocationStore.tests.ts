@@ -53,6 +53,15 @@ describe("SellLocationStore", () => {
     })
   })
 
+  it("forgets whether the number was valid once it changes", () => {
+    const store = createStore(sellLocationStoreModel)
+
+    store.getActions().setPhoneNumber("+1 (212) 555-0100")
+    store.getActions().setPhoneNumberValid(true)
+    store.getActions().setPhoneNumber("+1 (212) 555-01")
+    expect(store.getState().phoneNumberValid).toBeNull()
+  })
+
   it("counts every fill, even from the same address after the number was cleared", () => {
     const store = createStore(sellLocationStoreModel)
 

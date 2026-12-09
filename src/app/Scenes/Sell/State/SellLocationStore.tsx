@@ -23,6 +23,8 @@ export type SellCourierHandoff = Exclude<ResaleSubmissionCourierHandoff, "%futur
 export interface SellLocationStoreModel {
   address: SellSavedAddress | null
   phoneNumber: string
+  /** Whether PhoneInput found the phone number valid, or null until it has checked it */
+  phoneNumberValid: boolean | null
   /** Counts the times an address filled the phone number, so the field can show each fill */
   phoneNumberFillCount: number
   packaging: SellPackaging | null
@@ -35,6 +37,7 @@ export interface SellLocationStoreModel {
   /** Like `setAddress`, for an address the seller chose */
   pickAddress: Action<this, SellSavedAddress>
   setPhoneNumber: Action<this, string>
+  setPhoneNumberValid: Action<this, boolean>
   setPackaging: Action<this, SellPackaging>
   setPacker: Action<this, SellPacker>
   setCourierHandoff: Action<this, SellCourierHandoff>
@@ -73,13 +76,17 @@ export const addressPhoneNumber = (address: SellSavedAddress) => {
 
 /** Selects the address, and fills the phone number from it when there is none yet */
 const selectAddress = (
-  state: Pick<SellLocationStoreModel, "address" | "phoneNumber" | "phoneNumberFillCount">,
+  state: Pick<
+    SellLocationStoreModel,
+    "address" | "phoneNumber" | "phoneNumberValid" | "phoneNumberFillCount"
+  >,
   address: SellSavedAddress
 ) => {
   state.address = address
 
   if (!state.phoneNumber && address.phoneNumber?.trim()) {
     state.phoneNumber = addressPhoneNumber(address)
+    state.phoneNumberValid = null
     state.phoneNumberFillCount += 1
   }
 }
@@ -87,6 +94,7 @@ const selectAddress = (
 export const sellLocationStoreModel: SellLocationStoreModel = {
   address: null,
   phoneNumber: "",
+  phoneNumberValid: null,
   phoneNumberFillCount: 0,
   packaging: null,
   packer: null,
@@ -101,6 +109,10 @@ export const sellLocationStoreModel: SellLocationStoreModel = {
   }),
   setPhoneNumber: action((state, phoneNumber) => {
     state.phoneNumber = phoneNumber
+    state.phoneNumberValid = null
+  }),
+  setPhoneNumberValid: action((state, phoneNumberValid) => {
+    state.phoneNumberValid = phoneNumberValid
   }),
   setPackaging: action((state, packaging) => {
     state.packaging = packaging

@@ -5,10 +5,13 @@ import { useState } from "react"
 
 export const SellContactFields: React.FC = () => {
   const phoneNumber = SellLocationStore.useStoreState((state) => state.phoneNumber)
+  const phoneNumberValid = SellLocationStore.useStoreState((state) => state.phoneNumberValid)
   const phoneNumberFillCount = SellLocationStore.useStoreState(
     (state) => state.phoneNumberFillCount
   )
-  const setPhoneNumber = SellLocationStore.useStoreActions((actions) => actions.setPhoneNumber)
+  const { setPhoneNumber, setPhoneNumberValid } = SellLocationStore.useStoreActions(
+    (actions) => actions
+  )
   const [touched, setTouched] = useState(false)
 
   return (
@@ -28,10 +31,22 @@ export const SellContactFields: React.FC = () => {
         textContentType="telephoneNumber"
         required
         value={phoneNumber}
-        error={touched && !phoneNumber.trim() ? "Phone number is required" : undefined}
+        error={touched ? phoneNumberError(phoneNumber, phoneNumberValid) : undefined}
+        // PhoneInput calls an empty field invalid too, so this field shows its own messages
+        shouldDisplayLocalError={false}
         onChangeText={setPhoneNumber}
+        setValidation={setPhoneNumberValid}
         onBlur={() => setTouched(true)}
       />
     </Flex>
   )
+}
+
+const phoneNumberError = (phoneNumber: string, phoneNumberValid: boolean | null) => {
+  if (!phoneNumber.trim()) {
+    return "Phone number is required"
+  }
+  if (phoneNumberValid === false) {
+    return "Please enter a valid phone number."
+  }
 }
