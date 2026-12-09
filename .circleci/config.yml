@@ -332,7 +332,6 @@ jobs:
     steps:
       - checkout
       - generate-checksums
-      - install-gems
       - setup-awscli
       - install-node-modules
       - run:
@@ -340,14 +339,22 @@ jobs:
           command: |
             DEPLOYMENT_TYPE=$(./scripts/deploys/expo-updates/determine-deployment-type)
             echo "export DEPLOYMENT_TYPE=$DEPLOYMENT_TYPE" >> $BASH_ENV
+      # Ruby and gems are only needed for the fastlane Slack alert below. Installing them takes
+      # ~75s (the image doesn't ship .ruby-version, so Ruby is compiled), so skip them when native
+      # code hasn't changed and there's nothing else to do.
+      - run:
+          name: Stop here unless a new beta is needed
+          command: |
+            if [ "$DEPLOYMENT_TYPE" != "beta" ]; then
+              circleci-agent step halt
+            fi
+      - install-gems
       - run:
           name: Handle Deployment for beta
           command: |
-            if [ "$DEPLOYMENT_TYPE" == "beta" ]; then
-              echo "Native code changed, new beta needed!"
-              ./scripts/deploys/expo-updates/maybe-notify-beta-needed
-              circleci-agent step halt
-            fi
+            echo "Native code changed, new beta needed!"
+            ./scripts/deploys/expo-updates/maybe-notify-beta-needed
+            circleci-agent step halt
       # - run-relay-compiler
       # - run:
       #     name: Handle Deployment for expo updates
