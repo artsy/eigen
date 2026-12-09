@@ -4,6 +4,7 @@ import { getMockRelayEnvironment } from "app/system/relay/defaultEnvironment"
 import { getLocationDetails, getLocationPredictions } from "app/utils/googleMaps"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
 import { AccessibilityInfo } from "react-native"
+import { getCountry } from "react-native-localize"
 import { MockPayloadGenerator } from "relay-test-utils"
 
 jest.mock("app/utils/validatePhoneNumber", () => ({ validatePhoneNumber: jest.fn(() => true) }))
@@ -84,6 +85,14 @@ describe("SellAddAddressModal", () => {
     expect(screen.getByLabelText("Full name")).toHaveDisplayValue("Collector")
     expect(screen.getByLabelText("Country")).toHaveDisplayValue("United States")
     expect(screen.getByLabelText("Country")).toHaveProp("editable", false)
+  })
+
+  it("starts the phone number on the US code, whatever the device’s region", async () => {
+    jest.mocked(getCountry).mockReturnValue("GB")
+    await renderAddAddress()
+
+    expect(screen.getByText("🇺🇸  +1")).toBeOnTheScreen()
+    jest.mocked(getCountry).mockReturnValue("US")
   })
 
   it("fills the city, state and ZIP code from the picked street", async () => {

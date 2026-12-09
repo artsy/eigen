@@ -343,6 +343,8 @@ const SellAddAddressForm: React.FC<SellAddAddressFormProps> = ({
             accessibilityLabel="Phone number"
             autoComplete="tel"
             textContentType="telephoneNumber"
+            // The Sell flow only takes US addresses
+            defaultCountryCode="us"
             required
             value={values.phoneNumber}
             error={errorFor("phoneNumber")}
