@@ -2,6 +2,7 @@ import { Flex, Text } from "@artsy/palette-mobile"
 import { EditListingQuery } from "__generated__/EditListingQuery.graphql"
 import { useToast } from "app/Components/Toast/toastHook"
 import { SellConditionSection } from "app/Scenes/Sell/Components/SellConditionSection"
+import { SellContactFields } from "app/Scenes/Sell/Components/SellContactFields"
 import { SellFormLayout } from "app/Scenes/Sell/Components/SellFormLayout"
 import { SellLocationFields } from "app/Scenes/Sell/Components/SellLocationFields"
 import { SellPriceSection } from "app/Scenes/Sell/Components/SellPriceSection"
@@ -12,7 +13,7 @@ import { SellConditionStore, toSavedPhotoIDs } from "app/Scenes/Sell/State/SellC
 import { SellFlowStore } from "app/Scenes/Sell/State/SellFlowStore"
 import { SellLocationStore } from "app/Scenes/Sell/State/SellLocationStore"
 import { sellConditionSchema } from "app/Scenes/Sell/State/sellConditionSchema"
-import { sellEditLocationSchema } from "app/Scenes/Sell/State/sellLocationSchema"
+import { sellLocationSchema } from "app/Scenes/Sell/State/sellLocationSchema"
 import { useSaveResaleSubmission } from "app/Scenes/Sell/hooks/useUpdateResaleSubmission"
 import { toSavedConditionPhotos } from "app/Scenes/Sell/utils/conditionPhotos"
 import {
@@ -115,12 +116,13 @@ const EditListingForm: React.FC<{
   const isMarketplace = channelKind === "MARKETPLACE"
   const canSave =
     sellConditionSchema(channelKind).isValidSync(conditionAnswers) &&
-    sellEditLocationSchema(channelKind).isValidSync(locationAnswers)
+    sellLocationSchema(channelKind).isValidSync(locationAnswers)
   // The default address fills in on load. Sending it would replace the address the seller saved.
   const sendsAddress = locationAnswers.addressPicked || !hasSavedAddress
   const hasChanges =
     conditionAnswers.hasAnswers ||
     locationAnswers.addressPicked ||
+    locationAnswers.phoneNumber !== savedShipping.phoneNumber ||
     locationAnswers.packaging !== savedShipping.packaging ||
     locationAnswers.packer !== savedShipping.packer ||
     locationAnswers.courierHandoff !== savedShipping.courierHandoff
@@ -131,13 +133,14 @@ const EditListingForm: React.FC<{
 
   const saveChanges = () => {
     const { rating, askingPrice } = conditionAnswers
-    const { address, packaging, packer, courierHandoff } = locationAnswers
+    const { address, phoneNumber, packaging, packer, courierHandoff } = locationAnswers
 
     save(
       {
         id: resaleSubmission.internalID,
         condition: rating,
         notes: conditionAnswers.notes.trim(),
+        phoneNumber: phoneNumber.trim(),
         ...(sendsAddress && { userAddressID: address?.internalID }),
         ...(isMarketplace && { priceListed: askingPrice, packaging, packer, courierHandoff }),
       },
@@ -172,6 +175,10 @@ const EditListingForm: React.FC<{
         <SellLocationFields me={me} />
       </Flex>
       {!!isMarketplace && <SellShippingQuestions />}
+
+      <Flex px={2} pt={isMarketplace ? 4 : 0}>
+        <SellContactFields />
+      </Flex>
     </SellFormLayout>
   )
 }

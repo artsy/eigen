@@ -6,11 +6,10 @@ import type {
 } from "app/Scenes/Sell/State/SellLocationStore"
 import type { SupportedSellChannel } from "app/utils/sellChannels"
 
-const addressField = { address: Yup.object().nullable().required() }
-
 const locationFields = {
-  ...addressField,
+  address: Yup.object().nullable().required(),
   phoneNumber: Yup.string().trim().required(),
+  phoneNumberValid: Yup.boolean().oneOf([true]).required(),
 }
 
 const shippingFields = {
@@ -29,11 +28,6 @@ export const sellMarketplaceShippingSchema = Yup.object()
   .shape({ ...locationFields, ...shippingFields })
   .required()
 
-/**
- * The edit listing screen’s step 3 answers. It leaves out the phone number, which the submission
- * can’t store yet.
- */
-export const sellEditLocationSchema = (channelKind: SupportedSellChannel) =>
-  Yup.object()
-    .shape(channelKind === "MARKETPLACE" ? { ...addressField, ...shippingFields } : addressField)
-    .required()
+/** Step 3’s schema for the channel the work is sold through */
+export const sellLocationSchema = (channelKind: SupportedSellChannel) =>
+  channelKind === "MARKETPLACE" ? sellMarketplaceShippingSchema : sellAuctionLocationSchema

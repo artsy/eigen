@@ -9,7 +9,7 @@ import { SellStepIntro } from "app/Scenes/Sell/Components/SellStepIntro"
 import { SellSubmittedBottomSheet } from "app/Scenes/Sell/Components/SellSubmittedBottomSheet"
 import { SellWorkCard } from "app/Scenes/Sell/Components/SellWorkCard"
 import { SellFlowStore } from "app/Scenes/Sell/State/SellFlowStore"
-import { SellLocationStore } from "app/Scenes/Sell/State/SellLocationStore"
+import { SellLocationStore, SellLocationStoreModel } from "app/Scenes/Sell/State/SellLocationStore"
 import {
   sellAuctionLocationSchema,
   sellMarketplaceShippingSchema,
@@ -61,6 +61,7 @@ const LocationAndContactContent: React.FC<{ resaleSubmissionID: string }> = with
     const isAuction = resaleSubmission.channel === "AUCTION"
 
     return (
+      // Starts from the saved answers, a saved phone number included
       <SellLocationStore.Provider runtimeModel={toSavedShippingAnswers(submission)}>
         {isAuction ? (
           <AuctionLocationForm
@@ -150,13 +151,19 @@ interface FormProps {
   onSubmit: () => void
 }
 
+/** Step 3’s address and phone number as the resale submission stores them */
+const toContactAnswers = (answers: Pick<SellLocationStoreModel, "address" | "phoneNumber">) => ({
+  userAddressID: answers.address?.internalID,
+  phoneNumber: answers.phoneNumber.trim(),
+})
+
 const AuctionLocationForm: React.FC<FormProps> = ({ artwork, me, resaleSubmission, onSubmit }) => {
   const answers = SellLocationStore.useStoreState((state) => state)
   const { save, saving } = useSaveResaleSubmission({ onSaved: onSubmit })
 
-  // Submitting the work for review and the phone number wait on backend support
+  // Submitting the work for review waits on backend support
   const saveAndSubmit = () => {
-    save({ id: resaleSubmission.internalID, userAddressID: answers.address?.internalID })
+    save({ id: resaleSubmission.internalID, ...toContactAnswers(answers) })
   }
 
   return (
@@ -191,13 +198,13 @@ const MarketplaceShippingForm: React.FC<FormProps> = ({
   const answers = SellLocationStore.useStoreState((state) => state)
   const { save, saving } = useSaveResaleSubmission({ onSaved: onSubmit })
 
-  // Listing the work and the phone number wait on backend support
+  // Listing the work waits on backend support
   const saveAndSubmit = () => {
     const { packaging, packer, courierHandoff } =
       sellMarketplaceShippingSchema.validateSync(answers)
     save({
       id: resaleSubmission.internalID,
-      userAddressID: answers.address?.internalID,
+      ...toContactAnswers(answers),
       packaging,
       packer,
       courierHandoff,

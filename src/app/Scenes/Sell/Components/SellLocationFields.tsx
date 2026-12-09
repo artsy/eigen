@@ -80,7 +80,6 @@ const sellLocationFieldsFragment = graphql`
           postalCode
           country
           isDefault
-          phoneNumber
         }
       }
     }

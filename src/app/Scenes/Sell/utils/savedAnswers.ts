@@ -28,20 +28,25 @@ export const toSavedConditionAnswers = (
   }
 }
 
-/** Step 3’s shipping answers saved on a resale submission, to fill the step in again */
+/** Step 3’s answers saved on a resale submission, to fill the step in again */
 export const toSavedShippingAnswers = (
   key: savedAnswers_shippingStep$key
 ): {
   packaging: SellPackaging | null
   packer: SellPacker | null
   courierHandoff: SellCourierHandoff | null
+  phoneNumber: string
 } => {
-  const { packaging, packer, courierHandoff } = readInlineData(shippingStepFragment, key)
+  const { packaging, packer, courierHandoff, phoneNumber } = readInlineData(
+    shippingStepFragment,
+    key
+  )
 
   return {
     packaging: known(packaging),
     packer: known(packer),
     courierHandoff: known(courierHandoff),
+    phoneNumber: phoneNumber?.originalNumber ?? "",
   }
 }
 
@@ -62,5 +67,8 @@ const shippingStepFragment = graphql`
     packaging
     packer
     courierHandoff
+    phoneNumber {
+      originalNumber
+    }
   }
 `
