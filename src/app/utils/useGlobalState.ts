@@ -51,7 +51,7 @@ export function useGlobalState<T>(init: T): [GlobalState<T>, (t: T) => void] {
     state,
     useMemo(
       () => (val) => {
-        // @ts-ignore
+        // @ts-expect-error still needed: type mismatch
         state.set(val)
       },
       []

@@ -47,7 +47,7 @@ describe("Artist Series Artworks", () => {
         if (props?.artworksConnection) {
           return (
             <InfiniteScrollArtworksGridContainer
-              // @ts-ignore
+              // @ts-expect-error still needed: type mismatch
               connection={artworksConnection}
               loadMore={relayMock.loadMore}
               hasMore={relayMock.hasMore}

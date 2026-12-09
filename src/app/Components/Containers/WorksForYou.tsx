@@ -45,7 +45,7 @@ export class WorksForYou extends React.Component<Props, State> {
       if (error) {
         console.warn(error)
       } else {
-        // @ts-ignore
+        // @ts-expect-error still needed: type mismatch
         this.props.tracking.trackEvent({
           name: "Notifications read",
           source_screen: Analytics.OwnerType.worksForYou,

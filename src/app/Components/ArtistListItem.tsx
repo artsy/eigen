@@ -231,7 +231,7 @@ export const followArtistMutation = ({
         unfollow: isFollowed,
       },
     },
-    // @ts-ignore RELAY 12 MIGRATION
+    // @ts-expect-error RELAY 12 MIGRATION
     optimisticResponse: {
       followArtist: {
         artist: {

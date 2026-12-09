@@ -42,7 +42,7 @@ export type OnboardingNavigationStack = {
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace ReactNavigation {
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     type RootParamList = OnboardingNavigationStack
   }
 }
