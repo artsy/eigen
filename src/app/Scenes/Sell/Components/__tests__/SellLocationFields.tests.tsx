@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react-native"
+import { fireEvent, screen, within } from "@testing-library/react-native"
 import { SellLocationFieldsTestQuery } from "__generated__/SellLocationFieldsTestQuery.graphql"
 import { SellLocationFields } from "app/Scenes/Sell/Components/SellLocationFields"
 import { SellLocationStore, SellSavedAddress } from "app/Scenes/Sell/State/SellLocationStore"
@@ -63,7 +63,7 @@ describe("SellLocationFields", () => {
     jest.clearAllMocks()
   })
 
-  it("lists the default US address first and selected, and greys out other countries", async () => {
+  it("shows the default US address as the chosen one", async () => {
     await renderWithRelay({
       Me: () => ({
         addressConnection: addressConnection([
@@ -74,34 +74,78 @@ describe("SellLocationFields", () => {
       }),
     })
 
-    const radios = screen.getAllByRole("radio")
-    expect(radios).toHaveLength(3)
-    expect(radios[0]).toHaveAccessibleName(/^Collector 3/)
-    expect(radios[0]).toBeChecked()
-    expect(radios[2]).toHaveAccessibleName(/^Collector 2/)
-    expect(radios[2]).toBeDisabled()
-    expect(screen.getByText("You can only sell works located in the US for now.")).toBeOnTheScreen()
-
-    await fireEvent.press(radios[2])
-    expect(radios[2]).not.toBeChecked()
+    const card = within(screen.getByTestId("sell-selected-address"))
+    expect(card.getByText(/Default address/i)).toBeOnTheScreen()
+    expect(card.getByText("Collector 3")).toBeOnTheScreen()
+    expect(card.getByText("3 Main St")).toBeOnTheScreen()
+    expect(card.getByText("New York, NY, 10013, US")).toBeOnTheScreen()
     expect(onAddress).toHaveBeenLastCalledWith(expect.objectContaining({ internalID: "3" }))
-
-    await fireEvent.press(screen.getByRole("radio", { name: /^Collector 1/ }))
-    expect(screen.getByRole("radio", { name: /^Collector 1/ })).toBeChecked()
   })
 
-  it("shows three addresses until the user asks for all of them", async () => {
+  it("leaves out the default label for another address", async () => {
+    await renderWithRelay({
+      Me: () => ({ addressConnection: addressConnection([address("1")]) }),
+    })
+
+    const card = within(screen.getByTestId("sell-selected-address"))
+    expect(card.getByText("Collector 1")).toBeOnTheScreen()
+    expect(card.queryByText(/Default address/i)).not.toBeOnTheScreen()
+  })
+
+  it("chooses another US address from the sheet", async () => {
     await renderWithRelay({
       Me: () => ({
-        addressConnection: addressConnection(["1", "2", "3", "4"].map((id) => address(id))),
+        addressConnection: addressConnection([
+          address("1", { isDefault: true }),
+          address("2", { country: "FR" }),
+          address("3", { addressLine2: "Apt 4B" }),
+        ]),
       }),
     })
 
-    expect(screen.getAllByRole("radio")).toHaveLength(3)
+    await fireEvent.press(screen.getByLabelText("Change address"))
 
-    await fireEvent.press(screen.getByText("Show all addresses (4)"))
+    expect(await screen.findByText("Choose an address")).toBeOnTheScreen()
+    // Only US addresses can be picked, so the others aren't listed
+    expect(screen.getAllByRole("radio")).toHaveLength(2)
+    expect(screen.queryByText("Collector 2")).not.toBeOnTheScreen()
+    expect(screen.getByRole("radio", { name: /^Collector 1/ })).toBeChecked()
 
-    expect(screen.getAllByRole("radio")).toHaveLength(4)
-    expect(screen.queryByText("Show all addresses (4)")).not.toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole("radio", { name: /^Collector 3, 3 Main St, Apt 4B/ }))
+    expect(screen.getByRole("radio", { name: /^Collector 3/ })).toBeChecked()
+    expect(onAddress).toHaveBeenLastCalledWith(expect.objectContaining({ internalID: "1" }))
+
+    await fireEvent.press(screen.getByText("Use this address"))
+
+    expect(onAddress).toHaveBeenLastCalledWith(expect.objectContaining({ internalID: "3" }))
+    expect(
+      within(screen.getByTestId("sell-selected-address")).getByText("3 Main St, Apt 4B")
+    ).toBeOnTheScreen()
+  })
+
+  it("offers to add an address when there's no US one", async () => {
+    await renderWithRelay({
+      Me: () => ({ addressConnection: addressConnection([address("1", { country: "FR" })]) }),
+    })
+
+    expect(screen.queryByTestId("sell-selected-address")).not.toBeOnTheScreen()
+    expect(screen.queryByText("Collector 1")).not.toBeOnTheScreen()
+
+    await fireEvent.press(
+      within(screen.getByTestId("sell-address-field")).getByLabelText("Add new address")
+    )
+
+    expect(await screen.findByText("Add address")).toBeOnTheScreen()
+  })
+
+  it("opens the add address form from the sheet", async () => {
+    await renderWithRelay({
+      Me: () => ({ addressConnection: addressConnection([address("1")]) }),
+    })
+
+    await fireEvent.press(screen.getByLabelText("Change address"))
+    await fireEvent.press(await screen.findByLabelText("Add new address"))
+
+    expect(await screen.findByText("Add address")).toBeOnTheScreen()
   })
 })

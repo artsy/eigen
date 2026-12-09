@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react-native"
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native"
 import { Sell } from "app/Scenes/Sell/Sell"
 import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
 import { dismissModal, goBack, navigate } from "app/system/navigation/navigate"
@@ -386,7 +386,9 @@ describe("Sell", () => {
     it("sends the address the seller picks", async () => {
       const view = await renderEditListing()
 
-      await fireEvent.press(await screen.findByRole("radio", { name: /^Collector, 1 Main St/ }))
+      await fireEvent.press(await screen.findByLabelText("Change address"))
+      await fireEvent.press(screen.getByRole("radio", { name: /^Collector, 1 Main St/ }))
+      await fireEvent.press(screen.getByText("Use this address"))
       await saveChanges()
 
       expect(await resolveSave(view)).toMatchObject({ userAddressID: "address-2" })
@@ -396,7 +398,9 @@ describe("Sell", () => {
       const view = await renderEditListing({ missingRequirements: ["user_address_id"] })
 
       await waitFor(() =>
-        expect(screen.getByRole("radio", { name: /^Collector, 401 Broadway/ })).toBeChecked()
+        expect(
+          within(screen.getByTestId("sell-selected-address")).getByText(/^401 Broadway/)
+        ).toBeOnTheScreen()
       )
       await saveChanges()
 
@@ -708,7 +712,9 @@ describe("Sell", () => {
     expect(screen.getByText("List Artwork")).toBeDisabled()
     // Step 3 selects the default address in an effect, after its first render
     await waitFor(() =>
-      expect(screen.getByRole("radio", { name: /^Collector, 401 Broadway/ })).toBeChecked()
+      expect(
+        within(screen.getByTestId("sell-selected-address")).getByText(/^401 Broadway/)
+      ).toBeOnTheScreen()
     )
 
     await fireEvent.press(screen.getByRole("radio", { name: /^Framed\./ }))
@@ -1360,7 +1366,9 @@ describe("Sell", () => {
     await resolveSave(view)
     await resolveLocationStep(view, { internalID: "id-a2", artistNames: "Artist A" })
     await waitFor(() =>
-      expect(screen.getByRole("radio", { name: /^Collector, 401 Broadway/ })).toBeChecked()
+      expect(
+        within(screen.getByTestId("sell-selected-address")).getByText(/^401 Broadway/)
+      ).toBeOnTheScreen()
     )
 
     await fireEvent.changeText(screen.getByLabelText("Mobile number"), "212 555 0100")
@@ -1408,7 +1416,9 @@ describe("Sell", () => {
     expect(await screen.findByText("Step 3 · Location & Contact")).toBeOnTheScreen()
     expect(screen.queryByText("How will this be packed?")).not.toBeOnTheScreen()
     await waitFor(() =>
-      expect(screen.getByRole("radio", { name: /^Collector, 401 Broadway/ })).toBeChecked()
+      expect(
+        within(screen.getByTestId("sell-selected-address")).getByText(/^401 Broadway/)
+      ).toBeOnTheScreen()
     )
     expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("")
 
@@ -1444,7 +1454,9 @@ describe("Sell", () => {
       { phoneNumber: { originalNumber: "+12125550123" } }
     )
     await waitFor(() =>
-      expect(screen.getByRole("radio", { name: /^Collector, 401 Broadway/ })).toBeChecked()
+      expect(
+        within(screen.getByTestId("sell-selected-address")).getByText(/^401 Broadway/)
+      ).toBeOnTheScreen()
     )
 
     expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0123")
@@ -1511,7 +1523,9 @@ describe("Sell", () => {
     })
 
     await waitFor(() =>
-      expect(screen.getByRole("radio", { name: /^Collector, 1 Main St/ })).toBeChecked()
+      expect(
+        within(screen.getByTestId("sell-selected-address")).getByText(/^1 Main St/)
+      ).toBeOnTheScreen()
     )
     expect(screen.queryByText("Add address")).not.toBeOnTheScreen()
     expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0199")

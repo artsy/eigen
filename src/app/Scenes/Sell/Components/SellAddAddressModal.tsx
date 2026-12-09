@@ -229,6 +229,7 @@ const SellAddAddressForm: React.FC<SellAddAddressFormProps> = ({
 
       <SellFormLayout
         buttonLabel="Save Address"
+        buttonVariant="fillSuccess"
         buttonDisabled={!canSave || isSubmitting}
         buttonLoading={isSubmitting}
         onButtonPress={() => handleSubmit()}

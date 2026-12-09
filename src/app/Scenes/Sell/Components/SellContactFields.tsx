@@ -13,8 +13,10 @@ export const SellContactFields: React.FC = () => {
 
   return (
     <Flex gap={1}>
-      <Text variant="md">Contact</Text>
-      <Text variant="sm">What’s the best mobile number to reach you on?</Text>
+      <Text variant="md" weight="medium">
+        Contact
+      </Text>
+      <Text variant="xs">What’s the best mobile number to reach you on?</Text>
       <Text variant="xs" color="mono60">
         A specialist will contact you directly to discuss next steps.
       </Text>

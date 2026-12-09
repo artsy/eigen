@@ -171,7 +171,9 @@ const EditListingForm: React.FC<{
       )}
 
       <Flex px={2} pt={4} pb={4} gap={2}>
-        <Text variant="md">{isMarketplace ? "Shipping" : "Location"}</Text>
+        <Text variant="md" weight="medium">
+          {isMarketplace ? "Shipping" : "Location"}
+        </Text>
         <SellLocationFields me={me} />
       </Flex>
       {!!isMarketplace && <SellShippingQuestions />}

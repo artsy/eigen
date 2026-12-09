@@ -1,4 +1,4 @@
-import { Box, Button, Flex, useSpace } from "@artsy/palette-mobile"
+import { Box, Button, ButtonProps, Flex, useSpace } from "@artsy/palette-mobile"
 import { KeyboardAwareForm } from "app/utils/keyboard/KeyboardAwareForm"
 import { useState } from "react"
 import {
@@ -13,6 +13,7 @@ interface SellFormLayoutProps {
   buttonDisabled: boolean
   buttonLoading?: boolean
   onButtonPress: () => void
+  buttonVariant?: ButtonProps["variant"]
   /** Shown above the button */
   footerContent?: React.ReactNode
 }
@@ -22,6 +23,7 @@ export const SellFormLayout: React.FC<React.PropsWithChildren<SellFormLayoutProp
   buttonDisabled,
   buttonLoading,
   onButtonPress,
+  buttonVariant = "fillDark",
   footerContent,
   children,
 }) => {
@@ -59,7 +61,7 @@ export const SellFormLayout: React.FC<React.PropsWithChildren<SellFormLayoutProp
             key={String(buttonDisabled)}
             block
             haptic
-            variant="fillDark"
+            variant={buttonVariant}
             disabled={buttonDisabled}
             loading={buttonLoading}
             onPress={() => {
