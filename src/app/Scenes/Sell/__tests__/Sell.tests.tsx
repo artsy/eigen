@@ -301,6 +301,7 @@ describe("Sell", () => {
       packaging: "FRAMED",
       packer: "SELLER",
       courierHandoff: "COURIER_PICKUP",
+      phoneNumber: { originalNumber: "+12125550123" },
       missingRequirements: [],
     }
     const OTHER_ADDRESS = {
@@ -327,21 +328,19 @@ describe("Sell", () => {
       await fireEvent.press(screen.getByText("Save changes"))
     }
 
-    it("shows the condition, price and shipping answers on one screen, filled in", async () => {
+    it("shows the condition, price, shipping and contact answers on one screen, filled in", async () => {
       await renderEditListing()
 
       expect(await screen.findByText("Edit listing")).toBeOnTheScreen()
       expect(screen.queryByLabelText("Step 2 of 3")).not.toBeOnTheScreen()
       expect(screen.queryByText(/^Step \d ·/)).not.toBeOnTheScreen()
-      // The submission can’t store a phone number yet
-      expect(screen.queryByLabelText("Mobile number")).not.toBeOnTheScreen()
-
       expect(screen.getByRole("radio", { name: /^Good\./ })).toBeChecked()
       expect(screen.getByLabelText("Asking price")).toHaveDisplayValue("3,200")
       expect(screen.getByLabelText("Notes")).toHaveDisplayValue("Signed on the back")
       for (const option of [/^Framed\./, /^I’ll pack it\./, /^Courier needs to collect\./]) {
         expect(screen.getByRole("radio", { name: option })).toBeChecked()
       }
+      expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0123")
     })
 
     it("saves both steps in one call, without replacing the saved address, then closes", async () => {
@@ -356,12 +355,32 @@ describe("Sell", () => {
         condition: "GOOD",
         notes: "Signed on the back",
         priceListed: "3500",
+        phoneNumber: "+12125550123",
         packaging: "ROLLED",
         packer: "SELLER",
         courierHandoff: "COURIER_PICKUP",
       })
       await waitFor(() => expect(dismissModal).toHaveBeenCalledTimes(1))
       expect(mockShowToast).toHaveBeenCalledWith("Your listing has been updated.", "bottom")
+    })
+
+    it("sends the phone number the seller types", async () => {
+      const view = await renderEditListing()
+
+      await fireEvent.changeText(await screen.findByLabelText("Mobile number"), "212 555 0199")
+      await saveChanges()
+
+      expect(await resolveSave(view)).toMatchObject({ phoneNumber: "+1 (212) 555-0199" })
+    })
+
+    it("needs a phone number when the submission has none", async () => {
+      await renderEditListing({ phoneNumber: null })
+
+      expect(await screen.findByLabelText("Mobile number")).toHaveDisplayValue("")
+      expect(screen.getByText("Save changes")).toBeDisabled()
+
+      await fireEvent.changeText(screen.getByLabelText("Mobile number"), "212 555 0199")
+      await waitFor(() => expect(screen.getByText("Save changes")).toBeEnabled())
     })
 
     it("sends the address the seller picks", async () => {
@@ -401,6 +420,7 @@ describe("Sell", () => {
         id: "resaleSubmission-id-a2",
         condition: "FAIR",
         notes: "Signed on the back",
+        phoneNumber: "+12125550123",
       })
     })
 
