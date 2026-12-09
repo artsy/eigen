@@ -35,7 +35,6 @@ export const toSavedShippingAnswers = (
   packaging: SellPackaging | null
   packer: SellPacker | null
   courierHandoff: SellCourierHandoff | null
-  /** A saved number comes before the one from the address */
   phoneNumber: string
 } => {
   const { packaging, packer, courierHandoff, phoneNumber } = readInlineData(

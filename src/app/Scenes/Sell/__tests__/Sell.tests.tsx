@@ -51,9 +51,6 @@ const SAVED_ADDRESS = {
   postalCode: "10013",
   country: "US",
   isDefault: true,
-  phoneNumber: "212 555 0100",
-  phoneNumberCountryCode: "US",
-  phoneNumberParsed: { countryCode: "1", display: "+12125550100" },
 }
 
 const NEW_PLACE = { id: "place-2", name: "1 Main St, Brooklyn, NY, USA" }
@@ -65,8 +62,6 @@ const NEW_ADDRESS = {
   city: "Brooklyn",
   postalCode: "11201",
   isDefault: false,
-  phoneNumber: null,
-  phoneNumberParsed: null,
 }
 
 type BackPressHandler = Parameters<typeof BackHandler.addEventListener>[1]
@@ -470,6 +465,7 @@ describe("Sell", () => {
       packaging: "FRAMED",
       packer: "SELLER",
       courierHandoff: "COURIER_PICKUP",
+      phoneNumber: { originalNumber: "+12125550123" },
     }
     const artwork = { internalID: "id-a2", artistNames: "Artist A" }
     const view = await renderWithRelay(activeWorkResolvers(artwork, savedAnswers), {
@@ -491,6 +487,7 @@ describe("Sell", () => {
     for (const option of [/^Framed\./, /^I’ll pack it\./, /^Courier needs to collect\./]) {
       await waitFor(() => expect(screen.getByRole("radio", { name: option })).toBeChecked())
     }
+    expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0123")
     await waitFor(() => expect(screen.getByText("List Artwork")).toBeEnabled())
   })
 
@@ -699,10 +696,8 @@ describe("Sell", () => {
     expect(screen.getByText("List Artwork")).toBeDisabled()
 
     await fireEvent.press(screen.getByRole("radio", { name: /^Courier needs to collect\./ }))
-    await waitFor(() =>
-      expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0100")
-    )
-    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "")
+    // The seller types the number, even when their address has one
+    expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("")
     expect(screen.getByText("List Artwork")).toBeDisabled()
 
     await fireEvent.changeText(screen.getByLabelText("Mobile number"), "212 555 0199")
@@ -1348,6 +1343,8 @@ describe("Sell", () => {
       expect(screen.getByRole("radio", { name: /^Collector, 401 Broadway/ })).toBeChecked()
     )
 
+    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "212 555 0100")
+
     // Each question unlocks once the one before it is answered
     for (const index of [0, 1, 2]) {
       await fireEvent.press(screen.getAllByRole("radio", { name: /^Open to both\./ })[index])
@@ -1361,8 +1358,7 @@ describe("Sell", () => {
     expect(await resolveSave(view, "failure")).toEqual({
       id: "resaleSubmission-id-a2",
       userAddressID: "address-1",
-      // A number filled from the address gets the address’s country prefix
-      phoneNumber: "+1 2125550100",
+      phoneNumber: "+1 (212) 555-0100",
       packaging: "NO_PREFERENCE",
       packer: "NO_PREFERENCE",
       courierHandoff: "NO_PREFERENCE",
@@ -1394,12 +1390,8 @@ describe("Sell", () => {
     await waitFor(() =>
       expect(screen.getByRole("radio", { name: /^Collector, 401 Broadway/ })).toBeChecked()
     )
-    // The saved address's phone number fills the empty field
-    await waitFor(() =>
-      expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0100")
-    )
+    expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("")
 
-    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "")
     await fireEvent(screen.getByLabelText("Mobile number"), "blur")
     expect(screen.getByText("Submit for Review")).toBeDisabled()
     expect(await screen.findByText("Phone number is required")).toBeOnTheScreen()
@@ -1420,33 +1412,7 @@ describe("Sell", () => {
     expect(screen.getByText(/One of our specialists will reach out/)).toBeOnTheScreen()
   })
 
-  it("fills the cleared phone number again when the same address is picked again", async () => {
-    const view = await renderSell()
-    await openAuctionConditionStep(view)
-    await fireEvent.press(screen.getByRole("radio", { name: /^Fair\./ }))
-    await fireEvent.press(screen.getByText("Continue"))
-    await resolveSave(view)
-    await resolveLocationStep(view, { internalID: "id-b4", artistNames: "Artist C" })
-    await waitFor(() =>
-      expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0100")
-    )
-
-    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "")
-    await fireEvent.press(screen.getByRole("radio", { name: /^Collector, 401 Broadway/ }))
-
-    // The field shows the number the store holds, so the user sees what will be saved
-    await waitFor(() =>
-      expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0100")
-    )
-    await fireEvent.press(screen.getByText("Submit for Review"))
-    expect(await resolveSave(view)).toEqual({
-      id: "resaleSubmission-id-b4",
-      userAddressID: "address-1",
-      phoneNumber: "+1 2125550100",
-    })
-  })
-
-  it("prefills the phone number saved on the submission rather than the address’s", async () => {
+  it("prefills the phone number saved on the submission", async () => {
     const view = await renderSell()
     await openAuctionConditionStep(view)
     await fireEvent.press(screen.getByRole("radio", { name: /^Fair\./ }))

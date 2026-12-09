@@ -4,8 +4,6 @@ import {
   ResaleSubmissionPackaging,
   ResaleSubmissionPacker,
 } from "__generated__/useUpdateResaleSubmissionMutation.graphql"
-import { cleanUserPhoneNumber } from "app/Components/Input/PhoneInput/cleanUserPhoneNumber"
-import { countryIndex } from "app/Components/Input/PhoneInput/countries"
 import { Action, action, createContextStore } from "easy-peasy"
 import type { ExtractNodeType } from "app/utils/relayHelpers"
 
@@ -25,14 +23,11 @@ export interface SellLocationStoreModel {
   phoneNumber: string
   /** Whether PhoneInput found the phone number valid, or null until it has checked it */
   phoneNumberValid: boolean | null
-  /** Counts the times an address filled the phone number, so the field can show each fill */
-  phoneNumberFillCount: number
   packaging: SellPackaging | null
   packer: SellPacker | null
   courierHandoff: SellCourierHandoff | null
   /** Whether the seller chose the address, rather than the form picking their default */
   addressPicked: boolean
-  /** Also fills the phone number from the address when the submission has none yet */
   setAddress: Action<this, SellSavedAddress>
   /** Like `setAddress`, for an address the seller chose */
   pickAddress: Action<this, SellSavedAddress>
@@ -43,68 +38,19 @@ export interface SellLocationStoreModel {
   setCourierHandoff: Action<this, SellCourierHandoff>
 }
 
-/**
- * Adds the country prefix to a saved address's phone number, so it matches what PhoneInput sends.
- * Without a known country code for the address it falls back to the device's region, as
- * PhoneInput does.
- */
-export const withDialCode = (phoneNumber: string, countryCode?: string | null) => {
-  if (phoneNumber.trim().startsWith("+")) {
-    return phoneNumber.trim()
-  }
-  const parsed = cleanUserPhoneNumber(phoneNumber)
-  const country =
-    (countryCode && countryIndex[countryCode.toLowerCase()]) || countryIndex[parsed.countryCode]
-
-  return country?.dialCode ? `+${country.dialCode} ${parsed.phoneNumber}` : phoneNumber.trim()
-}
-
-/**
- * A saved address's phone number in the format PhoneInput sends. The server parses it with the
- * address's own region, so that comes first: parsing it on the device would use the device's
- * region, which can keep a trunk prefix (a US "1 212 555 0100" on a UK phone).
- */
-export const addressPhoneNumber = (address: SellSavedAddress) => {
-  const { countryCode, display } = address.phoneNumberParsed ?? {}
-
-  if (countryCode && display?.startsWith(`+${countryCode}`)) {
-    return `+${countryCode} ${display.slice(countryCode.length + 1)}`
-  }
-
-  return withDialCode(address.phoneNumber ?? "", address.phoneNumberCountryCode)
-}
-
-/** Selects the address, and fills the phone number from it when there is none yet */
-const selectAddress = (
-  state: Pick<
-    SellLocationStoreModel,
-    "address" | "phoneNumber" | "phoneNumberValid" | "phoneNumberFillCount"
-  >,
-  address: SellSavedAddress
-) => {
-  state.address = address
-
-  if (!state.phoneNumber && address.phoneNumber?.trim()) {
-    state.phoneNumber = addressPhoneNumber(address)
-    state.phoneNumberValid = null
-    state.phoneNumberFillCount += 1
-  }
-}
-
 export const sellLocationStoreModel: SellLocationStoreModel = {
   address: null,
   phoneNumber: "",
   phoneNumberValid: null,
-  phoneNumberFillCount: 0,
   packaging: null,
   packer: null,
   courierHandoff: null,
   addressPicked: false,
   setAddress: action((state, address) => {
-    selectAddress(state, address)
+    state.address = address
   }),
   pickAddress: action((state, address) => {
-    selectAddress(state, address)
+    state.address = address
     state.addressPicked = true
   }),
   setPhoneNumber: action((state, phoneNumber) => {
