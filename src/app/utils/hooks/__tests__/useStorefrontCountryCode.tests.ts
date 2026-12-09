@@ -1,4 +1,5 @@
 import { renderHook } from "@testing-library/react-native"
+import { useDevToggle } from "app/utils/hooks/useDevToggle"
 import { useStorefrontCountryCode } from "app/utils/hooks/useStorefrontCountryCode"
 import {
   getStorefrontCountryCodeSnapshot,
@@ -10,9 +11,12 @@ jest.mock("app/utils/storefrontCountryCode", () => ({
   subscribeToStorefrontCountryCode: jest.fn(() => jest.fn()),
 }))
 
+jest.mock("app/utils/hooks/useDevToggle", () => ({ useDevToggle: jest.fn() }))
+
 describe("useStorefrontCountryCode", () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    jest.mocked(useDevToggle).mockReturnValue(false)
   })
 
   it.each([undefined, null, "CHN"])("returns %s from the store", async (value) => {
@@ -21,6 +25,15 @@ describe("useStorefrontCountryCode", () => {
     const { result } = await renderHook(() => useStorefrontCountryCode())
 
     expect(result.current).toBe(value)
+  })
+
+  it("returns CHN when the simulate-China dev toggle is on", async () => {
+    jest.mocked(getStorefrontCountryCodeSnapshot).mockReturnValue("USA")
+    jest.mocked(useDevToggle).mockReturnValue(true)
+
+    const { result } = await renderHook(() => useStorefrontCountryCode())
+
+    expect(result.current).toBe("CHN")
   })
 
   it("subscribes while mounted and unsubscribes on unmount", async () => {
