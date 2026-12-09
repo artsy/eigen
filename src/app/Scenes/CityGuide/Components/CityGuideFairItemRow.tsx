@@ -1,9 +1,9 @@
 import { Flex, Box, Text, useSpace } from "@artsy/palette-mobile"
 import { ImageWithFallback } from "app/Components/ImageWithFallback/ImageWithFallback"
-import { Fair } from "app/Scenes/CityGuide/utils/types"
 // eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
 import { Dimensions, TouchableWithoutFeedback } from "react-native"
+import type { Fair } from "app/Scenes/CityGuide/utils/types"
 
 const FAIR_IMAGE_SIZE = 58
 const FAIR_IMAGE_BORDER_RADIUS = 30

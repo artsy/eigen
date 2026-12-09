@@ -10,7 +10,6 @@ import {
 import { SectionTitle } from "app/Components/SectionTitle"
 import { HomeViewSectionSentinel } from "app/Scenes/HomeView/Components/HomeViewSectionSentinel"
 import { HomeViewSectionSalesItem } from "app/Scenes/HomeView/Sections/HomeViewSectionSalesItem"
-import { SectionSharedProps } from "app/Scenes/HomeView/Sections/Section"
 import {
   HORIZONTAL_FLATLIST_INTIAL_NUMBER_TO_RENDER_DEFAULT,
   HORIZONTAL_FLATLIST_WINDOW_SIZE,
@@ -22,6 +21,7 @@ import { NoFallback, withSuspense } from "app/utils/hooks/withSuspense"
 import { memo, useRef } from "react"
 import { FlatList } from "react-native-gesture-handler"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
+import type { SectionSharedProps } from "app/Scenes/HomeView/Sections/Section"
 
 interface HomeViewSectionSalesProps {
   section: HomeViewSectionSales_section$key

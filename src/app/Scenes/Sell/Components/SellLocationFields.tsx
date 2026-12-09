@@ -15,7 +15,7 @@ interface SellLocationFieldsProps {
 export const SellLocationFields: React.FC<SellLocationFieldsProps> = ({ me }) => {
   const data = useFragment(sellLocationFieldsFragment, me)
   const value = SellLocationStore.useStoreState((state) => state.address)
-  const onChange = SellLocationStore.useStoreActions((actions) => actions.setAddress)
+  const { setAddress, pickAddress } = SellLocationStore.useStoreActions((actions) => actions)
   const addresses = useMemo(
     () =>
       sortBy(extractNodes(data.addressConnection), [
@@ -36,9 +36,10 @@ export const SellLocationFields: React.FC<SellLocationFieldsProps> = ({ me }) =>
       setSavedAddressID(null)
     }
     if (next && next.internalID !== value?.internalID) {
-      onChange(next)
+      // An address the seller just added counts as their choice, the default doesn't
+      ;(saved ? pickAddress : setAddress)(next)
     }
-  }, [addresses, savedAddressID, value, onChange])
+  }, [addresses, savedAddressID, value, setAddress, pickAddress])
 
   return (
     <Flex gap={1}>
@@ -50,7 +51,7 @@ export const SellLocationFields: React.FC<SellLocationFieldsProps> = ({ me }) =>
       <SellSavedAddresses
         addresses={addresses}
         value={value}
-        onChange={onChange}
+        onChange={pickAddress}
         onAddNew={() => setAdding(true)}
       />
 

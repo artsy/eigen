@@ -1,6 +1,5 @@
 import { Flex, LinkText, Spacer, Text, useSpace } from "@artsy/palette-mobile"
 import { Swiper, SwiperRefProps } from "app/Scenes/InfiniteDiscovery/Components/Swiper/Swiper"
-import { InfiniteDiscoveryArtwork } from "app/Scenes/InfiniteDiscovery/InfiniteDiscovery"
 import { useInfiniteDiscoveryTracking } from "app/Scenes/InfiniteDiscovery/hooks/useInfiniteDiscoveryTracking"
 import { GlobalStore } from "app/store/GlobalStore"
 import { MotiView } from "moti"
@@ -8,6 +7,7 @@ import { useEffect, useRef, useState } from "react"
 import { LayoutAnimation, Modal, Platform, TouchableWithoutFeedback } from "react-native"
 import LinearGradient from "react-native-linear-gradient"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
+import type { InfiniteDiscoveryArtwork } from "app/Scenes/InfiniteDiscovery/InfiniteDiscovery"
 
 interface InfiniteDiscoveryOnboardingProps {
   artworks: InfiniteDiscoveryArtwork[]

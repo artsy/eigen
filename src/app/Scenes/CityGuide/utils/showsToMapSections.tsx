@@ -4,7 +4,7 @@ import { MapSection } from "app/Scenes/CityGuide/Components/Map/utils/mapSection
 import { showCardFields } from "app/Scenes/CityGuide/Screens/Itinerary/utils/stopCardFields"
 import { CityEventSection } from "app/Scenes/CityGuide/utils/cityEventSections"
 import { isValidLatLng } from "app/Scenes/CityGuide/utils/isValidLatLng"
-import { Show } from "app/Scenes/CityGuide/utils/types"
+import type { Show } from "app/Scenes/CityGuide/utils/types"
 
 /**
  * Adapts the event list screen's show sections into the shared map's section-shaped input.

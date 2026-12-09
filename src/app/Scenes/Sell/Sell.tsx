@@ -9,6 +9,7 @@ import { createStackNavigator, StackNavigationProp } from "@react-navigation/sta
 import { useNavigationTheme } from "app/Navigation/useNavigationTheme"
 import { SellHeader, SellRoute } from "app/Scenes/Sell/Components/SellHeader"
 import { Condition } from "app/Scenes/Sell/Screens/Condition"
+import { EditListing } from "app/Scenes/Sell/Screens/EditListing"
 import { LocationAndContact } from "app/Scenes/Sell/Screens/LocationAndContact"
 import { SelectWorks } from "app/Scenes/Sell/Screens/SelectWorks"
 import { SellFlowStore } from "app/Scenes/Sell/State/SellFlowStore"
@@ -22,6 +23,7 @@ export type SellNavigationRoutes = {
   SelectWorks: { showWorksSummary?: boolean } | undefined
   Condition: undefined
   LocationAndContact: undefined
+  EditListing: undefined
 }
 
 export type SellNavigationProp = StackNavigationProp<SellNavigationRoutes>
@@ -29,10 +31,24 @@ export type SellNavigationProp = StackNavigationProp<SellNavigationRoutes>
 const Stack = createStackNavigator<SellNavigationRoutes>()
 
 interface SellProps {
+  /** Opens step 2 for this resale submission, or the edit listing screen when `editing` is set */
   resaleSubmissionID?: string
+  editing?: boolean
 }
 
-export const Sell: React.FC<SellProps> = ({ resaleSubmissionID }) => {
+const getInitialRouteName = ({ resaleSubmissionID, editing }: SellProps) => {
+  if (!resaleSubmissionID) {
+    return "SelectWorks"
+  }
+  return editing ? "EditListing" : "Condition"
+}
+
+/** The /my-collection/resale-submissions/:resaleSubmissionID/edit route */
+export const SellEditListing: React.FC<{ resaleSubmissionID: string }> = ({
+  resaleSubmissionID,
+}) => <Sell resaleSubmissionID={resaleSubmissionID} editing />
+
+export const Sell: React.FC<SellProps> = ({ resaleSubmissionID, editing }) => {
   const enableSell = useFeatureFlag("AREnableSellMyCollectionArtwork")
 
   // Deep links reach this route without going through the flagged Sell button
@@ -50,7 +66,7 @@ export const Sell: React.FC<SellProps> = ({ resaleSubmissionID }) => {
 
   return (
     <SellFlowStore.Provider runtimeModel={{ activeResaleSubmissionID: resaleSubmissionID ?? null }}>
-      <SellNavigator initialRouteName={resaleSubmissionID ? "Condition" : "SelectWorks"} />
+      <SellNavigator initialRouteName={getInitialRouteName({ resaleSubmissionID, editing })} />
     </SellFlowStore.Provider>
   )
 }
@@ -84,6 +100,7 @@ const SellNavigator: React.FC<{ initialRouteName: keyof SellNavigationRoutes }> 
               <Stack.Screen name="SelectWorks" component={SelectWorks} />
               <Stack.Screen name="Condition" component={Condition} />
               <Stack.Screen name="LocationAndContact" component={LocationAndContact} />
+              <Stack.Screen name="EditListing" component={EditListing} />
             </Stack.Navigator>
           </Flex>
         </BottomSheetModalProvider>

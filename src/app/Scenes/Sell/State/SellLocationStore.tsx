@@ -4,8 +4,8 @@ import {
   ResaleSubmissionPackaging,
   ResaleSubmissionPacker,
 } from "__generated__/useUpdateResaleSubmissionMutation.graphql"
-import { ExtractNodeType } from "app/utils/relayHelpers"
 import { Action, action, createContextStore } from "easy-peasy"
+import type { ExtractNodeType } from "app/utils/relayHelpers"
 
 export type SellSavedAddress = ExtractNodeType<SellLocationFields_me$data["addressConnection"]>
 
@@ -24,8 +24,12 @@ export interface SellLocationStoreModel {
   packaging: SellPackaging | null
   packer: SellPacker | null
   courierHandoff: SellCourierHandoff | null
+  /** Whether the seller chose the address, rather than the form picking their default */
+  addressPicked: boolean
   /** Also fills an empty phone number from the address */
   setAddress: Action<this, SellSavedAddress>
+  /** Like `setAddress`, for an address the seller chose */
+  pickAddress: Action<this, SellSavedAddress>
   setPhoneNumber: Action<this, string>
   setPackaging: Action<this, SellPackaging>
   setPacker: Action<this, SellPacker>
@@ -38,9 +42,15 @@ export const sellLocationStoreModel: SellLocationStoreModel = {
   packaging: null,
   packer: null,
   courierHandoff: null,
+  addressPicked: false,
   setAddress: action((state, address) => {
     state.address = address
     state.phoneNumber ||= address.phoneNumber ?? ""
+  }),
+  pickAddress: action((state, address) => {
+    state.address = address
+    state.phoneNumber ||= address.phoneNumber ?? ""
+    state.addressPicked = true
   }),
   setPhoneNumber: action((state, phoneNumber) => {
     state.phoneNumber = phoneNumber
@@ -56,7 +66,11 @@ export const sellLocationStoreModel: SellLocationStoreModel = {
   }),
 }
 
-export const SellLocationStore = createContextStore<SellLocationStoreModel>((runtimeModel) => ({
+export const SellLocationStore = createContextStore<
+  SellLocationStoreModel,
+  {},
+  Partial<SellLocationStoreModel>
+>((runtimeModel) => ({
   ...sellLocationStoreModel,
   ...runtimeModel,
 }))

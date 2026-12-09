@@ -116,7 +116,7 @@ export const PopoverMessage: React.FC<PopoverMessageProps> = (props) => {
   }
 
   const content = (
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     <Flex flexDirection={rotatePointer({ pointerDirection: withPointer }).flexDirection}>
       <Flex py={1} px={2} backgroundColor={colors.backgroundColor}>
         <Flex flexDirection="row" justifyContent="space-between">

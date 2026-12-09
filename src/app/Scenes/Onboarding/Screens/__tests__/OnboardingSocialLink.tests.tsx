@@ -1,5 +1,4 @@
 import { fireEvent, screen } from "@testing-library/react-native"
-import { OnboardingNavigationStack } from "app/Scenes/Onboarding/Screens/Onboarding"
 import { OnboardingSocialLink } from "app/Scenes/Onboarding/Screens/OnboardingSocialLink"
 import { OAuthProvider } from "app/store/AuthModel"
 import { GlobalStore } from "app/store/GlobalStore"
@@ -8,6 +7,7 @@ import { Platform } from "react-native"
 import { SafeAreaProvider } from "react-native-safe-area-context"
 import { RelayEnvironmentProvider } from "react-relay"
 import { createMockEnvironment } from "relay-test-utils"
+import type { OnboardingNavigationStack } from "app/Scenes/Onboarding/Screens/Onboarding"
 
 describe("OnboardingSocialLink", () => {
   let mockEnvironment: ReturnType<typeof createMockEnvironment>

@@ -5,12 +5,12 @@ import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
 describe("Section", () => {
   describe("when in __DEV__ mode", () => {
     beforeAll(() => {
-      // @ts-ignore
+      // @ts-expect-error still needed: type mismatch
       global.__DEV__ = true
     })
 
     afterAll(() => {
-      // @ts-ignore
+      // @ts-expect-error still needed: type mismatch
       global.__DEV__ = false
     })
 
@@ -38,12 +38,12 @@ describe("Section", () => {
 
   describe("when not in __DEV__ mode", () => {
     beforeAll(() => {
-      // @ts-ignore
+      // @ts-expect-error still needed: type mismatch
       global.__DEV__ = false
     })
 
     afterAll(() => {
-      // @ts-ignore
+      // @ts-expect-error still needed: type mismatch
       global.__DEV__ = false
     })
 

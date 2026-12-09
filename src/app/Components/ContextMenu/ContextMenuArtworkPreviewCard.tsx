@@ -1,13 +1,13 @@
 import { Flex, Text, useScreenDimensions, useSpace } from "@artsy/palette-mobile"
 import { ContextMenuArtworkPreviewCard_artwork$key } from "__generated__/ContextMenuArtworkPreviewCard_artwork.graphql"
 import { useMetaDataTextColor } from "app/Components/ArtworkRail/ArtworkRailUtils"
-import { ArtworkDisplayProps } from "app/Components/ContextMenu/ContextMenuArtwork"
 import { ContextMenuArtworkPreviewCardImage } from "app/Components/ContextMenu/ContextMenuArtworkPreviewCardImage"
 import { saleMessageOrBidInfo } from "app/utils/getSaleMessgeOrBidInfo"
 import { isValidElement } from "react"
 import { PixelRatio } from "react-native"
 import { isTablet } from "react-native-device-info"
 import { graphql, useFragment } from "react-relay"
+import type { ArtworkDisplayProps } from "app/Components/ContextMenu/ContextMenuArtwork"
 
 const ARTWORK_PREVIEW_TEXT_CONTAINER_HEIGHT = isTablet() ? 90 : 70
 const TABLET_CONTEXT_MENU_MAX_HEIGHT = 360

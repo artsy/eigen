@@ -1,7 +1,7 @@
 import { Token } from "@stripe/stripe-react-native"
 import { SelectMaxBid_saleArtwork$data } from "__generated__/SelectMaxBid_saleArtwork.graphql"
-import { Address, PaymentCardTextFieldParams } from "app/Components/Bidding/types"
 import { action, Action, Computed, computed, createContextStore } from "easy-peasy"
+import type { Address, PaymentCardTextFieldParams } from "app/Components/Bidding/types"
 
 type Increments = NonNullable<NonNullable<SelectMaxBid_saleArtwork$data["increments"]>[number]>[]
 

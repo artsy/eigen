@@ -6,9 +6,9 @@ import {
   StackActions,
   TabActions,
 } from "@react-navigation/native"
-import { tabsTracks } from "app/Navigation/AuthenticatedRoutes/Tabs"
-import { internal_navigationRef } from "app/Navigation/Navigation"
-import { modules } from "app/Navigation/utils/modules"
+import { tabsTracks } from "app/Navigation/AuthenticatedRoutes/tabsTracks"
+import { internal_navigationRef } from "app/Navigation/navigationRef"
+import { moduleDefinitions } from "app/Navigation/utils/moduleDefinitions"
 import { BottomTabType } from "app/Scenes/BottomTabs/BottomTabType"
 import { GlobalStore } from "app/store/GlobalStore"
 import { getValidTargetURL } from "app/system/navigation/utils/getValidTargetURL"
@@ -64,7 +64,7 @@ export async function navigate(url: string, options: NavigateOptions = {}) {
     return
   }
 
-  const module = modules[result.module]
+  const module = moduleDefinitions[result.module]
 
   if (shouldQuit(options, targetURL)) {
     return
@@ -216,9 +216,3 @@ export enum SlugType {
 }
 
 export const PartnerNavigationProps = { entity: EntityType.Partner, slugType: SlugType.ProfileID }
-
-export function navigateToPartner(href: string) {
-  navigate(href, {
-    passProps: PartnerNavigationProps,
-  })
-}

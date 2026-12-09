@@ -630,7 +630,7 @@ const ArtworkProvidersContainer: React.FC<ArtworkProps> = (props) => {
     context_screen_owner_type: Schema.OwnerEntityTypes.Artwork,
     context_screen_owner_slug: artworkAboveTheFold?.slug,
     context_screen_owner_id: artworkAboveTheFold?.internalID,
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     availability: artworkAboveTheFold?.availability,
     acquireable: artworkAboveTheFold?.isAcquireable,
     inquireable: artworkAboveTheFold?.isInquireable,

@@ -30,7 +30,6 @@ import {
 } from "app/Scenes/CityGuide/utils/cityEventSections"
 import { fairsToMapSections } from "app/Scenes/CityGuide/utils/fairsToMapSections"
 import { showsToMapSections } from "app/Scenes/CityGuide/utils/showsToMapSections"
-import { Fair, Show } from "app/Scenes/CityGuide/utils/types"
 import { goBack } from "app/system/navigation/navigate"
 import { extractNodes } from "app/utils/extractNodes"
 import { useBackHandler } from "app/utils/hooks/useBackHandler"
@@ -42,6 +41,7 @@ import { MotiView } from "moti"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 import { useTracking } from "react-tracking"
+import type { Fair, Show } from "app/Scenes/CityGuide/utils/types"
 
 const PAGE_SIZE = 100
 

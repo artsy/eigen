@@ -18,7 +18,7 @@ export const LiveAuctionView: React.FC<{ slug: string }> = (slug) => {
   }, [])
 
   return (
-    <ARTLiveAuctionView // @ts-ignore
+    <ARTLiveAuctionView // @ts-expect-error still needed: type mismatch
       slug={slug}
       style={{ flex: 1 }}
     />

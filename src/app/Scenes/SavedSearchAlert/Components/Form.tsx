@@ -14,10 +14,6 @@ import {
 import { SearchCriteria } from "app/Components/ArtworkFilter/SavedSearch/types"
 import { InfoButton } from "app/Components/Buttons/InfoButton"
 import { SavedSearchSuggestedFiltersQueryRenderer } from "app/Scenes/SavedSearchAlert/Components/SavedSearchSuggestedFilters"
-import {
-  SavedSearchAlertFormValues,
-  SavedSearchPill,
-} from "app/Scenes/SavedSearchAlert/SavedSearchAlertModel"
 // eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
 import { KeyboardAwareForm } from "app/utils/keyboard/KeyboardAwareForm"
@@ -27,6 +23,10 @@ import { LayoutChangeEvent, Platform, StyleProp, ViewStyle } from "react-native"
 import { KeyboardStickyView } from "react-native-keyboard-controller"
 import { useTracking } from "react-tracking"
 import { SavedSearchAlertSwitch } from "./SavedSearchAlertSwitch"
+import type {
+  SavedSearchAlertFormValues,
+  SavedSearchPill,
+} from "app/Scenes/SavedSearchAlert/SavedSearchAlertModel"
 
 interface FormProps {
   contentContainerStyle?: StyleProp<ViewStyle>

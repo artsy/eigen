@@ -7,7 +7,7 @@ describe(errorMiddleware, () => {
 
   describe("without princialField", () => {
     const request: GraphQLRequest = {
-      // @ts-ignore
+      // @ts-expect-error still needed: type mismatch
       operation: {
         operationKind: "query",
       },
@@ -15,7 +15,7 @@ describe(errorMiddleware, () => {
     }
 
     describe("success", () => {
-      // @ts-ignore
+      // @ts-expect-error still needed: type mismatch
       const relayResponse: RelayNetworkLayerResponse = { json: {} }
 
       const next: MiddlewareNextFn = () => Promise.resolve(relayResponse)
@@ -29,7 +29,7 @@ describe(errorMiddleware, () => {
 
   describe("using optionalField", () => {
     const request: GraphQLRequest = {
-      // @ts-ignore
+      // @ts-expect-error still needed: type mismatch
       operation: {
         operationKind: "query",
         text: "someField @optionalField",
@@ -38,7 +38,7 @@ describe(errorMiddleware, () => {
     }
 
     describe("success", () => {
-      // @ts-ignore
+      // @ts-expect-error still needed: type mismatch
       const relayResponse: RelayNetworkLayerResponse = { json: {} }
 
       const next: MiddlewareNextFn = () => Promise.resolve(relayResponse)
@@ -51,7 +51,7 @@ describe(errorMiddleware, () => {
 
     describe("with errors", () => {
       it("passes through when the optionalField is involved in the errors", async () => {
-        // @ts-ignore
+        // @ts-expect-error still needed: type mismatch
         const relayResponse: RelayNetworkLayerResponse = {
           json: {
             errors: [{}],
@@ -69,7 +69,7 @@ describe(errorMiddleware, () => {
 
   describe("using principalField", () => {
     const request: GraphQLRequest = {
-      // @ts-ignore
+      // @ts-expect-error still needed: type mismatch
       operation: {
         operationKind: "query",
         text: "someField @principalField",
@@ -78,7 +78,7 @@ describe(errorMiddleware, () => {
     }
 
     describe("success", () => {
-      // @ts-ignore
+      // @ts-expect-error still needed: type mismatch
       const relayResponse: RelayNetworkLayerResponse = { json: {} }
 
       const next: MiddlewareNextFn = () => Promise.resolve(relayResponse)
@@ -91,7 +91,7 @@ describe(errorMiddleware, () => {
 
     describe("with errors", () => {
       it("passes through when the principalField isn't involved in the errors", async () => {
-        // @ts-ignore
+        // @ts-expect-error still needed: type mismatch
         const relayResponse: RelayNetworkLayerResponse = {
           json: {
             errors: [{}],
@@ -105,7 +105,7 @@ describe(errorMiddleware, () => {
       })
 
       it("throws error when the principalField is involved in the errors", async () => {
-        // @ts-ignore
+        // @ts-expect-error still needed: type mismatch
         const relayResponse: RelayNetworkLayerResponse = {
           json: {
             errors: [{}],

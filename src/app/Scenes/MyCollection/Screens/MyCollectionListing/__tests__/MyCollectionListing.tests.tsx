@@ -135,14 +135,12 @@ describe("MyCollectionListing", () => {
     expect(screen.queryByText("Pablo Picasso")).not.toBeOnTheScreen()
   })
 
-  it("opens the sell flow at step 2 from Edit listing", async () => {
+  it("opens the edit listing screen from Edit listing", async () => {
     await render()
 
     await fireEvent.press(await screen.findByText("Edit listing"))
 
-    expect(navigate).toHaveBeenCalledWith("/my-collection/sell", {
-      passProps: { resaleSubmissionID: "submission-1" },
-    })
+    expect(navigate).toHaveBeenCalledWith("/my-collection/resale-submissions/submission-1/edit")
   })
 
   it("leaves out Edit listing when the submission can’t be edited", async () => {

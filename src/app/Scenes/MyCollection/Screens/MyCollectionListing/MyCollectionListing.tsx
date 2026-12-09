@@ -99,11 +99,7 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({ resale
                   block
                   haptic
                   variant="outline"
-                  onPress={() =>
-                    navigate("/my-collection/sell", {
-                      passProps: { resaleSubmissionID: internalID },
-                    })
-                  }
+                  onPress={() => navigate(`/my-collection/resale-submissions/${internalID}/edit`)}
                 >
                   Edit listing
                 </Button>

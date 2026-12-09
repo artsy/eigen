@@ -2,7 +2,6 @@ import { Pill, useSpace } from "@artsy/palette-mobile"
 import { BACK_BUTTON_SIZE_SIZE } from "app/Components/constants"
 import { BucketResults } from "app/Scenes/CityGuide/utils/bucketCityResults"
 import { cityTabs, tabHasResults } from "app/Scenes/CityGuide/utils/cityTabs"
-import { MapTab } from "app/Scenes/CityGuide/utils/types"
 import React, { useEffect, useMemo } from "react"
 import { ScrollView } from "react-native"
 import Animated, {
@@ -14,6 +13,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
+import type { MapTab } from "app/Scenes/CityGuide/utils/types"
 
 interface CityFilterPillsProps {
   selectedTabId: MapTab["id"]

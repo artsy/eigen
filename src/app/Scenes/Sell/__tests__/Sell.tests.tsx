@@ -25,6 +25,8 @@ jest.mock("app/utils/getConvertedImageUrlFromS3", () => ({
 
 jest.mock("app/utils/requestPhotos", () => ({ showPhotoActionSheet: jest.fn() }))
 
+jest.mock("app/utils/validatePhoneNumber", () => ({ validatePhoneNumber: jest.fn(() => true) }))
+
 jest.mock("app/utils/googleMaps", () => ({
   getLocationPredictions: jest.fn(),
   getLocationDetails: jest.fn(),
@@ -100,6 +102,11 @@ const resaleSubmissionFor = (artworkID: string) => ({
   recommendedPriceMax: null,
   conditionPhotos: [],
   notes: null,
+  condition: null,
+  priceListed: null,
+  packaging: null,
+  packer: null,
+  courierHandoff: null,
   ...RESALE_SUBMISSIONS[artworkID],
 })
 
@@ -174,7 +181,11 @@ const resolveVerify = async (view: SellView, failedIDs: string[] = []) => {
 }
 
 /** Answers a save from Step 2 or 3, and returns what it sent */
-const resolveSave = async (view: SellView, outcome: "success" | "failure" = "success") => {
+const resolveSave = async (
+  view: SellView,
+  outcome: "success" | "failure" = "success",
+  savedSubmission: object = {}
+) => {
   await waitFor(() => expect(operationNames(view)).toContain("useUpdateResaleSubmissionMutation"))
   const { input } = view.env.mock.getMostRecentOperation().request.variables
 
@@ -182,7 +193,7 @@ const resolveSave = async (view: SellView, outcome: "success" | "failure" = "suc
     UpdateResaleSubmissionPayload: () => ({
       resaleSubmissionOrError:
         outcome === "success"
-          ? { __typename: "UpdateResaleSubmissionSuccess" }
+          ? { __typename: "UpdateResaleSubmissionSuccess", resaleSubmission: savedSubmission }
           : { __typename: "UpdateResaleSubmissionFailure", mutationError: { message: "Nope" } },
     }),
   })
@@ -207,11 +218,12 @@ const resolveWhenPending = async (
 
 // Steps 2 and 3 load the active resale submission and its work. The shared ids keep generated
 // ones from overwriting another work or submission in step 1.
-const activeWorkResolvers = (artwork: ActiveArtwork) => ({
+const activeWorkResolvers = (artwork: ActiveArtwork, submission: object = {}) => ({
   Me: () => ({ id: "me" }),
   ResaleSubmission: () => ({
     id: `submission-${artwork.internalID}`,
     ...resaleSubmissionFor(artwork.internalID),
+    ...submission,
   }),
   Artwork: () => ({ id: artwork.internalID, ...artwork }),
 })
@@ -220,9 +232,12 @@ const resolveActiveArtwork = (view: SellView, artwork: ActiveArtwork) =>
   resolveWhenPending(view, "ConditionQuery", activeWorkResolvers(artwork))
 
 // Step 3 also loads the saved addresses, which the earlier steps never asked for
-const resolveLocationStep = (view: SellView, artwork: ActiveArtwork) =>
+const resolveLocationStep = (view: SellView, artwork: ActiveArtwork, submission: object = {}) =>
   resolveWhenPending(view, "LocationAndContactQuery", {
-    ...activeWorkResolvers(artwork),
+    ...activeWorkResolvers(artwork, {
+      priceListed: { major: 3200, display: "US$3,200" },
+      ...submission,
+    }),
     // A fixed id lets a saved address update this list
     Me: () => ({ id: "me", addressConnection: { edges: [{ node: SAVED_ADDRESS }] } }),
   })
@@ -271,6 +286,203 @@ describe("Sell", () => {
     expect(await screen.findByText("Step 2 · Condition & Price")).toBeOnTheScreen()
     expect(screen.getByLabelText("Step 2 of 3")).toBeOnTheScreen()
     expect(screen.queryByText("Step 1 · Decide Which Works to Sell")).not.toBeOnTheScreen()
+  })
+
+  describe("editing a listing", () => {
+    const artwork = { internalID: "id-a2", artistNames: "Artist A" }
+    const savedAnswers = {
+      condition: { value: "GOOD" },
+      priceListed: { major: 3200 },
+      notes: "Signed on the back",
+      packaging: "FRAMED",
+      packer: "SELLER",
+      courierHandoff: "COURIER_PICKUP",
+      missingRequirements: [],
+    }
+    const OTHER_ADDRESS = {
+      ...SAVED_ADDRESS,
+      internalID: "address-2",
+      addressLine1: "1 Main St",
+      isDefault: false,
+    }
+
+    const renderEditListing = (submission: object = {}) =>
+      renderWithRelay(
+        {
+          ...activeWorkResolvers(artwork, { ...savedAnswers, ...submission }),
+          Me: () => ({
+            id: "me",
+            addressConnection: { edges: [{ node: SAVED_ADDRESS }, { node: OTHER_ADDRESS }] },
+          }),
+        },
+        { resaleSubmissionID: "resaleSubmission-id-a2", editing: true }
+      )
+
+    const saveChanges = async () => {
+      await waitFor(() => expect(screen.getByText("Save changes")).toBeEnabled())
+      await fireEvent.press(screen.getByText("Save changes"))
+    }
+
+    it("shows the condition, price and shipping answers on one screen, filled in", async () => {
+      await renderEditListing()
+
+      expect(await screen.findByText("Edit listing")).toBeOnTheScreen()
+      expect(screen.queryByLabelText("Step 2 of 3")).not.toBeOnTheScreen()
+      expect(screen.queryByText(/^Step \d ·/)).not.toBeOnTheScreen()
+      // The submission can’t store a phone number yet
+      expect(screen.queryByLabelText("Mobile number")).not.toBeOnTheScreen()
+
+      expect(screen.getByRole("radio", { name: /^Good\./ })).toBeChecked()
+      expect(screen.getByLabelText("Asking price")).toHaveDisplayValue("3,200")
+      expect(screen.getByLabelText("Notes")).toHaveDisplayValue("Signed on the back")
+      for (const option of [/^Framed\./, /^I’ll pack it\./, /^Courier needs to collect\./]) {
+        expect(screen.getByRole("radio", { name: option })).toBeChecked()
+      }
+    })
+
+    it("saves both steps in one call, without replacing the saved address, then closes", async () => {
+      const view = await renderEditListing()
+
+      await fireEvent.press(await screen.findByRole("radio", { name: /^Rolled\./ }))
+      await fireEvent.changeText(screen.getByLabelText("Asking price"), "3500")
+      await saveChanges()
+
+      expect(await resolveSave(view)).toEqual({
+        id: "resaleSubmission-id-a2",
+        condition: "GOOD",
+        notes: "Signed on the back",
+        priceListed: "3500",
+        packaging: "ROLLED",
+        packer: "SELLER",
+        courierHandoff: "COURIER_PICKUP",
+      })
+      await waitFor(() => expect(dismissModal).toHaveBeenCalledTimes(1))
+      expect(mockShowToast).toHaveBeenCalledWith("Your listing has been updated.", "bottom")
+    })
+
+    it("sends the address the seller picks", async () => {
+      const view = await renderEditListing()
+
+      await fireEvent.press(await screen.findByRole("radio", { name: /^Collector, 1 Main St/ }))
+      await saveChanges()
+
+      expect(await resolveSave(view)).toMatchObject({ userAddressID: "address-2" })
+    })
+
+    it("sends the default address when the submission has none", async () => {
+      const view = await renderEditListing({ missingRequirements: ["user_address_id"] })
+
+      await waitFor(() =>
+        expect(screen.getByRole("radio", { name: /^Collector, 401 Broadway/ })).toBeChecked()
+      )
+      await saveChanges()
+
+      expect(await resolveSave(view)).toMatchObject({ userAddressID: "address-1" })
+    })
+
+    it("saves an auction work without a price or shipping answers", async () => {
+      const view = await renderEditListing({
+        channel: "AUCTION",
+        priceListed: null,
+        packaging: null,
+        packer: null,
+        courierHandoff: null,
+      })
+
+      await fireEvent.press(await screen.findByRole("radio", { name: /^Fair\./ }))
+      expect(screen.queryByLabelText("Asking price")).not.toBeOnTheScreen()
+      await saveChanges()
+
+      expect(await resolveSave(view)).toEqual({
+        id: "resaleSubmission-id-a2",
+        condition: "FAIR",
+        notes: "Signed on the back",
+      })
+    })
+
+    it("stays open with the answers when the save fails", async () => {
+      const view = await renderEditListing()
+
+      await fireEvent.changeText(await screen.findByLabelText("Asking price"), "3500")
+      await saveChanges()
+      await resolveSave(view, "failure")
+
+      await waitFor(() => expect(mockShowToast).toHaveBeenCalled())
+      expect(dismissModal).not.toHaveBeenCalled()
+      expect(screen.getByLabelText("Asking price")).toHaveDisplayValue("3,500")
+    })
+
+    it("closes straight away without changes", async () => {
+      const alertSpy = jest.spyOn(Alert, "alert")
+      await renderEditListing()
+
+      await fireEvent.press(await screen.findByLabelText("Close"))
+
+      expect(alertSpy).not.toHaveBeenCalled()
+      expect(dismissModal).toHaveBeenCalledTimes(1)
+    })
+
+    it("asks before closing with unsaved changes", async () => {
+      const alertSpy = jest.spyOn(Alert, "alert")
+      await renderEditListing()
+
+      await fireEvent.press(await screen.findByRole("radio", { name: /^Rolled\./ }))
+      await fireEvent.press(screen.getByLabelText("Close"))
+
+      expect(alertSpy).toHaveBeenCalledWith(
+        "Leave without saving?",
+        "Your changes to this listing won’t be saved.",
+        expect.any(Array)
+      )
+      expect(dismissModal).not.toHaveBeenCalled()
+    })
+
+    it("can’t be closed while it saves", async () => {
+      const alertSpy = jest.spyOn(Alert, "alert")
+      const view = await renderEditListing()
+
+      await fireEvent.press(await screen.findByRole("radio", { name: /^Rolled\./ }))
+      await saveChanges()
+      await waitFor(() =>
+        expect(operationNames(view)).toContain("useUpdateResaleSubmissionMutation")
+      )
+      await fireEvent.press(screen.getByLabelText("Close"))
+
+      expect(alertSpy).not.toHaveBeenCalled()
+      expect(dismissModal).not.toHaveBeenCalled()
+    })
+  })
+
+  it("fills steps 2 and 3 in with the answers saved on the submission", async () => {
+    const savedAnswers = {
+      condition: { value: "GOOD" },
+      priceListed: { major: 3200 },
+      notes: "Signed on the back",
+      packaging: "FRAMED",
+      packer: "SELLER",
+      courierHandoff: "COURIER_PICKUP",
+    }
+    const artwork = { internalID: "id-a2", artistNames: "Artist A" }
+    const view = await renderWithRelay(activeWorkResolvers(artwork, savedAnswers), {
+      resaleSubmissionID: "resaleSubmission-id-a2",
+    })
+
+    expect(await screen.findByRole("radio", { name: /^Good\./ })).toBeChecked()
+    expect(screen.getByLabelText("Asking price")).toHaveDisplayValue("3,200")
+    expect(screen.getByLabelText("Notes")).toHaveDisplayValue("Signed on the back")
+    await fireEvent.press(screen.getByText("Confirm Listing Price"))
+    expect(await resolveSave(view)).toEqual({
+      id: "resaleSubmission-id-a2",
+      condition: "GOOD",
+      notes: "Signed on the back",
+      priceListed: "3200",
+    })
+
+    await resolveLocationStep(view, artwork, savedAnswers)
+    for (const option of [/^Framed\./, /^I’ll pack it\./, /^Courier needs to collect\./]) {
+      await waitFor(() => expect(screen.getByRole("radio", { name: option })).toBeChecked())
+    }
+    await waitFor(() => expect(screen.getByText("List Artwork")).toBeEnabled())
   })
 
   it("asks for confirmation before closing a flow opened on the second step", async () => {
@@ -487,17 +699,55 @@ describe("Sell", () => {
     await fireEvent.changeText(screen.getByLabelText("Mobile number"), "555 0199")
     await waitFor(() => expect(screen.getByText("List Artwork")).toBeEnabled())
     await fireEvent.press(screen.getByText("List Artwork"))
-    expect(await resolveSave(view)).toEqual({
+    expect(
+      await resolveSave(view, "success", {
+        // The same record step 3 loaded, now with the step 2 and 3 answers
+        id: "submission-id-a2",
+        ...resaleSubmissionFor("id-a2"),
+        priceListed: { major: 3200, display: "US$3,200" },
+        condition: { value: "EXCELLENT" },
+        packaging: "FRAMED",
+        packer: "COURIER",
+        courierHandoff: "COURIER_PICKUP",
+      })
+    ).toEqual({
       id: "resaleSubmission-id-a2",
+      userAddressID: "address-1",
       packaging: "FRAMED",
       packer: "COURIER",
       courierHandoff: "COURIER_PICKUP",
     })
     expect(await screen.findByText("Your listing is live!")).toBeOnTheScreen()
     expect(screen.getByText("Artist A’s Work A has been submitted for sale.")).toBeOnTheScreen()
+    expect(screen.getByText("US$3,200")).toBeOnTheScreen()
+
+    // The summary stays closed until the seller opens it
+    expect(screen.queryByText("Pickup location")).not.toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole("button", { name: "Your Listing Summary" }))
+    const summaryRows = {
+      Channel: "Artsy Listing",
+      Condition: "Excellent",
+      "Asking price": "US$3,200",
+      "You’ll receive": "US$2,720",
+      Shipping: "Courier needs to collect",
+      Packing: "Courier packs",
+      Framing: "Framed",
+      "Pickup location": "401 Broadway, New York, NY",
+    }
+    Object.entries(summaryRows).forEach(([label, value]) => {
+      expect(screen.getByLabelText(`${label}: ${value}`)).toBeOnTheScreen()
+    })
 
     await fireEvent.press(screen.getByText("Return to My Collection"))
     expect(goBack).toHaveBeenCalledTimes(1)
+
+    // The listing opens once the Sell modal has closed
+    await fireEvent.press(screen.getByText("View listing"))
+    expect(navigate).not.toHaveBeenCalled()
+    jest.mocked(dismissModal).mock.calls.at(-1)?.[0]?.()
+    expect(navigate).toHaveBeenCalledWith(
+      "/my-collection/resale-submissions/resaleSubmission-id-a2"
+    )
   })
 
   it("shows an error on step 2 when the submission is no longer accepted", async () => {
@@ -1013,7 +1263,7 @@ describe("Sell", () => {
       })
     })
 
-    it("shows the edited notes when step 2 opens again after a save", async () => {
+    it("shows the saved answers when step 2 opens again after a save", async () => {
       const alertSpy = jest.spyOn(Alert, "alert")
       const view = await renderSell()
       await openStepWithSavedPhotos(view, [], { notes: "Signed on the back" })
@@ -1030,24 +1280,30 @@ describe("Sell", () => {
             resaleSubmission: {
               id: "submission-id-b4",
               ...resaleSubmissionFor("id-b4"),
+              condition: { value: "FAIR" },
               notes: "Small tear",
             },
           },
         }),
       })
-      await resolveLocationStep(view, { internalID: "id-b4", artistNames: "Artist C" })
+      // Step 3 loads the same submission, so it must hold the saved answers too
+      await resolveLocationStep(
+        view,
+        { internalID: "id-b4", artistNames: "Artist C" },
+        { condition: { value: "FAIR" }, notes: "Small tear" }
+      )
       await screen.findByText("Step 3 · Location & Contact")
 
       await fireEvent.press(screen.getByLabelText("Go back"))
       await screen.findByText("Step 2 · Condition")
-      // The rating isn't prefilled yet, so leaving still asks
+      // Every answer is saved, so leaving loses nothing and doesn't ask
       await fireEvent.press(screen.getByLabelText("Go back"))
-      const buttons = alertSpy.mock.calls[0][2]!
-      await act(() => buttons.find((button) => button.text === "Go back")?.onPress?.())
+      expect(alertSpy).not.toHaveBeenCalled()
 
-      // Step 2 opens again from the Relay store, which must hold the saved notes
+      // Step 2 opens again from the Relay store, which must hold the saved answers
       await fireEvent.press(await screen.findByText("Start Submission"))
       expect(await screen.findByLabelText("Notes")).toHaveDisplayValue("Small tear")
+      expect(screen.getByRole("radio", { name: /^Fair\./ })).toBeChecked()
     })
 
     it("leaves step 2 without asking when only saved photos are there", async () => {
@@ -1093,6 +1349,7 @@ describe("Sell", () => {
 
     expect(await resolveSave(view, "failure")).toEqual({
       id: "resaleSubmission-id-a2",
+      userAddressID: "address-1",
       packaging: "NO_PREFERENCE",
       packer: "NO_PREFERENCE",
       courierHandoff: "NO_PREFERENCE",
@@ -1136,6 +1393,10 @@ describe("Sell", () => {
 
     await fireEvent.changeText(screen.getByLabelText("Mobile number"), "555 0199")
     await fireEvent.press(screen.getByText("Submit for Review"))
+    expect(await resolveSave(view)).toEqual({
+      id: "resaleSubmission-id-b4",
+      userAddressID: "address-1",
+    })
     expect(await screen.findByText("Submitted!")).toBeOnTheScreen()
     expect(screen.getByText(/One of our specialists will reach out/)).toBeOnTheScreen()
   })
@@ -1172,9 +1433,16 @@ describe("Sell", () => {
     await fireEvent.press(screen.getByTestId("sell-street-address"))
     await fireEvent.changeText(await screen.findByLabelText("Search addresses"), "1 Main")
     await fireEvent.press(await screen.findByText(NEW_PLACE.name))
+    expect(screen.getByText("Save Address")).toBeDisabled()
+    await fireEvent.changeText(screen.getByLabelText("Phone number"), "212 555 0100")
     await waitFor(() => expect(screen.getByText("Save Address")).toBeEnabled())
     await fireEvent.press(screen.getByText("Save Address"))
 
+    await waitFor(() =>
+      expect(
+        view.env.mock.getMostRecentOperation().request.variables.input.attributes
+      ).toMatchObject({ phoneNumber: "+1 (212) 555-0100", phoneNumberCountryCode: "US" })
+    )
     await resolveWhenPending(view, "useCreateUserAddressMutation", {
       CreateUserAddressPayload: () => ({
         me: {

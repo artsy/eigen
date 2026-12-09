@@ -23,11 +23,11 @@ describe("persisted queries", () => {
       },
     } as any
     beforeAll(() => {
-      // @ts-ignore
+      // @ts-expect-error still needed: type mismatch
       __DEV__ = false
     })
     afterAll(() => {
-      // @ts-ignore
+      // @ts-expect-error still needed: type mismatch
       __DEV__ = true
     })
     it(`will be retried if the query id was not recognized by MP`, async () => {
@@ -46,7 +46,7 @@ describe("persisted queries", () => {
           })
         }
       }
-      // @ts-ignore
+      // @ts-expect-error still needed: type mismatch
       await expect(persistedQueryMiddleware()(mockedErrorsNext)(request)).resolves.toMatchObject({
         json: { data: { success: true } },
       })

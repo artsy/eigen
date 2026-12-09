@@ -1,13 +1,3 @@
-/** An enum for the different hard-coded routes in Emission */
-export enum Router {
-  /** The screen showing your consignments */
-  SellingOverview = "/user/selling",
-  /** Artsy Privacy Policy */
-  PrivacyPage = "/privacy",
-  /** Artsy TOS */
-  TermsOfService = "/terms",
-}
-
 export interface PartialShowForRouting {
   is_fair_booth: boolean | null | undefined
   slug: string

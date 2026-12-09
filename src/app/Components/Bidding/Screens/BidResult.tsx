@@ -6,7 +6,6 @@ import { BidFlowContextStore } from "app/Components/Bidding/Context/BidFlowConte
 import { Markdown } from "app/Components/Markdown"
 import { MarkdownText } from "app/Components/MarkdownText/MarkdownText"
 import { NavigationHeader } from "app/Components/NavigationHeader"
-import { BiddingNavigationStackParams } from "app/Navigation/AuthenticatedRoutes/BiddingNavigator"
 import { unsafe__getEnvironment } from "app/store/GlobalStore"
 // eslint-disable-next-line no-restricted-imports
 import { dismissModal, navigate } from "app/system/navigation/navigate"
@@ -16,6 +15,7 @@ import { useEffect } from "react"
 import { Image, ImageRequireSource } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { graphql, useFragment } from "react-relay"
+import type { BiddingNavigationStackParams } from "app/Navigation/AuthenticatedRoutes/BiddingNavigator"
 
 const SHOW_TIMER_STATUSES = ["WINNING", "OUTBID", "RESERVE_NOT_MET"]
 

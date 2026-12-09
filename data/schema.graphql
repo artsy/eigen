@@ -3960,9 +3960,19 @@ type ArtnetArtwork {
   deleteInFlight: Boolean
 
   """
+  Artnet's own description of the artwork, which can differ from the inventory description.
+  """
+  description: String
+
+  """
   Where Artnet probably does not hold what this record says it does, judged per field by the latest push that asserted it. Null once every field's latest push has come back cleanly.
   """
   drift: ArtnetDrift
+
+  """
+  Artnet's Exclude Artwork? setting: true keeps the artwork off the artists and artworks tabs of the member site. It still shows under any exhibition or art fair it is assigned to.
+  """
+  excludeFromAllArtworks: Boolean
 
   """
   Artnet holds images the Artsy artwork does not. `syncImages` then does nothing, and Artnet's images change only through `addImageIDs`, `removeImageIDs` and `uploadImageS3Locations` on `updateArtnetArtwork`.
@@ -13906,6 +13916,11 @@ input CreateArtnetArtworkMutationInput {
   """
   artworkID: String!
   clientMutationId: String
+
+  """
+  Artnet's Exclude Artwork? setting: true keeps the artwork off the artists and artworks tabs of the member site. Omit for the default (not excluded).
+  """
+  excludeFromAllArtworks: Boolean
 
   """
   Whether Artnet should publish the artwork once created.
@@ -28378,7 +28393,7 @@ type Mutation {
   updateArtistStoryVideo(input: updateArtistStoryVideoInput!): updateArtistStoryVideoPayload
 
   """
-  Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `primaryMedium`, `additionalMediums`, `materials`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations` or `copyImageIDs` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
+  Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `primaryMedium`, `additionalMediums`, `materials`, `description`, `excludeFromAllArtworks`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations` or `copyImageIDs` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
   """
   updateArtnetArtwork(input: UpdateArtnetArtworkMutationInput!): UpdateArtnetArtworkMutationPayload
 
@@ -37807,9 +37822,12 @@ enum ResaleSubmissionPacker {
 }
 
 enum ResaleSubmissionRejectionReason {
+  ARTIST_NOT_PRIORITIZED
   MEDIUM_NOT_SUPPORTED
   NOT_PURCHASED_ON_ARTSY
   OUTSIDE_US
+  SIZE_NOT_SUPPORTED
+  VALUE_BELOW_AUCTION_THRESHOLD
 }
 
 enum ResaleSubmissionSorts {
@@ -41210,9 +41228,19 @@ input UpdateArtnetArtworkMutationInput {
   copyImageIDs: [String!]
 
   """
+  Artnet's own description of the artwork, replacing what Artnet holds. Omit to leave it unchanged.
+  """
+  description: String
+
+  """
   Edition set IDs that a price or availability in `syncFields` applies to. Only those editions take the inventory value; the others, and the artwork's own price and status, stay as Artnet has them. Omit to apply to all.
   """
   editionSetIDs: [String!]
+
+  """
+  Artnet's Exclude Artwork? setting. True keeps the artwork off the artists and artworks tabs of the member site (it still shows under any exhibition or art fair it is assigned to); false turns it back on. Omit to leave it unchanged.
+  """
+  excludeFromAllArtworks: Boolean
 
   """
   The ID of the ArtnetArtwork.

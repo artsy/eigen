@@ -12,7 +12,6 @@ type ScrollContext = {
   horizontal: boolean
 }
 
-// @ts-expect-error
 const ScrollViewContext: React.Context<ScrollContext> = ScrollView.Context
 
 interface State {

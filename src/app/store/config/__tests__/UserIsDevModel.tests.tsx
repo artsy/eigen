@@ -8,11 +8,11 @@ const getState = () => {
 describe("UserIsDevModel", () => {
   // we need to play with `__DEV__` here, so we set it before each and we restore after all.
   beforeEach(() => {
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     global.__DEV__ = false
   })
   afterAll(() => {
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     global.__DEV__ = true
   })
 
@@ -21,7 +21,7 @@ describe("UserIsDevModel", () => {
   })
 
   it("is true when developing", () => {
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     global.__DEV__ = true
     expect(getState().value).toEqual(true)
   })
@@ -61,7 +61,7 @@ describe("UserIsDevModel", () => {
   })
 
   it("is can be flipped 2", () => {
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     global.__DEV__ = true
     expect(getState().value).toEqual(true)
 

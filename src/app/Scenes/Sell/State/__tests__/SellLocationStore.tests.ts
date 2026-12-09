@@ -25,4 +25,18 @@ describe("SellLocationStore", () => {
     store.getActions().setAddress({ ...ADDRESS, phoneNumber: "555 0123" })
     expect(store.getState().phoneNumber).toBe("555 0199")
   })
+
+  it("tells an address the seller picked from the default filled in for them", () => {
+    const store = createStore(sellLocationStoreModel)
+
+    store.getActions().setAddress(ADDRESS)
+    expect(store.getState().addressPicked).toBe(false)
+
+    store.getActions().pickAddress({ ...ADDRESS, internalID: "address-2" })
+    expect(store.getState()).toMatchObject({
+      address: { internalID: "address-2" },
+      addressPicked: true,
+      phoneNumber: "555 0100",
+    })
+  })
 })

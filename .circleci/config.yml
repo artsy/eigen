@@ -47,6 +47,12 @@ commands:
             # Native npm dependency changes still show up in ios/Podfile.lock (used for Android too).
             scripts/ci/generate-manifest.js .manifests/native_code '^ios/Podfile' '^Gemfile' '^dist/' '^ios/Artsy' '^patches/react-native' '^keys\.example\.json$'
             scripts/ci/generate-manifest.js .manifests/android_native '^android/' '^ios/Podfile\.lock$' '^patches/react-native' '^keys\.example\.json$'
+  notify-main-failure:
+    steps:
+      - run:
+          name: "Alert #mobile-alerts if this failed on main"
+          when: on_fail
+          command: ./scripts/ci/notify-main-failure
   setup-env-file:
     steps:
       - run:
@@ -59,9 +65,35 @@ commands:
           command: scripts/setup/setup-awscli
   install-node-modules:
     steps:
+      # The orb only caches Yarn's zip archives, so every job still spends ~30s linking them into
+      # node_modules. Cache the linked node_modules too and skip the install when it matches.
+      # `node_modules_cache_key` (a pipeline parameter) checksums `.manifests/node_modules`, which
+      # covers yarn.lock, package.json and patches/.
+      # The Node version and arch are in the key because the linked tree depends on them.
+      - run:
+          name: Record Node version for the node_modules cache key
+          command: node --version > /tmp/node-version
+      - restore_cache:
+          name: Restore linked node_modules
+          keys:
+            - << pipeline.parameters.node_modules_cache_key >>-linked-{{ arch }}-{{ checksum "/tmp/node-version" }}-{{ checksum ".yarnrc.yml" }}
       - node/install-packages:
           pkg-manager: yarn-berry
           cache-version: << pipeline.parameters.node_modules_cache_key >>
+          # On a hit, still run the root postinstall (metaflags.json, Echo) as `yarn install` would.
+          override-ci-command: |
+            if [ -f node_modules/.yarn-state.yml ] && [ -f .yarn/install-state.gz ]; then
+              echo "Linked node_modules restored from cache, skipping yarn install"
+              yarn run postinstall
+            else
+              yarn install --immutable
+            fi
+      - save_cache:
+          name: Save linked node_modules
+          key: << pipeline.parameters.node_modules_cache_key >>-linked-{{ arch }}-{{ checksum "/tmp/node-version" }}-{{ checksum ".yarnrc.yml" }}
+          paths:
+            - node_modules
+            - .yarn/install-state.gz
   run-relay-compiler:
     steps:
       - run:
@@ -221,13 +253,20 @@ commands:
       - android/save_gradle_cache
 jobs:
   detect-secrets:
+    parameters:
+      # "changed" checks the files a PR changed; "all" checks every tracked file (nightly on main).
+      scope:
+        type: enum
+        enum: ["changed", "all"]
+        default: "changed"
     docker:
       - image: artsy/detect-secrets:ci # pragma: allowlist secret
     resource_class: small
     working_directory: /usr/src/app
     steps:
       - checkout
-      - run: ./scripts/detect-secrets/secrets-check-all
+      - run: ./scripts/detect-secrets/secrets-check-<< parameters.scope >>
+      - notify-main-failure
 
   run-nightly-tasks:
     environment:
@@ -315,6 +354,7 @@ jobs:
       #     command: |
       #       echo "Triggering Expo updates deployment..."
       #       ./scripts/deploys/expo-updates/deploy-to-expo-updates staging
+      - notify-main-failure
 
   test-js:
     parallelism: 6
@@ -361,6 +401,21 @@ jobs:
               echo "No warm Jest transform cache for $CACHE_ID, using 2 workers"
             fi
             SHARD=$(expr $CIRCLE_NODE_INDEX + 1)/$CIRCLE_NODE_TOTAL
+            # On PR branches, only run tests related to the files the branch changed. main, the echo
+            # workflow and branches touching global test setup still run everything.
+            # Passed inline: CircleCI writes a boolean parameter as true/false in a command, but
+            # not reliably as "true" in `environment:`.
+            SCOPE=$(FORCE_ALL_TESTS="<< pipeline.parameters.run_workflow_build-run-tests-for-echo >>" scripts/ci/test-js-scope)
+            SCOPE_ARGS=""
+            if [ "$SCOPE" = "all" ]; then
+              echo "Running the full suite"
+            else
+              echo "Running tests related to changes since $SCOPE"
+              SCOPE_ARGS="--changedSince=$SCOPE --passWithNoTests"
+              # A partial run must not save the transform cache below: caches are immutable, so a
+              # partly filled one would stay for its key and be marked warm.
+              touch .partial-test-run
+            fi
             echo "Running shard $SHARD with $WORKERS workers"
             # Jest's own --shard instead of `circleci tests split --split-by=timings`: junit testcase
             # times leave out per-file module load/transform (most of the cost here), so timing-based
@@ -368,22 +423,33 @@ jobs:
             yarn jest --ci --forceExit --logHeapUsage \
               --maxWorkers=$WORKERS --workerIdleMemoryLimit=1.5G \
               --reporters=default --reporters=jest-junit \
-              --shard=$SHARD
+              --shard=$SHARD $SCOPE_ARGS
             # Only reached if Jest passed; marks the cache as warm for this exact key.
-            mkdir -p .cache/jest && echo "$CACHE_ID" > .cache/jest/.cache-id
+            if [ "$SCOPE" = "all" ]; then
+              mkdir -p .cache/jest && echo "$CACHE_ID" > .cache/jest/.cache-id
+            fi
           environment:
             JEST_JUNIT_OUTPUT_DIR: ./reports/junit/
             # jest-junit compares this against the string "true"; quoted so YAML doesn't turn it
             # into a boolean, which CircleCI doesn't pass through as "true".
             JEST_JUNIT_UNIQUE_OUTPUT_NAME: "true"
+      - store_test_results:
+          path: ./reports/junit/
+      - run:
+          name: Skip saving the Jest cache after a partial run
+          command: |
+            if [ -f .partial-test-run ]; then
+              circleci-agent step halt
+            fi
       # All shards race to save the same key; the first one wins and the rest skip. Only shards
       # whose tests passed save, so a crashed shard can't lock in a partial cache.
       - save_cache:
           key: << pipeline.parameters.jest_cache_key >>-<< pipeline.parameters.node_version >>-{{ checksum ".manifests/js_transform" }}
           paths:
             - .cache/jest
-      - store_test_results:
-          path: ./reports/junit/
+      # Halted above only after a partial run, which only happens on PR branches, so on main this
+      # still runs when an earlier step fails.
+      - notify-main-failure
 
   update-metaphysics:
     executor:
@@ -423,6 +489,7 @@ jobs:
       - run:
           name: Danger
           command: yarn danger ci --verbose
+      - notify-main-failure
 
   check-flags:
     environment:
@@ -463,6 +530,7 @@ jobs:
           key: << pipeline.parameters.ios_native_code_cache_prefix >>-{{ checksum ".manifests/native_code" }}
           paths:
             - xcode_test_raw.log
+      - notify-main-failure
 
   build-test-app-android:
     docker:
@@ -479,6 +547,7 @@ jobs:
           key: << pipeline.parameters.android_native_cache_key >>
           paths:
             - build-success.log
+      - notify-main-failure
 
 parameters:
   xcode_version:
@@ -532,6 +601,10 @@ workflows:
               only:
                 - main
     jobs:
+      # PRs only check the files they change, so rescan everything once a day.
+      - detect-secrets:
+          name: detect-secrets-all
+          scope: all
       - nightly-create-next-version
       - run-nightly-tasks
       - run-native-tests-android
@@ -555,7 +628,10 @@ workflows:
   test-build-deploy:
     when: << pipeline.parameters.run_workflow_test-build-deploy >>
     jobs:
+      # The explicit name keeps the required "ci/circleci: detect-secrets" check. Without it,
+      # CircleCI numbers the two uses of this job (detect-secrets-1, detect-secrets-2).
       - detect-secrets:
+          name: detect-secrets
           <<: *ignore_main_branches
 
       - check-code:
