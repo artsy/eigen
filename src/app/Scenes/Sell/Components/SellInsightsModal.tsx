@@ -35,7 +35,9 @@ export const SellInsightsModal: React.FC<SellInsightsModalProps> = ({
     >
       <Flex flex={1} bg="mono0" style={{ paddingTop: top }}>
         <Flex flexDirection="row" alignItems="center" justifyContent="space-between" px={2} py={1}>
-          <Text variant="sm-display">Insights</Text>
+          <Text variant="sm-display" accessibilityRole="header">
+            Insights
+          </Text>
           <Touchable
             accessibilityRole="button"
             accessibilityLabel="Close insights"

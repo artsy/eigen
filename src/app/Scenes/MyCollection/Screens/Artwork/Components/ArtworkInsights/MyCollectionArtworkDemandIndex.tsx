@@ -5,7 +5,7 @@ import { MyCollectionArtworkDemandIndex_artwork$key } from "__generated__/MyColl
 import { MyCollectionArtworkDemandIndex_artworkPriceInsights$key } from "__generated__/MyCollectionArtworkDemandIndex_artworkPriceInsights.graphql"
 import { InfoButton } from "app/Components/Buttons/InfoButton"
 import HighDemandIcon from "app/Components/Icons/HighDemandIcon"
-import { getDemandIndex } from "app/utils/demandIndex"
+import { DEMAND_INDEX_MAX, getDemandIndex } from "app/utils/demandIndex"
 import { DimensionValue } from "react-native"
 import LinearGradient from "react-native-linear-gradient"
 import { graphql, useFragment } from "react-relay"
@@ -77,7 +77,7 @@ const DemandRankScale: React.FC<{
           0.0
         </Text>
         <Text variant="xs" color="mono60">
-          10.0
+          {DEMAND_INDEX_MAX.toFixed(1)}
         </Text>
       </Flex>
     </>

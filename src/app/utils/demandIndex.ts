@@ -12,7 +12,7 @@ export const getDemandIndex = (demandRank: number) => {
     label: score.toFixed(1) === "10.0" ? "9.9" : score.toFixed(1),
     color: (score >= 7 ? "blue100" : "mono60") as Color,
     /** How far along the 0 to 10 bar the score sits */
-    percent: Math.min(score * DEMAND_INDEX_MAX, 100),
+    percent: Math.min((score / DEMAND_INDEX_MAX) * 100, 100),
     isHighDemand: score >= 9,
   }
 }

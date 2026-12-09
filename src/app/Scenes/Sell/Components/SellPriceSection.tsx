@@ -1,11 +1,12 @@
 import { Flex, Text, Touchable } from "@artsy/palette-mobile"
-import { SellInsightsModal_artwork$key } from "__generated__/SellInsightsModal_artwork.graphql"
+import { SellPriceSection_artwork$key } from "__generated__/SellPriceSection_artwork.graphql"
 import { MoneyInput } from "app/Components/Input/MoneyInput/MoneyInput"
 import { SellFeeInfoBottomSheet } from "app/Scenes/Sell/Components/SellFeeInfoBottomSheet"
 import { SellInsightsModal } from "app/Scenes/Sell/Components/SellInsightsModal"
 import { SellPayoutBreakdown } from "app/Scenes/Sell/Components/SellPayoutBreakdown"
 import { SellConditionStore } from "app/Scenes/Sell/State/SellConditionStore"
 import { useState } from "react"
+import { graphql, useFragment } from "react-relay"
 
 // Under US$1B, and well inside what Number holds exactly
 const MAX_PRICE_LENGTH = "999,999,999".length
@@ -13,17 +14,17 @@ const MAX_PRICE_LENGTH = "999,999,999".length
 const UNIT_WIDTH = 70
 
 interface SellPriceSectionProps {
-  artwork: SellInsightsModal_artwork$key
-  artistNames: string | null | undefined
+  artwork: SellPriceSection_artwork$key
   /** From the resale submission; the recommendation is hidden without one */
   recommendedPriceRange: string | null
 }
 
 export const SellPriceSection: React.FC<SellPriceSectionProps> = ({
   artwork,
-  artistNames,
   recommendedPriceRange,
 }) => {
+  const data = useFragment(fragment, artwork)
+  const { artistNames } = data
   const { rating, askingPrice } = SellConditionStore.useStoreState((state) => state)
   const setAskingPrice = SellConditionStore.useStoreActions((actions) => actions.setAskingPrice)
   const [showFeeInfo, setShowFeeInfo] = useState(false)
@@ -61,7 +62,8 @@ export const SellPriceSection: React.FC<SellPriceSectionProps> = ({
 
             <Flex alignItems="flex-end">
               <Touchable
-                accessibilityRole="link"
+                // Opens the insights panel rather than another screen
+                accessibilityRole="button"
                 disabled={disabled}
                 onPress={() => setShowInsights(true)}
               >
@@ -95,7 +97,7 @@ export const SellPriceSection: React.FC<SellPriceSectionProps> = ({
       </Flex>
 
       <SellInsightsModal
-        artwork={artwork}
+        artwork={data}
         visible={showInsights}
         onDismiss={() => setShowInsights(false)}
       />
@@ -103,3 +105,10 @@ export const SellPriceSection: React.FC<SellPriceSectionProps> = ({
     </Flex>
   )
 }
+
+const fragment = graphql`
+  fragment SellPriceSection_artwork on Artwork {
+    artistNames
+    ...SellInsightsModal_artwork
+  }
+`

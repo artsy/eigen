@@ -29,17 +29,13 @@ interface TestPriceSectionProps {
 const { renderWithRelay } = setupTestWrapper<SellPriceSectionTestsQuery, TestPriceSectionProps>({
   Component: ({ artwork, rating = "FAIR", recommendedPriceRange = "US$2,800–3,600" }) => (
     <SellConditionStore.Provider runtimeModel={{ ...sellConditionStoreModel, rating }}>
-      <SellPriceSection
-        artwork={artwork!}
-        artistNames="Theo Bardsley"
-        recommendedPriceRange={recommendedPriceRange}
-      />
+      <SellPriceSection artwork={artwork!} recommendedPriceRange={recommendedPriceRange} />
     </SellConditionStore.Provider>
   ),
   query: graphql`
     query SellPriceSectionTestsQuery @relay_test_operation {
       artwork(id: "the-artwork") {
-        ...SellInsightsModal_artwork
+        ...SellPriceSection_artwork
       }
     }
   `,
