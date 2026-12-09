@@ -53,7 +53,10 @@ export const SellInsightsModal: React.FC<SellInsightsModalProps> = ({
           <Flex pt={2} gap={2}>
             <Flex gap={1}>
               <Text variant="md">
-                Insights about <Text color="blue100">{artist}</Text>
+                Insights about{" "}
+                <Text variant="md" color="blue100">
+                  {artist}
+                </Text>
               </Text>
               <Text variant="xs" color="mono60">
                 These insights combine your work’s price positioning with the broader auction market
