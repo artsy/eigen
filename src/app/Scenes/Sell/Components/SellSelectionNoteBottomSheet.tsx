@@ -3,6 +3,7 @@ import {
   Flex,
   Image,
   Join,
+  Separator,
   Text,
   Touchable,
   useColor,
@@ -117,6 +118,16 @@ export const SellSelectionNoteBottomSheet: React.FC<SellSelectionNoteBottomSheet
               </Join>
             </Flex>
           )}
+
+          <Flex gap={1}>
+            <Separator />
+            <Text variant="sm-display">Why can’t Artsy help with every work?</Text>
+            <Text variant="xs" color="mono60">
+              We review every work you submit individually against the channels we support today:
+            </Text>
+            <Separator />
+            <Text variant="xs">Unique works valued under US$20,000</Text>
+          </Flex>
 
           <Button block haptic variant="fillDark" disabled={!canProceed} onPress={onProceed}>
             Proceed to Listing

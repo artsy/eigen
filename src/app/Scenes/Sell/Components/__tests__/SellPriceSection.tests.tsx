@@ -58,6 +58,7 @@ describe("SellPriceSection", () => {
 
     expect(screen.getByText("US$2,800–3,600")).toBeOnTheScreen()
     expect(screen.getByText("Based on comparable sales by Theo Bardsley")).toBeOnTheScreen()
+    expect(screen.getByText(/This range reflects recent sales of similar works/)).toBeOnTheScreen()
   })
 
   it("hides the recommendation and the insights link without a range", async () => {

@@ -57,7 +57,7 @@ export const SellLocationFields: React.FC<SellLocationFieldsProps> = ({ me }) =>
         {value ? (
           <SellSelectedAddress address={value} onChange={() => setChoosing(true)} />
         ) : (
-          <SellAddNewAddressButton onPress={() => setAdding(true)} />
+          <SellAddNewAddressButton label="Add address" onPress={() => setAdding(true)} />
         )}
       </Flex>
 

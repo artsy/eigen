@@ -132,10 +132,10 @@ describe("SellLocationFields", () => {
     expect(screen.queryByText("Collector 1")).not.toBeOnTheScreen()
 
     await fireEvent.press(
-      within(screen.getByTestId("sell-address-field")).getByLabelText("Add new address")
+      within(screen.getByTestId("sell-address-field")).getByLabelText("Add address")
     )
 
-    expect(await screen.findByText("Add address")).toBeOnTheScreen()
+    expect(await screen.findByLabelText("Full name")).toBeOnTheScreen()
   })
 
   it("opens the add address form from the sheet", async () => {
@@ -146,6 +146,6 @@ describe("SellLocationFields", () => {
     await fireEvent.press(screen.getByLabelText("Change address"))
     await fireEvent.press(await screen.findByLabelText("Add new address"))
 
-    expect(await screen.findByText("Add address")).toBeOnTheScreen()
+    expect(await screen.findByLabelText("Full name")).toBeOnTheScreen()
   })
 })

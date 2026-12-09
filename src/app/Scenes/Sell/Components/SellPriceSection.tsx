@@ -2,6 +2,7 @@ import { Flex, Text, Touchable } from "@artsy/palette-mobile"
 import { SellPriceSection_artwork$key } from "__generated__/SellPriceSection_artwork.graphql"
 import { MoneyInput } from "app/Components/Input/MoneyInput/MoneyInput"
 import { SellFeeInfoBottomSheet } from "app/Scenes/Sell/Components/SellFeeInfoBottomSheet"
+import { SellInfoBanner } from "app/Scenes/Sell/Components/SellInfoBanner"
 import { SellInsightsModal } from "app/Scenes/Sell/Components/SellInsightsModal"
 import { SellPayoutBreakdown } from "app/Scenes/Sell/Components/SellPayoutBreakdown"
 import { SellConditionStore } from "app/Scenes/Sell/State/SellConditionStore"
@@ -59,6 +60,11 @@ export const SellPriceSection: React.FC<SellPriceSectionProps> = ({
                 </Text>
               )}
             </Flex>
+
+            <SellInfoBanner>
+              This range reflects recent sales of similar works to help you decide on your price.
+              Final sales may vary.
+            </SellInfoBanner>
 
             <Flex alignItems="flex-end">
               <Touchable
