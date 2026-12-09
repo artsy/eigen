@@ -159,7 +159,7 @@ const EditListingForm: React.FC<{
       {!!isMarketplace && (
         <Flex px={2} pt={4}>
           <SellPriceSection
-            artistNames={artwork.artistNames}
+            artwork={artwork}
             recommendedPriceRange={resaleSubmission.recommendedPriceRange}
           />
         </Flex>
@@ -199,8 +199,8 @@ const editListingQuery = graphql`
         ...savedAnswers_shippingStep
         submittedArtwork {
           internalID
-          artistNames
           ...SellWorkCard_artwork
+          ...SellPriceSection_artwork
         }
       }
     }

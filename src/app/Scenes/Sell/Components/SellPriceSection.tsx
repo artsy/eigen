@@ -1,10 +1,12 @@
 import { Flex, Text, Touchable } from "@artsy/palette-mobile"
+import { SellPriceSection_artwork$key } from "__generated__/SellPriceSection_artwork.graphql"
 import { MoneyInput } from "app/Components/Input/MoneyInput/MoneyInput"
 import { SellFeeInfoBottomSheet } from "app/Scenes/Sell/Components/SellFeeInfoBottomSheet"
+import { SellInsightsModal } from "app/Scenes/Sell/Components/SellInsightsModal"
 import { SellPayoutBreakdown } from "app/Scenes/Sell/Components/SellPayoutBreakdown"
 import { SellConditionStore } from "app/Scenes/Sell/State/SellConditionStore"
 import { useState } from "react"
-import { Alert } from "react-native"
+import { graphql, useFragment } from "react-relay"
 
 // Under US$1B, and well inside what Number holds exactly
 const MAX_PRICE_LENGTH = "999,999,999".length
@@ -12,18 +14,21 @@ const MAX_PRICE_LENGTH = "999,999,999".length
 const UNIT_WIDTH = 70
 
 interface SellPriceSectionProps {
-  artistNames: string | null | undefined
+  artwork: SellPriceSection_artwork$key
   /** From the resale submission; the recommendation is hidden without one */
   recommendedPriceRange: string | null
 }
 
 export const SellPriceSection: React.FC<SellPriceSectionProps> = ({
-  artistNames,
+  artwork,
   recommendedPriceRange,
 }) => {
+  const data = useFragment(fragment, artwork)
+  const { artistNames } = data
   const { rating, askingPrice } = SellConditionStore.useStoreState((state) => state)
   const setAskingPrice = SellConditionStore.useStoreActions((actions) => actions.setAskingPrice)
   const [showFeeInfo, setShowFeeInfo] = useState(false)
+  const [showInsights, setShowInsights] = useState(false)
   // The price depends on the condition, so it waits for a rating
   const disabled = !rating
 
@@ -57,9 +62,10 @@ export const SellPriceSection: React.FC<SellPriceSectionProps> = ({
 
             <Flex alignItems="flex-end">
               <Touchable
-                accessibilityRole="link"
+                // Opens the insights panel rather than another screen
+                accessibilityRole="button"
                 disabled={disabled}
-                onPress={() => Alert.alert("See more Insights", "Not yet implemented.")}
+                onPress={() => setShowInsights(true)}
               >
                 <Text variant="xs" color="blue100" underline>
                   See more Insights {">"}
@@ -90,7 +96,19 @@ export const SellPriceSection: React.FC<SellPriceSectionProps> = ({
         />
       </Flex>
 
+      <SellInsightsModal
+        artwork={data}
+        visible={showInsights}
+        onDismiss={() => setShowInsights(false)}
+      />
       <SellFeeInfoBottomSheet visible={showFeeInfo} onDismiss={() => setShowFeeInfo(false)} />
     </Flex>
   )
 }
+
+const fragment = graphql`
+  fragment SellPriceSection_artwork on Artwork {
+    artistNames
+    ...SellInsightsModal_artwork
+  }
+`

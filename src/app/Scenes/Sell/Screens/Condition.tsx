@@ -140,7 +140,7 @@ const ConditionForm: React.FC<{
       {!!isMarketplace && (
         <Flex px={2} pt={4}>
           <SellPriceSection
-            artistNames={artwork.artistNames}
+            artwork={artwork}
             recommendedPriceRange={resaleSubmission.recommendedPriceRange}
           />
         </Flex>
@@ -166,8 +166,8 @@ const conditionQuery = graphql`
         ...savedAnswers_conditionStep
         submittedArtwork {
           internalID
-          artistNames
           ...SellWorkCard_artwork
+          ...SellPriceSection_artwork
         }
       }
     }
