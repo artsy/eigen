@@ -29,6 +29,7 @@ const resaleSubmission = (overrides: Partial<ResaleSubmission> = {}): ResaleSubm
   internalID: "submission-1",
   isCancelable: false,
   isEditable: false,
+  missingRequirements: [],
   state: "LISTED",
   channel: "MARKETPLACE",
   priceListed: { display: "US$5,000", major: 5000 },
@@ -234,6 +235,13 @@ describe("MyCollectionListing", () => {
       passProps: { resaleSubmissionID: "submission-1" },
     })
     expect(screen.queryByText("View listing")).not.toBeOnTheScreen()
+  })
+
+  it("leaves out Edit until the seller has answered everything", async () => {
+    await render({ ...IN_PROGRESS, missingRequirements: ["packaging"] })
+
+    expect(await screen.findByText("Continue listing")).toBeOnTheScreen()
+    expect(screen.queryByText("Edit")).not.toBeOnTheScreen()
   })
 
   it("leaves out Edit when the submission can’t be edited", async () => {

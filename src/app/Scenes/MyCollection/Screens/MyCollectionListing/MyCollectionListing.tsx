@@ -96,6 +96,7 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
     internalID,
     isCancelable,
     isEditable,
+    missingRequirements,
     state,
     channel,
     priceListed,
@@ -127,7 +128,7 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
     navigate("/my-collection/sell", { passProps: { resaleSubmissionID: internalID } })
   const viewListing = () => toast.show(NOT_IMPLEMENTED, "bottom", { backgroundColor: "red100" })
   const openEditListing = () => navigate(`/my-collection/resale-submissions/${internalID}/edit`)
-  const onEdit = isEditable ? openEditListing : undefined
+  const onEdit = isEditable && missingRequirements.length === 0 ? openEditListing : undefined
 
   const removeListing = () => {
     setRemoving(true)
@@ -407,6 +408,7 @@ const fragment = graphql`
     internalID
     isCancelable
     isEditable
+    missingRequirements
     state
     channel
     priceListed {

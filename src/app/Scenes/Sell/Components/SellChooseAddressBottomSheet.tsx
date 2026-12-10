@@ -97,7 +97,9 @@ export const SellChooseAddressBottomSheet: React.FC<SellChooseAddressBottomSheet
                     borderRadius={4}
                   >
                     <SelectionIndicator checked={checked} />
-                    <SellAddressLines address={address} />
+                    <Flex flex={1}>
+                      <SellAddressLines address={address} />
+                    </Flex>
                   </Flex>
                 </Touchable>
               )
