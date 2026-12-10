@@ -1,4 +1,3 @@
-// CI test comment (revert before merge)
 buildscript {
     ext {
         googlePlayServicesVersion = "17.0.0"
