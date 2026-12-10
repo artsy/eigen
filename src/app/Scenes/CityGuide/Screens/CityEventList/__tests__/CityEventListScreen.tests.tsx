@@ -474,7 +474,7 @@ describe("CityEventListScreen", () => {
       })
     })
 
-    it("refetches with the chosen status and sort", async () => {
+    it("refetches with the chosen sort, still only open shows", async () => {
       __globalStoreTestUtils__?.injectState({ auth: { userAccessToken: null } })
 
       const view = await renderWithRelay(
@@ -484,11 +484,10 @@ describe("CityEventListScreen", () => {
       await screen.findAllByText("Current Shows")
 
       await fireEvent.press(screen.getByTestId("city-event-list-filter-button"))
-      await fireEvent.press(await screen.findByTestId("city-shows-status-UPCOMING"))
-      await fireEvent.press(screen.getByTestId("city-shows-sort-NAME_ASC"))
+      await fireEvent.press(await screen.findByTestId("city-shows-sort-NAME_ASC"))
 
       await waitFor(() =>
-        expect(lastVariables(view.env)).toMatchObject({ showStatus: "UPCOMING", sort: "NAME_ASC" })
+        expect(lastVariables(view.env)).toMatchObject({ showStatus: "RUNNING", sort: "NAME_ASC" })
       )
     })
   })

@@ -6,8 +6,8 @@ import {
 
 describe("cityEventListFilters", () => {
   it("defaults to recommended when ranking is available, soonest otherwise", () => {
-    expect(defaultShowsFilters(true)).toEqual({ status: "RUNNING", sort: "FOR_YOU" })
-    expect(defaultShowsFilters(false)).toEqual({ status: "RUNNING", sort: "START_AT_ASC" })
+    expect(defaultShowsFilters(true)).toEqual({ sort: "FOR_YOU" })
+    expect(defaultShowsFilters(false)).toEqual({ sort: "START_AT_ASC" })
   })
 
   it("only offers recommended sorting when ranking is available", () => {
@@ -15,11 +15,10 @@ describe("cityEventListFilters", () => {
     expect(sortOptionsFor(false).map((o) => o.value)).not.toContain("FOR_YOU")
   })
 
-  it("counts the filters that differ from the defaults", () => {
+  it("counts the sort as active only when it differs from the default", () => {
     const defaults = defaultShowsFilters(false)
 
     expect(countActiveShowsFilters(defaults, defaults)).toBe(0)
-    expect(countActiveShowsFilters({ ...defaults, status: "UPCOMING" }, defaults)).toBe(1)
-    expect(countActiveShowsFilters({ status: "UPCOMING", sort: "NAME_ASC" }, defaults)).toBe(2)
+    expect(countActiveShowsFilters({ sort: "NAME_ASC" }, defaults)).toBe(1)
   })
 })

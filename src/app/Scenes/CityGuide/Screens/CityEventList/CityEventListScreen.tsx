@@ -3,16 +3,17 @@ import { FilterIcon } from "@artsy/icons/native"
 import {
   Button,
   Flex,
-  RoundSearchInput,
   Screen,
   SimpleMessage,
   Text,
   Touchable,
+  useColor,
 } from "@artsy/palette-mobile"
 import { CityEventListScreenQuery } from "__generated__/CityEventListScreenQuery.graphql"
 import { CityGuideFair_fair$key } from "__generated__/CityGuideFair_fair.graphql"
 import { CityGuideShow_show$key } from "__generated__/CityGuideShow_show.graphql"
 import { LoadFailureView } from "app/Components/LoadFailureView"
+import { SearchInput } from "app/Components/SearchInput"
 import { ICON_HIT_SLOP } from "app/Components/constants"
 import { AddToItineraryProvider } from "app/Scenes/CityGuide/Components/AddToItinerarySheet/AddToItineraryProvider"
 import {
@@ -56,7 +57,6 @@ import { screen } from "app/utils/track/helpers"
 import { DateTime } from "luxon"
 import { MotiView } from "moti"
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react"
-import { KeyboardController } from "react-native-keyboard-controller"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 import { useTracking } from "react-tracking"
 import type { Fair, Show } from "app/Scenes/CityGuide/utils/types"
@@ -78,6 +78,7 @@ interface Props {
 type Event = Show | Fair
 
 const CityEventList: React.FC<Props> = ({ citySlug, section: rawSection }) => {
+  const color = useColor()
   const section = parseCityEventSection(rawSection)
   const { trackEvent } = useTracking<Schema.PageView>()
   const showsForYou = useShowsForYou()
@@ -102,8 +103,7 @@ const CityEventList: React.FC<Props> = ({ citySlug, section: rawSection }) => {
     citySlug,
     includeFairs: section === "fairs",
     includeShows: section !== "fairs",
-    showStatus:
-      section === "opening" ? "UPCOMING" : section === "shows" ? queryFilters.status : "RUNNING",
+    showStatus: section === "opening" ? "UPCOMING" : "RUNNING",
     sort:
       section === "shows" && queryFilters.sort !== "FOR_YOU" ? queryFilters.sort : "START_AT_ASC",
     forYou,
@@ -277,16 +277,16 @@ const CityEventList: React.FC<Props> = ({ citySlug, section: rawSection }) => {
             */}
             {!!searchEnabled && !isMapView && (
               <Flex px={2} pb={1} flexDirection="row" alignItems="center" gap={1}>
-                <Flex flex={1}>
-                  {/* Uncontrolled by design: RoundSearchInput rejects a `value` prop. */}
-                  <RoundSearchInput
+                <Flex flex={1} overflow="hidden">
+                  {/* Not RoundSearchInput: it swaps its icon for a back arrow while focused. */}
+                  <SearchInput
                     testID="city-event-list-search-input"
                     placeholder="Search by show or gallery name"
+                    placeholderTextColor={color("mono60")}
                     accessibilityLabel="Search current shows by show or gallery name"
+                    value={keyword}
                     onChangeText={setKeyword}
-                    // The left icon turns into a back arrow while focused; here it just
-                    // dismisses the keyboard.
-                    onLeftIconPress={() => KeyboardController.dismiss()}
+                    onClear={() => setKeyword("")}
                   />
                 </Flex>
 

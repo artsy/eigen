@@ -3,7 +3,6 @@ import { BottomSheetScrollView } from "@gorhom/bottom-sheet"
 import { AutomountedBottomSheetModal } from "app/Components/BottomSheet/AutomountedBottomSheetModal"
 import {
   ShowsFilters,
-  STATUS_OPTIONS,
   sortOptionsFor,
 } from "app/Scenes/CityGuide/Screens/CityEventList/utils/cityEventListFilters"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -17,7 +16,7 @@ interface Props {
   onClose: () => void
 }
 
-/** Sort + status for the Current Shows list. Selections apply immediately. */
+/** Sort for the Current Shows list. Selections apply immediately. */
 export const CityShowsFilterSheet: React.FC<Props> = ({
   visible,
   filters,
@@ -40,27 +39,6 @@ export const CityShowsFilterSheet: React.FC<Props> = ({
         <Flex p={2}>
           <Text variant="lg-display">Filter</Text>
           <Spacer y={2} />
-
-          <Text variant="sm-display" color="mono60">
-            Status
-          </Text>
-          <Spacer y={1} />
-          <Join separator={<Spacer y={2} />}>
-            {STATUS_OPTIONS.map((option) => (
-              <RadioButton
-                key={option.value}
-                testID={`city-shows-status-${option.value}`}
-                accessibilityState={{ selected: filters.status === option.value }}
-                onPress={() => onChange({ ...filters, status: option.value })}
-                textVariant="sm-display"
-                selected={filters.status === option.value}
-                text={option.text}
-                block
-              />
-            ))}
-          </Join>
-
-          <Spacer y={4} />
 
           <Text variant="sm-display" color="mono60">
             Sort By
