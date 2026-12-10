@@ -4,6 +4,7 @@ import { MyCollectionListingQuery } from "__generated__/MyCollectionListingQuery
 import {
   MyCollectionListing_resaleSubmission$data,
   MyCollectionListing_resaleSubmission$key,
+  ResaleSubmissionCourierHandoff,
 } from "__generated__/MyCollectionListing_resaleSubmission.graphql"
 import { LoadFailureView } from "app/Components/LoadFailureView"
 import { useToast } from "app/Components/Toast/toastHook"
@@ -32,7 +33,10 @@ const NOT_IMPLEMENTED = "Not yet implemented"
 
 type ResaleSubmission = MyCollectionListing_resaleSubmission$data
 
-const SHIPPING_LABELS: Record<string, string> = {
+const SHIPPING_LABELS: Record<
+  Exclude<ResaleSubmissionCourierHandoff, "%future added value">,
+  string
+> = {
   COURIER_PICKUP: "Artsy shipping · courier collection",
   SELLER_DROPOFF: "Artsy shipping · drop-off",
   NO_PREFERENCE: "Artsy shipping",
@@ -113,13 +117,17 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
     url ? [{ key: internalID ?? url, url }] : []
   )
   const maskedPhoneNumber = maskPhoneNumber(phoneNumber)
-  const shipping = courierHandoff && SHIPPING_LABELS[courierHandoff]
+  const shipping =
+    courierHandoff && courierHandoff !== "%future added value"
+      ? SHIPPING_LABELS[courierHandoff]
+      : null
   const location = formatAddress(userAddress)
 
+  const openSellFlow = () =>
+    navigate("/my-collection/sell", { passProps: { resaleSubmissionID: internalID } })
   const viewListing = () => toast.show(NOT_IMPLEMENTED, "bottom", { backgroundColor: "red100" })
-  // A work in review can’t change, whatever the API says
   const openEditListing = () => navigate(`/my-collection/resale-submissions/${internalID}/edit`)
-  const onEdit = isEditable && !inReview ? openEditListing : undefined
+  const onEdit = isEditable ? openEditListing : undefined
 
   const removeListing = () => {
     setRemoving(true)
@@ -247,21 +255,27 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
             </Flex>
 
             <Flex gap={1}>
-              {!inReview && (
+              {state === "ACCEPTED" && !!isEditable && (
+                <Button block haptic variant="fillSuccess" onPress={openSellFlow}>
+                  Continue listing
+                </Button>
+              )}
+
+              {state === "LISTED" && (
                 <Button block haptic variant="fillSuccess" onPress={viewListing}>
                   View listing
                 </Button>
               )}
 
               {!!isCancelable && (
-                <Flex alignItems={inReview ? "flex-start" : "center"} py={0.5}>
+                <Flex alignItems="center" py={0.5}>
                   <Touchable
                     accessibilityRole="button"
                     testID="remove-listing-button"
                     onPress={() => setConfirming(true)}
                   >
-                    <Text variant={inReview ? "xs" : "sm-display"} underline>
-                      {inReview ? "Withdraw submission" : "Remove listing"}
+                    <Text variant="sm-display" underline>
+                      Remove listing
                     </Text>
                   </Touchable>
                 </Flex>
@@ -273,7 +287,6 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
 
       {!!isCancelable && (
         <MyCollectionListingRemoveBottomSheet
-          action={inReview ? "withdraw" : "remove"}
           visible={confirming}
           removing={removing}
           onConfirm={removeListing}

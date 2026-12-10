@@ -35,9 +35,7 @@ export const ListingRow: React.FC<ListingRowProps> = ({ resaleSubmission }) => {
         )}
 
         <Flex flex={1} ml={2}>
-          <Flex mb={1}>
-            <ListingChannelChip channel={channel} />
-          </Flex>
+          <ListingChannelChip channel={channel} mb={1} />
 
           <Flex gap={0.5}>
             <Text variant="sm-display" weight="medium">

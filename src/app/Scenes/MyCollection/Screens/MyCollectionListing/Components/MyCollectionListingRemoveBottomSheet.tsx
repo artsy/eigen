@@ -3,26 +3,7 @@ import { BottomSheetView } from "@gorhom/bottom-sheet"
 import { AutomountedBottomSheetModal } from "app/Components/BottomSheet/AutomountedBottomSheetModal"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
-const COPY = {
-  remove: {
-    title: "Remove this listing?",
-    message:
-      "The work stays in your collection but will no longer be listed for sale. You can list it again at any time.",
-    confirm: "Remove listing",
-    keep: "Keep listing",
-  },
-  withdraw: {
-    title: "Withdraw this submission?",
-    message:
-      "The work stays in your collection and won’t be considered for auction. You can submit it again at any time.",
-    confirm: "Withdraw submission",
-    keep: "Keep submission",
-  },
-}
-
 interface MyCollectionListingRemoveBottomSheetProps {
-  /** A submission in auction review is withdrawn rather than removed */
-  action?: keyof typeof COPY
   visible: boolean
   removing: boolean
   onConfirm: () => void
@@ -31,8 +12,7 @@ interface MyCollectionListingRemoveBottomSheetProps {
 
 export const MyCollectionListingRemoveBottomSheet: React.FC<
   MyCollectionListingRemoveBottomSheetProps
-> = ({ action = "remove", visible, removing, onConfirm, onDismiss }) => {
-  const copy = COPY[action]
+> = ({ visible, removing, onConfirm, onDismiss }) => {
   const { bottom } = useSafeAreaInsets()
   const space = useSpace()
   const color = useColor()
@@ -48,10 +28,11 @@ export const MyCollectionListingRemoveBottomSheet: React.FC<
         <Flex pt={1} gap={2}>
           <Flex gap={1}>
             <Text variant="lg-display" textAlign="center">
-              {copy.title}
+              Remove this listing?
             </Text>
             <Text variant="sm" color="mono60" textAlign="center">
-              {copy.message}
+              The work stays in your collection but will no longer be listed for sale. You can list
+              it again at any time.
             </Text>
           </Flex>
 
@@ -64,10 +45,10 @@ export const MyCollectionListingRemoveBottomSheet: React.FC<
               disabled={removing}
               onPress={onConfirm}
             >
-              {copy.confirm}
+              Remove listing
             </Button>
             <Button block haptic variant="outline" disabled={removing} onPress={onDismiss}>
-              {copy.keep}
+              Keep listing
             </Button>
           </Flex>
         </Flex>

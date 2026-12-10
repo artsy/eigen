@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native"
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native"
 import { MyCollectionListing_resaleSubmission$data } from "__generated__/MyCollectionListing_resaleSubmission.graphql"
 import { MyCollectionListingQueryRenderer } from "app/Scenes/MyCollection/Screens/MyCollectionListing/MyCollectionListing"
 import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
@@ -27,8 +27,8 @@ type ResaleSubmission = Omit<MyCollectionListing_resaleSubmission$data, " $fragm
 
 const resaleSubmission = (overrides: Partial<ResaleSubmission> = {}): ResaleSubmission => ({
   internalID: "submission-1",
-  isCancelable: true,
-  isEditable: true,
+  isCancelable: false,
+  isEditable: false,
   state: "LISTED",
   channel: "MARKETPLACE",
   priceListed: { display: "US$5,000", major: 5000 },
@@ -56,10 +56,15 @@ const resaleSubmission = (overrides: Partial<ResaleSubmission> = {}): ResaleSubm
   ...overrides,
 })
 
+const IN_PROGRESS: Partial<ResaleSubmission> = {
+  state: "ACCEPTED",
+  isCancelable: true,
+  isEditable: true,
+}
+
 const IN_REVIEW: Partial<ResaleSubmission> = {
   state: "AUCTION_REVIEW",
   channel: "AUCTION",
-  isEditable: false,
   priceListed: null,
   courierHandoff: null,
   phoneNumber: { countryCode: "1", display: "+1 212-555-4471" },
@@ -93,9 +98,10 @@ describe("MyCollectionListing", () => {
     expect(screen.getByText("Artsy shipping · courier collection")).toBeOnTheScreen()
     expect(screen.getByText("3611 Drive Way, Sag Harbor, NY 11963, US")).toBeOnTheScreen()
     expect(screen.getByText("Excellent · 2 photos")).toBeOnTheScreen()
-    expect(
-      within(screen.getByTestId("remove-listing-button")).getByText("Remove listing")
-    ).toBeOnTheScreen()
+    expect(screen.getByText("View listing")).toBeOnTheScreen()
+    expect(screen.queryByText("Continue listing")).not.toBeOnTheScreen()
+    expect(screen.queryByText("Edit")).not.toBeOnTheScreen()
+    expect(screen.queryByTestId("remove-listing-button")).not.toBeOnTheScreen()
   })
 
   it("goes back to Listings from the header", async () => {
@@ -120,9 +126,7 @@ describe("MyCollectionListing", () => {
     ).toBeOnTheScreen()
     expect(screen.getByText("3611 Drive Way, Sag Harbor, NY 11963, US")).toBeOnTheScreen()
     expect(screen.getByText("Lorik Ibrahimi · +1 ••• ••• 4471")).toBeOnTheScreen()
-    expect(
-      within(screen.getByTestId("remove-listing-button")).getByText("Withdraw submission")
-    ).toBeOnTheScreen()
+    expect(screen.queryByTestId("remove-listing-button")).not.toBeOnTheScreen()
     expect(screen.queryByText(/Edit/)).not.toBeOnTheScreen()
     expect(screen.queryByText("Your asking price")).not.toBeOnTheScreen()
     expect(screen.queryByText("View listing")).not.toBeOnTheScreen()
@@ -200,7 +204,7 @@ describe("MyCollectionListing", () => {
   })
 
   it("opens the edit listing screen from the header’s Edit, the only edit link", async () => {
-    await render()
+    await render(IN_PROGRESS)
 
     expect(await screen.findAllByText("Edit")).toHaveLength(1)
     expect(screen.queryByText("Edit price")).not.toBeOnTheScreen()
@@ -221,28 +225,30 @@ describe("MyCollectionListing", () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
+  it("continues an in-progress listing in the sell flow, with no View listing", async () => {
+    await render(IN_PROGRESS)
+
+    await fireEvent.press(await screen.findByText("Continue listing"))
+
+    expect(navigate).toHaveBeenCalledWith("/my-collection/sell", {
+      passProps: { resaleSubmissionID: "submission-1" },
+    })
+    expect(screen.queryByText("View listing")).not.toBeOnTheScreen()
+  })
+
   it("leaves out Edit when the submission can’t be edited", async () => {
-    await render({ isEditable: false })
+    await render({ ...IN_PROGRESS, isEditable: false })
 
     expect(await screen.findByTestId("remove-listing-button")).toBeOnTheScreen()
     expect(screen.queryByText(/Edit/)).not.toBeOnTheScreen()
   })
 
   it("leaves out Remove listing when the submission can’t be canceled", async () => {
-    await render({ isCancelable: false })
+    await render({ ...IN_PROGRESS, isCancelable: false })
 
     expect(await screen.findByText("Edit")).toBeOnTheScreen()
     expect(screen.queryByTestId("remove-listing-button")).not.toBeOnTheScreen()
     expect(screen.queryByTestId("confirm-remove-listing-button")).not.toBeOnTheScreen()
-  })
-
-  it("asks before withdrawing a work in auction review", async () => {
-    await render(IN_REVIEW)
-
-    await fireEvent.press(await screen.findByTestId("remove-listing-button"))
-
-    expect(screen.getByText("Withdraw this submission?")).toBeOnTheScreen()
-    expect(screen.getByText("Keep submission")).toBeOnTheScreen()
   })
 
   describe("removing the listing", () => {
@@ -254,7 +260,7 @@ describe("MyCollectionListing", () => {
     const confirmButton = () => screen.getByTestId("confirm-remove-listing-button")
 
     it("sends nothing until the collector confirms", async () => {
-      const view = await openConfirmation(await render())
+      const view = await openConfirmation(await render(IN_PROGRESS))
 
       expect(
         screen.getByText(
@@ -266,7 +272,7 @@ describe("MyCollectionListing", () => {
     })
 
     it("cancels the submission, refreshes My Collection and goes back", async () => {
-      const view = await openConfirmation(await render())
+      const view = await openConfirmation(await render(IN_PROGRESS))
 
       await fireEvent.press(confirmButton())
 
@@ -289,7 +295,7 @@ describe("MyCollectionListing", () => {
     })
 
     it("marks the confirm button as disabled while the removal runs", async () => {
-      await openConfirmation(await render())
+      await openConfirmation(await render(IN_PROGRESS))
 
       expect(confirmButton().props.accessibilityState).toEqual({ disabled: false })
 
@@ -301,7 +307,7 @@ describe("MyCollectionListing", () => {
     })
 
     it("sends nothing when the collector keeps the listing", async () => {
-      const view = await openConfirmation(await render())
+      const view = await openConfirmation(await render(IN_PROGRESS))
 
       await fireEvent.press(screen.getByText("Keep listing"))
 
@@ -310,7 +316,7 @@ describe("MyCollectionListing", () => {
     })
 
     it("shows a toast and stays when the mutation fails", async () => {
-      const view = await openConfirmation(await render())
+      const view = await openConfirmation(await render(IN_PROGRESS))
 
       await fireEvent.press(confirmButton())
       await view.mockResolveLastOperation({
