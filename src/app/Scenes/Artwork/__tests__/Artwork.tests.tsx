@@ -379,52 +379,107 @@ describe("Artwork", () => {
     await resolveMostRecentRelayOperation(environment)
   })
 
-  it("refetches the artwork with its ID when the screen regains focus, e.g. after closing the checkout", async () => {
+  describe("when the screen regains focus, e.g. after closing the checkout", () => {
     let setFocused: (focused: boolean) => void = () => undefined
-    const useIsFocusedSpy = jest
-      .spyOn(jest.requireMock("@react-navigation/native"), "useIsFocused")
-      .mockImplementation(() => {
-        const [focused, setFocusedState] = useState(true)
-        setFocused = setFocusedState
-        return focused
+    let useIsFocusedSpy: jest.SpyInstance
+
+    beforeEach(() => {
+      useIsFocusedSpy = jest
+        .spyOn(jest.requireMock("@react-navigation/native"), "useIsFocused")
+        .mockImplementation(() => {
+          const [focused, setFocusedState] = useState(true)
+          setFocused = setFocusedState
+          return focused
+        })
+    })
+
+    afterEach(() => {
+      useIsFocusedSpy.mockRestore()
+    })
+
+    const renderArtwork = async (artwork: Record<string, unknown>) => {
+      await renderWithWrappers(<TestRenderer />)
+
+      // ArtworkAboveTheFoldQuery
+      await resolveMostRecentRelayOperation(environment, {
+        Artwork: () => ({ internalID: "artwork-internal-id", isSold: false, ...artwork }),
+        Me: () => ({ partnerOffersConnection: { edges: [] } }),
       })
+      // ArtworkMarkAsRecentlyViewedQuery
+      await resolveMostRecentRelayOperation(environment)
+      // ArtworkBelowTheFoldQuery
+      await resolveMostRecentRelayOperation(environment, {
+        Artwork: () => ({ internalID: "artwork-internal-id" }),
+      })
+      await flushPromiseQueue()
+    }
 
-    await renderWithWrappers(<TestRenderer />)
-
-    // ArtworkAboveTheFoldQuery
-    await resolveMostRecentRelayOperation(environment, {
-      Artwork() {
-        return { internalID: "artwork-internal-id", isSold: false }
-      },
-    })
-    // ArtworkMarkAsRecentlyViewedQuery
-    await resolveMostRecentRelayOperation(environment)
-    // ArtworkBelowTheFoldQuery
-    await resolveMostRecentRelayOperation(environment, {
-      Artwork() {
-        return { internalID: "artwork-internal-id" }
-      },
-    })
-    await flushPromiseQueue()
-
-    const getRefetchOperation = () =>
+    const getRefetchOperations = () =>
       environment.mock
         .getAllOperations()
-        .find((operation) => operation.request.node.operation.name === "ArtworkRefetchQuery")
+        .filter((operation) => operation.request.node.operation.name === "ArtworkRefetchQuery")
 
-    // The checkout is pushed on top of the artwork
-    await act(() => setFocused(false))
-    await flushPromiseQueue()
-    expect(getRefetchOperation()).toBeUndefined()
+    const leaveAndReturn = async () => {
+      // The checkout is pushed on top of the artwork
+      await act(() => setFocused(false))
+      await flushPromiseQueue()
+      expect(getRefetchOperations()).toHaveLength(0)
 
-    // The checkout is closed
-    await act(() => setFocused(true))
-    await flushPromiseQueue()
-    expect(getRefetchOperation()?.request.variables).toEqual({
-      artworkID: "artwork-internal-id",
+      // The checkout is closed
+      await act(() => setFocused(true))
+      await flushPromiseQueue()
+    }
+
+    it.each([
+      ["can be bought", { isAcquireable: true, isOfferable: false }],
+      ["takes offers", { isAcquireable: false, isOfferable: true }],
+    ])("refetches an artwork that %s without hiding the page", async (_, artwork) => {
+      await renderArtwork(artwork)
+      await leaveAndReturn()
+
+      expect(getRefetchOperations()).toHaveLength(1)
+      expect(getRefetchOperations()[0].request.variables).toEqual({
+        artworkID: "artwork-internal-id",
+      })
+      // The page stays on screen while the refetch runs, instead of the loading skeleton
+      expect(screen.getByLabelText("Artwork Details")).toBeOnTheScreen()
     })
 
-    useIsFocusedSpy.mockRestore()
+    it("refetches me, so the partner offer is up to date too", async () => {
+      await renderArtwork({ isAcquireable: true })
+      await leaveAndReturn()
+
+      const selections = getRefetchOperations()[0].request.node.operation.selections
+      expect(
+        selections.map((selection) => ("name" in selection ? selection.name : null))
+      ).toContain("me")
+    })
+
+    it("doesn't refetch an artwork that can't be bought", async () => {
+      await renderArtwork({ isAcquireable: false, isOfferable: false })
+      await leaveAndReturn()
+
+      expect(getRefetchOperations()).toHaveLength(0)
+    })
+
+    it("refetches once when Android also emits modalDismissed", async () => {
+      await renderArtwork({ isAcquireable: true })
+      const executeSpy = jest.spyOn(environment, "execute")
+      const refetchRequests = () =>
+        executeSpy.mock.calls.filter(
+          ([{ operation }]) => operation.request.node.operation.name === "ArtworkRefetchQuery"
+        )
+
+      await act(() => setFocused(false))
+      // `dismissModal` emits `modalDismissed` on Android, and the screen regains focus
+      await act(() => {
+        navigationEvents.emit("modalDismissed")
+        setFocused(true)
+      })
+      await flushPromiseQueue()
+
+      expect(refetchRequests()).toHaveLength(1)
+    })
   })
 
   describe("Live Auction States", () => {

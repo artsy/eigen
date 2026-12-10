@@ -94,6 +94,8 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
   const space = useSpace()
   const [refreshing, setRefreshing] = useState(false)
   const [fetchingData, setFetchingData] = useState(false)
+  // Shared by the focus and `modalDismissed` refetches, so a single dismissal refetches once
+  const refetchInFlight = useRef(false)
   const navigation = useNavigation()
 
   const isDeepZoomModalVisible = GlobalStore.useAppState(
@@ -188,16 +190,30 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
     }
   }, [])
 
-  // Closing the checkout web view (or any screen pushed over this one) with its X button
-  // doesn't go through `dismissModal`, so `modalDismissed` never fires on iOS. Refetch whenever
-  // this screen regains focus so the sold/on hold state is up to date.
+  // Closing the checkout web view with its X button doesn't go through `dismissModal`, so
+  // `modalDismissed` never fires on iOS. Refetch quietly when this screen regains focus, so the
+  // sold/on hold state is up to date. Only artworks that could have been bought can change in the
+  // checkout, so other back-navigations don't refetch.
   const isFocused = useIsFocused()
   const wasFocused = usePrevious(isFocused)
+  const couldHaveBeenBought =
+    !!artworkAboveTheFold?.isAcquireable ||
+    !!artworkAboveTheFold?.isOfferable ||
+    !!partnerOffer?.isActive
 
   useEffect(() => {
-    if (isFocused && wasFocused === false) {
-      handleModalDismissed()
+    if (!isFocused || wasFocused !== false || !couldHaveBeenBought) {
+      return
     }
+
+    if (isDeepZoomModalVisible || refetchInFlight.current) {
+      return
+    }
+
+    refetchInFlight.current = true
+    refetch(() => {
+      refetchInFlight.current = false
+    })
   }, [isFocused])
 
   // This is a hack to make useEffect behave exactly like didComponentUpdate.
@@ -266,8 +282,17 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
     if (isDeepZoomModalVisible) {
       return
     }
+    // On Android `dismissModal` emits `modalDismissed` and the screen regains focus too, so skip
+    // the second refetch
+    if (refetchInFlight.current) {
+      return
+    }
+    refetchInFlight.current = true
     setFetchingData(true)
-    refetch(() => setFetchingData(false))
+    refetch(() => {
+      refetchInFlight.current = false
+      setFetchingData(false)
+    })
     return true
   }
 
@@ -804,6 +829,9 @@ export const ArtworkContainer = createRefetchContainer(
       artworkResult(id: $artworkID) {
         ...Artwork_artworkAboveTheFold
         ...Artwork_artworkBelowTheFold
+      }
+      me {
+        ...Artwork_me @arguments(artworkID: $artworkID)
       }
     }
   `
