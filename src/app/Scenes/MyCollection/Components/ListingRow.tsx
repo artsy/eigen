@@ -22,7 +22,7 @@ export const ListingRow: React.FC<ListingRowProps> = ({ resaleSubmission }) => {
       to={`/my-collection/resale-submissions/${internalID}`}
       testID="my-collection-listing-row"
     >
-      <Flex flexDirection="row" mx={2} py={2} borderBottomWidth={1} borderBottomColor="mono10">
+      <Flex flexDirection="row" py={2} borderBottomWidth={1} borderBottomColor="mono10">
         {submittedArtwork?.image?.url ? (
           <Image
             src={submittedArtwork.image.url}
