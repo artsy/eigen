@@ -36,10 +36,13 @@ parameters:
 jobs:
   detect-native-changes:
     docker:
-      - image: cimg/node:lts
+      # Same image as the node jobs in continue_config.yml, so it's usually already on the host.
+      - image: cimg/node:24.6.0
     resource_class: small
     steps:
-      - checkout
+      # Only the native manifests are needed here: skip downloading the history's file contents.
+      - checkout:
+          method: blobless
       - run:
           name: Generate native manifests
           command: scripts/ci/generate-native-manifests
