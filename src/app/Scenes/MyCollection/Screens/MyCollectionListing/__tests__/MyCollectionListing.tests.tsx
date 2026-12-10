@@ -30,7 +30,6 @@ const resaleSubmission = (overrides: Partial<ResaleSubmission> = {}): ResaleSubm
   isCancelable: true,
   isEditable: true,
   state: "LISTED",
-  statusMessage: "Submitted",
   channel: "MARKETPLACE",
   priceListed: { display: "US$5,000", major: 5000 },
   condition: { displayText: "Excellent" },
@@ -81,20 +80,16 @@ describe("MyCollectionListing", () => {
     __globalStoreTestUtils__?.injectFeatureFlags({ AREnableSellMyCollectionArtwork: true })
   })
 
-  it("shows a live listing with its price, progress and answers", async () => {
+  it("shows a live listing with its price and answers, without a status", async () => {
     await render()
 
-    expect(
-      await screen.findByText("Buyers can buy at your asking price or make an offer.")
-    ).toBeOnTheScreen()
-    expect(screen.getByText("Artsy Listing")).toBeOnTheScreen()
+    expect(await screen.findByText("Artsy Listing")).toBeOnTheScreen()
     expect(screen.getByText("Pablo Picasso")).toBeOnTheScreen()
     expect(screen.getByText("Guernica, 1937")).toBeOnTheScreen()
     expect(screen.getByText("US$5,000")).toBeOnTheScreen()
     expect(screen.getByText("You’ll receive US$4,250 after Artsy’s fee")).toBeOnTheScreen()
-    expect(screen.getByLabelText("Submitted, done")).toBeOnTheScreen()
-    expect(screen.getByLabelText("Live on Artsy, current step")).toBeOnTheScreen()
-    expect(screen.getByLabelText("Sold, to do")).toBeOnTheScreen()
+    expect(screen.queryByText("Live on Artsy")).not.toBeOnTheScreen()
+    expect(screen.queryByText("Submitted")).not.toBeOnTheScreen()
     expect(screen.getByText("Artsy shipping · courier collection")).toBeOnTheScreen()
     expect(screen.getByText("3611 Drive Way, Sag Harbor, NY 11963, US")).toBeOnTheScreen()
     expect(screen.getByText("Excellent · 2 photos")).toBeOnTheScreen()
@@ -106,9 +101,8 @@ describe("MyCollectionListing", () => {
   it("shows a work in auction review, which can’t be changed", async () => {
     await render(IN_REVIEW)
 
-    expect(await screen.findByText("In review with our auction specialists")).toBeOnTheScreen()
-    expect(screen.getByText("Artnet Auction")).toBeOnTheScreen()
-    expect(screen.getByLabelText("Specialist review, current step, In progress")).toBeOnTheScreen()
+    expect(await screen.findByText("Artnet Auction")).toBeOnTheScreen()
+    expect(screen.queryByText("In review with our auction specialists")).not.toBeOnTheScreen()
     expect(
       screen.getByText("You can’t make changes while your work is in review.")
     ).toBeOnTheScreen()
@@ -139,9 +133,9 @@ describe("MyCollectionListing", () => {
   })
 
   it("refetches when My Collection refreshes, keeping the listing on screen", async () => {
-    const view = await render({ state: "ACCEPTED", statusMessage: "In progress" })
+    const view = await render({ state: "ACCEPTED", priceListed: null })
 
-    expect(await screen.findByText("In progress")).toBeOnTheScreen()
+    expect(await screen.findByText("Continue listing")).toBeOnTheScreen()
     expect(view.env.mock.getAllOperations()).toHaveLength(0)
 
     await act(() => {
@@ -149,14 +143,12 @@ describe("MyCollectionListing", () => {
     })
 
     expect(view.env.mock.getAllOperations()).toHaveLength(1)
-    expect(screen.getByText("In progress")).toBeOnTheScreen()
+    expect(screen.getByText("Continue listing")).toBeOnTheScreen()
     await view.mockResolveLastOperation({
       Me: () => ({ resaleSubmission: resaleSubmission() }),
     })
 
-    expect(
-      await screen.findByText("Buyers can buy at your asking price or make an offer.")
-    ).toBeOnTheScreen()
+    expect(await screen.findByText("US$5,000")).toBeOnTheScreen()
   })
 
   it("shows the failure view with a back button when the query fails and refetches on retry", async () => {
@@ -210,7 +202,7 @@ describe("MyCollectionListing", () => {
   })
 
   it("continues an in-progress listing in the sell flow", async () => {
-    await render({ state: "ACCEPTED", statusMessage: "In progress" })
+    await render({ state: "ACCEPTED" })
 
     await fireEvent.press(await screen.findByText("Continue listing"))
 

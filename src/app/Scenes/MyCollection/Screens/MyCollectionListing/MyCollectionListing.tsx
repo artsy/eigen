@@ -7,10 +7,6 @@ import {
 import { LoadFailureView } from "app/Components/LoadFailureView"
 import { useToast } from "app/Components/Toast/toastHook"
 import { ListingChannelChip } from "app/Scenes/MyCollection/Components/ListingChannelChip"
-import {
-  ListingProgress,
-  ListingProgressStep,
-} from "app/Scenes/MyCollection/Screens/MyCollectionListing/Components/ListingProgress"
 import { ListingSubmissionRow } from "app/Scenes/MyCollection/Screens/MyCollectionListing/Components/ListingSubmissionRow"
 import { MyCollectionListingRemoveBottomSheet } from "app/Scenes/MyCollection/Screens/MyCollectionListing/Components/MyCollectionListingRemoveBottomSheet"
 import { useCancelResaleSubmission } from "app/Scenes/MyCollection/hooks/useCancelResaleSubmission"
@@ -33,45 +29,10 @@ const REMOVE_ERROR = "We couldn’t remove this listing. Please try again."
 
 type ResaleSubmission = MyCollectionListing_resaleSubmission$data
 
-const AUCTION_STEPS: ListingProgressStep[] = [
-  { label: "Submitted" },
-  { label: "Specialist review", note: "In progress" },
-  { label: "Decision" },
-  { label: "Auction" },
-]
-
-const MARKETPLACE_STEPS: ListingProgressStep[] = [
-  { label: "Submitted" },
-  { label: "Live on Artsy" },
-  { label: "Sold" },
-  { label: "Paid" },
-]
-
 const SHIPPING_LABELS: Record<string, string> = {
   COURIER_PICKUP: "Artsy shipping · courier collection",
   SELLER_DROPOFF: "Artsy shipping · drop-off",
   NO_PREFERENCE: "Artsy shipping",
-}
-
-/** The title and message at the top, which say where the listing is */
-const getHeading = ({
-  state,
-  statusMessage,
-}: Pick<ResaleSubmission, "state" | "statusMessage">) => {
-  switch (state) {
-    case "AUCTION_REVIEW":
-      return {
-        title: "In review with our auction specialists",
-        message: "We’ll let you know if it’s selected for an upcoming sale, usually within 5 days.",
-      }
-    case "LISTED":
-      return {
-        title: "Live on Artsy",
-        message: "Buyers can buy at your asking price or make an offer.",
-      }
-    default:
-      return { title: statusMessage }
-  }
 }
 
 /** Keeps the country prefix and the last four digits, eg “+1 ••• ••• 4471” */
@@ -117,7 +78,6 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
   const [removing, setRemoving] = useState(false)
 
   const inReview = state === "AUCTION_REVIEW"
-  const heading = getHeading(data)
   const payout = priceListed?.major ? getListingPayout(priceListed.major) : null
   const photos = conditionPhotos.flatMap(({ internalID, url }) =>
     url ? [{ key: internalID ?? url, url }] : []
@@ -155,15 +115,6 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
         <Screen.ScrollView>
           <Flex gap={4} pb={2}>
             <Flex gap={2}>
-              <Flex gap={0.5}>
-                <Text variant="md">{heading.title}</Text>
-                {!!heading.message && (
-                  <Text variant="xs" color="mono60">
-                    {heading.message}
-                  </Text>
-                )}
-              </Flex>
-
               <Flex flexDirection="row" gap={1}>
                 {submittedArtwork?.image?.url ? (
                   <Image
@@ -213,9 +164,6 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
                 </Flex>
               )}
             </Flex>
-
-            {!!inReview && <ListingProgress steps={AUCTION_STEPS} currentIndex={1} />}
-            {state === "LISTED" && <ListingProgress steps={MARKETPLACE_STEPS} currentIndex={1} />}
 
             <Flex gap={1}>
               <Text variant="sm-display">Your submission</Text>
@@ -427,7 +375,6 @@ const fragment = graphql`
     isCancelable
     isEditable
     state
-    statusMessage
     channel
     priceListed {
       display
