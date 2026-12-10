@@ -23,11 +23,15 @@ const resaleSubmission = (overrides: {
   channel?: ResaleSubmissionNode["channel"]
   artistNames?: string
   priceListed?: string
+  state?: ResaleSubmissionNode["state"]
+  statusMessage?: string
 }): { node: ResaleSubmissionNode } => ({
   node: {
     internalID: overrides.id,
     priceListed: overrides.priceListed ? { display: overrides.priceListed } : null,
     channel: overrides.channel ?? "MARKETPLACE",
+    state: overrides.state ?? "LISTED",
+    statusMessage: overrides.statusMessage ?? "Submitted",
     submittedArtwork: {
       artistNames: overrides.artistNames ?? "Artist Name",
       title: `Title ${overrides.id}`,
@@ -49,7 +53,7 @@ describe("MyCollectionListings", () => {
     `,
   })
 
-  it("renders artist, title, price and channel for each submission, without a status", async () => {
+  it("renders artist, title, price and channel for each submission", async () => {
     await renderWithRelay({
       Me: () => ({
         resaleSubmissionsConnection: {
@@ -77,10 +81,31 @@ describe("MyCollectionListings", () => {
     expect(screen.getByText("Artsy Listing")).toBeOnTheScreen()
     expect(screen.getByText("Andy Warhol")).toBeOnTheScreen()
     expect(screen.getByText("Artnet Auction")).toBeOnTheScreen()
-    expect(screen.queryByText("Live on Artsy")).not.toBeOnTheScreen()
-    expect(screen.queryByText("In review")).not.toBeOnTheScreen()
     expect(screen.queryByText("Continue listing")).not.toBeOnTheScreen()
     expect(screen.queryByText("Thought about selling?")).not.toBeOnTheScreen()
+  })
+
+  it("shows Metaphysics’ status message on each submission", async () => {
+    await renderWithRelay({
+      Me: () => ({
+        resaleSubmissionsConnection: {
+          edges: [
+            resaleSubmission({
+              id: "1",
+              channel: null,
+              state: "REJECTED",
+              statusMessage: "Previously rejected",
+            }),
+            resaleSubmission({ id: "2", state: "ACCEPTED", statusMessage: "In progress" }),
+            resaleSubmission({ id: "3", state: "LISTED", statusMessage: "Submitted" }),
+          ],
+        },
+      }),
+    })
+
+    expect(screen.getByText("Previously rejected")).toBeOnTheScreen()
+    expect(screen.getByText("In progress")).toBeOnTheScreen()
+    expect(screen.getByText("Submitted")).toBeOnTheScreen()
   })
 
   it("opens the listing when a row is tapped", async () => {

@@ -31,6 +31,8 @@ const resaleSubmission = (overrides: Partial<ResaleSubmission> = {}): ResaleSubm
   isEditable: false,
   missingRequirements: [],
   state: "LISTED",
+  statusMessage: "Submitted",
+  rejectionReasons: [],
   channel: "MARKETPLACE",
   priceListed: { display: "US$5,000", major: 5000 },
   condition: { displayText: "Excellent" },
@@ -86,7 +88,7 @@ describe("MyCollectionListing", () => {
     __globalStoreTestUtils__?.injectFeatureFlags({ AREnableSellMyCollectionArtwork: true })
   })
 
-  it("shows a live listing with its price and answers, without a status", async () => {
+  it("shows a live listing with its heading, price and answers", async () => {
     await render()
 
     expect(await screen.findByText("Artsy Listing")).toBeOnTheScreen()
@@ -94,7 +96,10 @@ describe("MyCollectionListing", () => {
     expect(screen.getByText("Guernica, 1937")).toBeOnTheScreen()
     expect(screen.getByText("US$5,000")).toBeOnTheScreen()
     expect(screen.getByText("You’ll receive US$4,250 after Artsy’s fee")).toBeOnTheScreen()
-    expect(screen.queryByText("Live on Artsy")).not.toBeOnTheScreen()
+    expect(screen.getByText("Live on Artsy")).toBeOnTheScreen()
+    expect(
+      screen.getByText("Buyers can buy at your asking price or make an offer.")
+    ).toBeOnTheScreen()
     expect(screen.queryByText("Submitted")).not.toBeOnTheScreen()
     expect(screen.getByText("Artsy shipping · courier collection")).toBeOnTheScreen()
     expect(screen.getByText("3611 Drive Way, Sag Harbor, NY 11963, US")).toBeOnTheScreen()
@@ -103,6 +108,77 @@ describe("MyCollectionListing", () => {
     expect(screen.queryByText("Continue listing")).not.toBeOnTheScreen()
     expect(screen.queryByText("Edit")).not.toBeOnTheScreen()
     expect(screen.queryByTestId("remove-listing-button")).not.toBeOnTheScreen()
+  })
+
+  it("shows a rejected submission with its status and no actions", async () => {
+    await render({ state: "REJECTED", statusMessage: "Previously rejected", channel: null })
+
+    expect(await screen.findByText("Previously rejected")).toBeOnTheScreen()
+    expect(screen.queryByText("Edit")).not.toBeOnTheScreen()
+    expect(screen.queryByText("View listing")).not.toBeOnTheScreen()
+    expect(screen.queryByText("Continue listing")).not.toBeOnTheScreen()
+    expect(screen.queryByTestId("remove-listing-button")).not.toBeOnTheScreen()
+  })
+
+  it("shows Metaphysics’ status message for an in-progress listing, without a heading", async () => {
+    await render({ ...IN_PROGRESS, statusMessage: "In progress" })
+
+    expect(await screen.findByText("In progress")).toBeOnTheScreen()
+    expect(screen.queryByText("Live on Artsy")).not.toBeOnTheScreen()
+  })
+
+  describe("rejection reasons", () => {
+    const REJECTED: Partial<ResaleSubmission> = {
+      state: "REJECTED",
+      statusMessage: "Previously rejected",
+      channel: null,
+      rejectionReasons: ["OUTSIDE_US", "SIZE_NOT_SUPPORTED"],
+    }
+
+    it("shows them with the dev toggle on", async () => {
+      __globalStoreTestUtils__?.injectFeatureFlags({ DTShowResaleRejectionReasons: true })
+      await render(REJECTED)
+
+      expect(await screen.findByTestId("rejection-reasons")).toBeOnTheScreen()
+      expect(screen.getByText("OUTSIDE_US")).toBeOnTheScreen()
+      expect(screen.getByText("SIZE_NOT_SUPPORTED")).toBeOnTheScreen()
+    })
+
+    it("hides them with the dev toggle off", async () => {
+      await render(REJECTED)
+
+      expect(await screen.findByText("Previously rejected")).toBeOnTheScreen()
+      expect(screen.queryByTestId("rejection-reasons")).not.toBeOnTheScreen()
+    })
+  })
+
+  it("shows Progress as not yet implemented on a live listing", async () => {
+    await render()
+
+    expect(await screen.findByText("Progress")).toBeOnTheScreen()
+    expect(screen.getByText("Not yet implemented")).toBeOnTheScreen()
+  })
+
+  it("leaves out Progress on a rejected submission", async () => {
+    await render({ state: "REJECTED", statusMessage: "Previously rejected", channel: null })
+
+    expect(await screen.findByText("Previously rejected")).toBeOnTheScreen()
+    expect(screen.queryByText("Progress")).not.toBeOnTheScreen()
+  })
+
+  it("leaves out Your submission when there are no details to show", async () => {
+    await render({
+      state: "REJECTED",
+      statusMessage: "Previously rejected",
+      channel: null,
+      condition: null,
+      courierHandoff: null,
+      phoneNumber: null,
+      userAddress: null,
+    })
+
+    expect(await screen.findByText("Previously rejected")).toBeOnTheScreen()
+    expect(screen.queryByText("Your submission")).not.toBeOnTheScreen()
   })
 
   it("goes back to Listings from the header", async () => {
@@ -118,7 +194,10 @@ describe("MyCollectionListing", () => {
     await render(IN_REVIEW)
 
     expect(await screen.findByText("Artnet Auction")).toBeOnTheScreen()
-    expect(screen.queryByText("In review with our auction specialists")).not.toBeOnTheScreen()
+    expect(screen.getByText("In review with our auction specialists")).toBeOnTheScreen()
+    expect(
+      screen.getByText("We’ll let you know if it’s selected for an upcoming sale.")
+    ).toBeOnTheScreen()
     expect(
       screen.getByText("You can’t make changes while your work is in review.")
     ).toBeOnTheScreen()

@@ -5,17 +5,20 @@ import {
   MyCollectionListing_resaleSubmission$data,
   MyCollectionListing_resaleSubmission$key,
   ResaleSubmissionCourierHandoff,
+  ResaleSubmissionState,
 } from "__generated__/MyCollectionListing_resaleSubmission.graphql"
 import { LoadFailureView } from "app/Components/LoadFailureView"
 import { useToast } from "app/Components/Toast/toastHook"
 import { ICON_HIT_SLOP } from "app/Components/constants"
 import { ListingChannelChip } from "app/Scenes/MyCollection/Components/ListingChannelChip"
+import { ListingStatus } from "app/Scenes/MyCollection/Components/ListingStatus"
 import { ListingSubmissionRow } from "app/Scenes/MyCollection/Screens/MyCollectionListing/Components/ListingSubmissionRow"
 import { MyCollectionListingRemoveBottomSheet } from "app/Scenes/MyCollection/Screens/MyCollectionListing/Components/MyCollectionListingRemoveBottomSheet"
 import { useCancelResaleSubmission } from "app/Scenes/MyCollection/hooks/useCancelResaleSubmission"
 // eslint-disable-next-line no-restricted-imports
 import { goBack, navigate } from "app/system/navigation/navigate"
 import { formatUSD, getListingPayout } from "app/utils/getListingPayout"
+import { useDevToggle } from "app/utils/hooks/useDevToggle"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { withSuspense } from "app/utils/hooks/withSuspense"
 import {
@@ -29,7 +32,32 @@ import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 const IMAGE_WIDTH = 58
 const PHOTO_SIZE = 40
 const REMOVE_ERROR = "We couldn’t remove this listing. Please try again."
+/** The title and message at the top for a work in review or live. Other states show `statusMessage` instead. */
+const HEADINGS: Partial<Record<ResaleSubmissionState, { title: string; message: string }>> = {
+  AUCTION_REVIEW: {
+    title: "In review with our auction specialists",
+    message: "We’ll let you know if it’s selected for an upcoming sale.",
+  },
+  LISTED: {
+    title: "Live on Artsy",
+    message: "Buyers can buy at your asking price or make an offer.",
+  },
+}
+
 const NOT_IMPLEMENTED = "Not yet implemented"
+
+/** States still moving through the sale, which have progress to show */
+const IN_PROGRESS_STATES: ResaleSubmissionState[] = ["ACCEPTED", "AUCTION_REVIEW", "LISTED"]
+
+/** A grey bordered box for notes that sit apart from the listing’s details */
+const ListingCallout: React.FC<React.PropsWithChildren<{ testID?: string }>> = ({
+  children,
+  testID,
+}) => (
+  <Flex bg="mono10" borderWidth={1} borderColor="mono30" p={2} gap={0.5} testID={testID}>
+    {children}
+  </Flex>
+)
 
 type ResaleSubmission = MyCollectionListing_resaleSubmission$data
 
@@ -98,6 +126,8 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
     isEditable,
     missingRequirements,
     state,
+    statusMessage,
+    rejectionReasons,
     channel,
     priceListed,
     condition,
@@ -113,6 +143,9 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
   const [removing, setRemoving] = useState(false)
 
   const inReview = state === "AUCTION_REVIEW"
+  const heading = HEADINGS[state]
+  const showProgress = IN_PROGRESS_STATES.includes(state)
+  const showRejectionReasons = useDevToggle("DTShowResaleRejectionReasons")
   const payout = priceListed?.major ? getListingPayout(priceListed.major) : null
   const photos = conditionPhotos.flatMap(({ internalID, url }) =>
     url ? [{ key: internalID ?? url, url }] : []
@@ -123,6 +156,9 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
       ? SHIPPING_LABELS[courierHandoff]
       : null
   const location = formatAddress(userAddress)
+  const showAuctionPrice = channel === "AUCTION" && !priceListed?.display
+  const hasSubmissionDetails =
+    !!shipping || !!location || !!condition?.displayText || showAuctionPrice || !!maskedPhoneNumber
 
   const openSellFlow = () =>
     navigate("/my-collection/sell", { passProps: { resaleSubmissionID: internalID } })
@@ -153,6 +189,15 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
         <Screen.ScrollView>
           <Flex gap={4} py={2}>
             <Flex gap={2}>
+              {!!heading && (
+                <Flex gap={0.5}>
+                  <Text variant="lg-display">{heading.title}</Text>
+                  <Text variant="sm" color="mono60">
+                    {heading.message}
+                  </Text>
+                </Flex>
+              )}
+
               <Flex flexDirection="row" gap={1}>
                 {submittedArtwork?.image?.url ? (
                   <Image
@@ -174,6 +219,7 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
                     {submittedArtwork?.title}
                     {submittedArtwork?.date ? `, ${submittedArtwork.date}` : ""}
                   </Text>
+                  {!heading && <ListingStatus state={state} statusMessage={statusMessage} />}
                 </Flex>
               </Flex>
 
@@ -194,66 +240,92 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
               )}
             </Flex>
 
-            <Flex gap={1}>
-              <Text variant="sm-display">Your submission</Text>
-              {!!inReview && (
+            {!!showRejectionReasons && rejectionReasons.length > 0 && (
+              <ListingCallout testID="rejection-reasons">
                 <Text variant="xs" color="mono60">
-                  You can’t make changes while your work is in review.
+                  Rejection reasons
                 </Text>
-              )}
+                {rejectionReasons.map((reason) => (
+                  <Text key={reason} variant="xs" color="devpurple">
+                    {reason}
+                  </Text>
+                ))}
+              </ListingCallout>
+            )}
 
-              <Flex>
-                {!!shipping && <ListingSubmissionRow label="Shipping" value={shipping} />}
-
-                {channel !== "AUCTION" && !!location && (
-                  <ListingSubmissionRow label="Location" value={location} />
-                )}
-
-                {!!condition?.displayText && (
-                  <ListingSubmissionRow
-                    label="Condition"
-                    value={
-                      photos.length > 0
-                        ? `${condition.displayText} · ${photos.length} ${
-                            photos.length === 1 ? "photo" : "photos"
-                          }`
-                        : condition.displayText
-                    }
-                  >
-                    {photos.length > 0 && (
-                      <Flex flexDirection="row" flexWrap="wrap" gap={0.5} mt={0.5}>
-                        {photos.map((photo) => (
-                          <Image
-                            key={photo.key}
-                            src={photo.url}
-                            width={PHOTO_SIZE}
-                            height={PHOTO_SIZE}
-                          />
-                        ))}
-                      </Flex>
-                    )}
-                  </ListingSubmissionRow>
-                )}
-
-                {channel === "AUCTION" && !priceListed?.display && (
-                  <ListingSubmissionRow
-                    label="Price"
-                    value="Estimate pending. Your specialist will set this after review."
-                  />
-                )}
-
-                {channel === "AUCTION" && !!location && (
-                  <ListingSubmissionRow label="Location" value={location} />
-                )}
-
-                {!!maskedPhoneNumber && (
-                  <ListingSubmissionRow
-                    label="Contact"
-                    value={[name, maskedPhoneNumber].filter(Boolean).join(" · ")}
-                  />
-                )}
+            {!!showProgress && (
+              <Flex gap={1}>
+                <Text variant="sm-display">Progress</Text>
+                <ListingCallout>
+                  <Text variant="xs" color="mono60">
+                    {NOT_IMPLEMENTED}
+                  </Text>
+                </ListingCallout>
               </Flex>
-            </Flex>
+            )}
+
+            {!!hasSubmissionDetails && (
+              <Flex gap={1}>
+                <Text variant="sm-display">Your submission</Text>
+                {!!inReview && (
+                  <Text variant="xs" color="mono60">
+                    You can’t make changes while your work is in review.
+                  </Text>
+                )}
+
+                <Flex>
+                  {!!shipping && <ListingSubmissionRow label="Shipping" value={shipping} />}
+
+                  {channel !== "AUCTION" && !!location && (
+                    <ListingSubmissionRow label="Location" value={location} />
+                  )}
+
+                  {!!condition?.displayText && (
+                    <ListingSubmissionRow
+                      label="Condition"
+                      value={
+                        photos.length > 0
+                          ? `${condition.displayText} · ${photos.length} ${
+                              photos.length === 1 ? "photo" : "photos"
+                            }`
+                          : condition.displayText
+                      }
+                    >
+                      {photos.length > 0 && (
+                        <Flex flexDirection="row" flexWrap="wrap" gap={0.5} mt={0.5}>
+                          {photos.map((photo) => (
+                            <Image
+                              key={photo.key}
+                              src={photo.url}
+                              width={PHOTO_SIZE}
+                              height={PHOTO_SIZE}
+                            />
+                          ))}
+                        </Flex>
+                      )}
+                    </ListingSubmissionRow>
+                  )}
+
+                  {!!showAuctionPrice && (
+                    <ListingSubmissionRow
+                      label="Price"
+                      value="Estimate pending. Your specialist will set this after review."
+                    />
+                  )}
+
+                  {channel === "AUCTION" && !!location && (
+                    <ListingSubmissionRow label="Location" value={location} />
+                  )}
+
+                  {!!maskedPhoneNumber && (
+                    <ListingSubmissionRow
+                      label="Contact"
+                      value={[name, maskedPhoneNumber].filter(Boolean).join(" · ")}
+                    />
+                  )}
+                </Flex>
+              </Flex>
+            )}
 
             <Flex gap={1}>
               {state === "ACCEPTED" && !!isEditable && (
@@ -410,6 +482,8 @@ const fragment = graphql`
     isEditable
     missingRequirements
     state
+    statusMessage
+    rejectionReasons
     channel
     priceListed {
       display
