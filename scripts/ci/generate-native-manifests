@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Writes the manifests that decide whether the native CI jobs need to build. Shared by the setup
+# job in .circleci/config.yml and generate-checksums in .circleci/continue_config.yml, so both
+# compute the same marker keys.
+#
+# Native keys skip yarn.lock/package.json so JS-only dependency bumps don't rebuild native.
+# Native npm dependency changes still show up in ios/Podfile.lock (used for Android too).
+set -euo pipefail
+
+mkdir -p .manifests
+scripts/ci/generate-manifest.js .manifests/native_code '^ios/Podfile' '^Gemfile' '^dist/' '^ios/Artsy' '^patches/react-native' '^keys\.example\.json$'
+scripts/ci/generate-manifest.js .manifests/android_native '^android/' '^ios/Podfile\.lock$' '^patches/react-native' '^keys\.example\.json$'
