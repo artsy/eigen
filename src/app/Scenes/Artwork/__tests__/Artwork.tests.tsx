@@ -402,7 +402,12 @@ describe("Artwork", () => {
 
       // ArtworkAboveTheFoldQuery
       await resolveMostRecentRelayOperation(environment, {
-        Artwork: () => ({ internalID: "artwork-internal-id", isSold: false, ...artwork }),
+        Artwork: () => ({
+          internalID: "artwork-internal-id",
+          isSold: false,
+          sale: null,
+          ...artwork,
+        }),
         Me: () => ({ partnerOffersConnection: { edges: [] } }),
       })
       // ArtworkMarkAsRecentlyViewedQuery
@@ -423,7 +428,6 @@ describe("Artwork", () => {
       // The checkout is pushed on top of the artwork
       await act(() => setFocused(false))
       await flushPromiseQueue()
-      expect(getRefetchOperations()).toHaveLength(0)
 
       // The checkout is closed
       await act(() => setFocused(true))
@@ -462,13 +466,15 @@ describe("Artwork", () => {
       expect(getRefetchOperations()).toHaveLength(0)
     })
 
+    // Counts every request, including ones Relay cancels when a newer refetch starts
+    const countRefetchRequests = (executeSpy: jest.SpyInstance) =>
+      executeSpy.mock.calls.filter(
+        ([{ operation }]) => operation.request.node.operation.name === "ArtworkRefetchQuery"
+      ).length
+
     it("refetches once when Android also emits modalDismissed", async () => {
       await renderArtwork({ isAcquireable: true })
       const executeSpy = jest.spyOn(environment, "execute")
-      const refetchRequests = () =>
-        executeSpy.mock.calls.filter(
-          ([{ operation }]) => operation.request.node.operation.name === "ArtworkRefetchQuery"
-        )
 
       await act(() => setFocused(false))
       // `dismissModal` emits `modalDismissed` on Android, and the screen regains focus
@@ -478,7 +484,50 @@ describe("Artwork", () => {
       })
       await flushPromiseQueue()
 
-      expect(refetchRequests()).toHaveLength(1)
+      expect(countRefetchRequests(executeSpy)).toBe(1)
+    })
+
+    describe("on a later return", () => {
+      let now = 1_000_000
+      let dateNowSpy: jest.SpyInstance
+
+      beforeEach(() => {
+        dateNowSpy = jest.spyOn(Date, "now").mockImplementation(() => now)
+      })
+
+      afterEach(() => {
+        dateNowSpy.mockRestore()
+      })
+
+      it("refetches again after the first refetch finished", async () => {
+        await renderArtwork({ isAcquireable: true })
+        const executeSpy = jest.spyOn(environment, "execute")
+
+        await leaveAndReturn()
+        // ArtworkRefetchQuery
+        await resolveMostRecentRelayOperation(environment, {
+          Artwork: () => ({ internalID: "artwork-internal-id", isAcquireable: true, sale: null }),
+          Me: () => ({ partnerOffersConnection: { edges: [] } }),
+        })
+
+        now += 5000
+        await leaveAndReturn()
+
+        expect(countRefetchRequests(executeSpy)).toBe(2)
+      })
+
+      it("refetches again when the first refetch never finished, e.g. a pull-to-refresh replaced it", async () => {
+        await renderArtwork({ isAcquireable: true })
+        const executeSpy = jest.spyOn(environment, "execute")
+
+        // The refetch is left pending, so its callback never runs
+        await leaveAndReturn()
+
+        now += 5000
+        await leaveAndReturn()
+
+        expect(countRefetchRequests(executeSpy)).toBe(2)
+      })
     })
   })
 

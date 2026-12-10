@@ -94,8 +94,17 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
   const space = useSpace()
   const [refreshing, setRefreshing] = useState(false)
   const [fetchingData, setFetchingData] = useState(false)
-  // Shared by the focus and `modalDismissed` refetches, so a single dismissal refetches once
-  const refetchInFlight = useRef(false)
+  // On Android `dismissModal` emits `modalDismissed` and the screen regains focus right after, so
+  // skip a refetch that starts within a second of the last one
+  const lastRefetchAt = useRef(0)
+  const startRefetch = () => {
+    const now = Date.now()
+    if (now - lastRefetchAt.current < 1000) {
+      return false
+    }
+    lastRefetchAt.current = now
+    return true
+  }
   const navigation = useNavigation()
 
   const isDeepZoomModalVisible = GlobalStore.useAppState(
@@ -206,14 +215,13 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
       return
     }
 
-    if (isDeepZoomModalVisible || refetchInFlight.current) {
+    if (isDeepZoomModalVisible || !startRefetch()) {
       return
     }
 
-    refetchInFlight.current = true
-    refetch(() => {
-      refetchInFlight.current = false
-    })
+    refetch()
+    // Run only when focus changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isFocused])
 
   // This is a hack to make useEffect behave exactly like didComponentUpdate.
@@ -282,17 +290,11 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
     if (isDeepZoomModalVisible) {
       return
     }
-    // On Android `dismissModal` emits `modalDismissed` and the screen regains focus too, so skip
-    // the second refetch
-    if (refetchInFlight.current) {
+    if (!startRefetch()) {
       return
     }
-    refetchInFlight.current = true
     setFetchingData(true)
-    refetch(() => {
-      refetchInFlight.current = false
-      setFetchingData(false)
-    })
+    refetch(() => setFetchingData(false))
     return true
   }
 
