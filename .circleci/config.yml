@@ -31,7 +31,7 @@ parameters:
   # Bump to make both native jobs build once, e.g. after changing their steps.
   native_marker_version:
     type: string
-    default: v24
+    default: v25
 
 jobs:
   detect-native-changes:
@@ -46,6 +46,8 @@ jobs:
       - run:
           name: Generate native manifests
           command: scripts/ci/generate-native-manifests
+      # Markers live in /tmp/native-markers: cache paths are absolute, and /tmp is the same on the
+      # macOS and Linux jobs that save them and on this job.
       # The marker key ends in a timestamp and is restored by prefix, so the newest one for this
       # native code wins. CircleCI deletes a cache a few days after it's created, even if it's still
       # being restored, so every pipeline re-saves the marker to keep it alive. Nothing is saved
@@ -60,22 +62,22 @@ jobs:
           name: Refresh the iOS marker
           key: << pipeline.parameters.native_marker_version >>-test-success-ios-{{ checksum ".manifests/native_code" }}-{{ epoch }}
           paths:
-            - xcode_test_raw.log
+            - /tmp/native-markers/ios
       - save_cache:
           name: Refresh the Android marker
           key: << pipeline.parameters.native_marker_version >>-test-success-android-{{ checksum ".manifests/android_native" }}-{{ epoch }}
           paths:
-            - build-success.log
+            - /tmp/native-markers/android
       - run:
           name: Decide which native jobs to run
           command: |
             RUN_IOS=true
             RUN_ANDROID=true
-            if [ -f xcode_test_raw.log ]; then
+            if [ -f /tmp/native-markers/ios ]; then
               echo "iOS: a build of this native code already passed, skipping"
               RUN_IOS=false
             fi
-            if [ -f build-success.log ]; then
+            if [ -f /tmp/native-markers/android ]; then
               echo "Android: a build of this native code already passed, skipping"
               RUN_ANDROID=false
             fi

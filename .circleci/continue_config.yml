@@ -173,7 +173,7 @@ commands:
       - run:
           name: Quit early if possible
           command: |
-            if test $CIRCLE_BRANCH != beta-ios && ls xcode_test_raw.log
+            if test $CIRCLE_BRANCH != beta-ios && test -f /tmp/native-markers/ios
             then
               circleci step halt
             fi
@@ -223,7 +223,7 @@ commands:
       - run:
           name: Quit early if possible
           command: |
-            if test $CIRCLE_BRANCH != beta-android && ls build-success.log
+            if test $CIRCLE_BRANCH != beta-android && test -f /tmp/native-markers/android
             then
               circleci step halt
             fi
@@ -531,12 +531,17 @@ jobs:
           device: "iPhone 17 Pro"
       - build-app-ios
       - run:
-          name: Run tests if native code has changed
-          command: ls xcode_test_raw.log || ./scripts/ci/ci-test-ios
+          name: Run tests
+          command: ./scripts/ci/ci-test-ios
+      # The marker lives in /tmp because cache paths are absolute: it has the same path on macOS
+      # and on the Linux setup job that restores it.
+      - run:
+          name: Write the native marker
+          command: mkdir -p /tmp/native-markers && echo "$CIRCLE_BUILD_URL" > /tmp/native-markers/ios
       - save_cache:
           key: << pipeline.parameters.native_marker_version >>-test-success-ios-{{ checksum ".manifests/native_code" }}-{{ epoch }}
           paths:
-            - xcode_test_raw.log
+            - /tmp/native-markers/ios
       - notify-main-failure
 
   # Stands in for a native job that has nothing to build (see the native-*-skipped workflows).
@@ -557,13 +562,12 @@ jobs:
       - prep-android-env
       - build-app-android
       - run:
-          name: Save success file
-          command: echo yes > 'build-success.log'
-
+          name: Write the native marker
+          command: mkdir -p /tmp/native-markers && echo "$CIRCLE_BUILD_URL" > /tmp/native-markers/android
       - save_cache:
           key: << pipeline.parameters.native_marker_version >>-test-success-android-{{ checksum ".manifests/android_native" }}-{{ epoch }}
           paths:
-            - build-success.log
+            - /tmp/native-markers/android
       - notify-main-failure
 
 parameters:
@@ -601,7 +605,7 @@ parameters:
   # Set by the setup job in .circleci/config.yml: bump it there.
   native_marker_version:
     type: string
-    default: v24
+    default: v25
   # Set by the setup job: false when a passing build's marker exists for the current native code.
   run_ios_native:
     type: boolean
