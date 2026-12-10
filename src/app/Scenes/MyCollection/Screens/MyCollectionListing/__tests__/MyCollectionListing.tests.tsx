@@ -98,6 +98,15 @@ describe("MyCollectionListing", () => {
     ).toBeOnTheScreen()
   })
 
+  it("goes back to Listings from the header", async () => {
+    await render()
+
+    await fireEvent.press(await screen.findByLabelText("Back to Listings"))
+
+    expect(screen.getByText("Listings")).toBeOnTheScreen()
+    expect(goBack).toHaveBeenCalledTimes(1)
+  })
+
   it("shows a work in auction review, which can’t be changed", async () => {
     await render(IN_REVIEW)
 

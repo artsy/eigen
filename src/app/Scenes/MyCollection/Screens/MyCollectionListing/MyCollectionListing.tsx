@@ -1,3 +1,4 @@
+import { ChevronLeftIcon } from "@artsy/icons/native"
 import { Button, Flex, Image, Screen, Spinner, Text, Touchable } from "@artsy/palette-mobile"
 import { MyCollectionListingQuery } from "__generated__/MyCollectionListingQuery.graphql"
 import {
@@ -6,6 +7,7 @@ import {
 } from "__generated__/MyCollectionListing_resaleSubmission.graphql"
 import { LoadFailureView } from "app/Components/LoadFailureView"
 import { useToast } from "app/Components/Toast/toastHook"
+import { ICON_HIT_SLOP } from "app/Components/constants"
 import { ListingChannelChip } from "app/Scenes/MyCollection/Components/ListingChannelChip"
 import { ListingSubmissionRow } from "app/Scenes/MyCollection/Screens/MyCollectionListing/Components/ListingSubmissionRow"
 import { MyCollectionListingRemoveBottomSheet } from "app/Scenes/MyCollection/Screens/MyCollectionListing/Components/MyCollectionListingRemoveBottomSheet"
@@ -34,6 +36,24 @@ const SHIPPING_LABELS: Record<string, string> = {
   SELLER_DROPOFF: "Artsy shipping · drop-off",
   NO_PREFERENCE: "Artsy shipping",
 }
+
+const ListingHeader: React.FC = () => (
+  <Screen.Header
+    leftElements={
+      <Touchable
+        accessibilityRole="button"
+        accessibilityLabel="Back to Listings"
+        hitSlop={ICON_HIT_SLOP}
+        onPress={() => goBack()}
+      >
+        <Flex flexDirection="row" alignItems="center" gap={0.5}>
+          <ChevronLeftIcon fill="mono100" />
+          <Text variant="sm-display">Listings</Text>
+        </Flex>
+      </Touchable>
+    }
+  />
+)
 
 /** Keeps the country prefix and the last four digits, eg “+1 ••• ••• 4471” */
 export const maskPhoneNumber = (phoneNumber: ResaleSubmission["phoneNumber"]) => {
@@ -109,7 +129,7 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
 
   return (
     <Screen>
-      <Screen.Header onBack={goBack} />
+      <ListingHeader />
 
       <Screen.Body>
         <Screen.ScrollView>
@@ -298,7 +318,7 @@ const MyCollectionListingBoundary = withSuspense<MyCollectionListingBoundaryProp
   },
   LoadingFallback: () => (
     <Screen>
-      <Screen.Header onBack={goBack} />
+      <ListingHeader />
       <Flex flex={1} alignItems="center" justifyContent="center">
         <Spinner />
       </Flex>
