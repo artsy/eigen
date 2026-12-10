@@ -27093,7 +27093,7 @@ type Mutation {
   createArtistStoryVideo(input: createArtistStoryVideoInput!): createArtistStoryVideoPayload
 
   """
-  Creates an ArtnetArtwork from an existing artwork and its catalog artwork, and pushes the create to Artnet. Gravity resolves the Artnet artist itself. When it cannot resolve one, because Artnet has no match or because the artwork has several artists, the artwork is created unattributed and unpublished, and the reason is reported in `skipped`. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
+  Creates an ArtnetArtwork from an existing artwork and its catalog artwork, and pushes the create to Artnet. Gravity resolves the Artnet creator itself: the artist, or the collaboration when the artwork has several artists or a duo or group artist. When Artnet has no match, such as a collaboration it doesn't hold, the artwork is created unattributed and unpublished, and the reason is reported in `skipped`. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
   """
   createArtnetArtwork(input: CreateArtnetArtworkMutationInput!): CreateArtnetArtworkMutationPayload
 
