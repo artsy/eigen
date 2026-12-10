@@ -312,6 +312,9 @@ export const devToggles: { [key: string]: DevToggleDescriptor } = {
   DTShowArtworkInternalIDOnRails: {
     description: "Show artwork internal ID on artwork rails",
   },
+  DTShowResaleRejectionReasons: {
+    description: "Show rejection reasons on My Collection listings",
+  },
   DTMyCollectionDeleteAllArtworks: {
     description: "MyCollection delete all artworks",
   },

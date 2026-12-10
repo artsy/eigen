@@ -1,6 +1,7 @@
 import { Flex, Image, Text } from "@artsy/palette-mobile"
 import { ListingRow_resaleSubmission$key } from "__generated__/ListingRow_resaleSubmission.graphql"
 import { ListingChannelChip } from "app/Scenes/MyCollection/Components/ListingChannelChip"
+import { ListingStatus } from "app/Scenes/MyCollection/Components/ListingStatus"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { graphql, useFragment } from "react-relay"
 
@@ -11,7 +12,7 @@ interface ListingRowProps {
 
 export const ListingRow: React.FC<ListingRowProps> = ({ resaleSubmission }) => {
   const data = useFragment(fragment, resaleSubmission)
-  const { internalID, channel, priceListed, submittedArtwork } = data
+  const { internalID, channel, priceListed, state, statusMessage, submittedArtwork } = data
 
   const askingPrice =
     channel === "MARKETPLACE" && priceListed?.display ? `${priceListed.display} asking price` : null
@@ -47,6 +48,8 @@ export const ListingRow: React.FC<ListingRowProps> = ({ resaleSubmission }) => {
               {submittedArtwork?.date ? `, ${submittedArtwork.date}` : ""}
             </Text>
 
+            <ListingStatus state={state} statusMessage={statusMessage} />
+
             {!!askingPrice && (
               <Text variant="xs" color="mono60">
                 {askingPrice}
@@ -66,6 +69,8 @@ const fragment = graphql`
     priceListed {
       display
     }
+    state
+    statusMessage
     submittedArtwork {
       artistNames
       title
