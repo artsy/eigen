@@ -22,13 +22,11 @@ import { useHomeViewExperimentTracking } from "app/Scenes/HomeView/hooks/useHome
 import { useHomeViewTracking } from "app/Scenes/HomeView/hooks/useHomeViewTracking"
 import { useLiveHomeViewSectionIDs } from "app/Scenes/HomeView/hooks/useLiveHomeViewSectionIDs"
 import { useRefreshLiveHomeViewSections } from "app/Scenes/HomeView/hooks/useRefreshLiveHomeViewSections"
-import { Playground } from "app/Scenes/Playground/Playground"
 import { GlobalStore } from "app/store/GlobalStore"
 import { useExperimentVariant } from "app/system/flags/hooks/useExperimentVariant"
 import { getRelayEnvironment } from "app/system/relay/defaultEnvironment"
 import { useBottomTabsScrollToTop } from "app/utils/bottomTabsHelper"
 import { extractNodes } from "app/utils/extractNodes"
-import { useDevToggle } from "app/utils/hooks/useDevToggle"
 import { useIsDeepLink } from "app/utils/hooks/useIsDeepLink"
 import { useViewabilityConfig } from "app/utils/hooks/useViewabilityConfig"
 import { ProvidePlaceholderContext } from "app/utils/placeholders"
@@ -260,8 +258,6 @@ export const HomeView: React.FC = memo(() => {
 const HomeViewScreenComponent: React.FC = () => {
   const theme = GlobalStore.useAppState((state) => state.devicePrefs.colorScheme)
 
-  const showPlayground = useDevToggle("DTShowPlayground")
-
   const { isDeepLink } = useIsDeepLink()
 
   useEffect(() => {
@@ -274,10 +270,6 @@ const HomeViewScreenComponent: React.FC = () => {
   // Because it triggers a lot of queries that affect the user's experience and can be avoided
   if (isDeepLink !== false) {
     return null
-  }
-
-  if (showPlayground) {
-    return <Playground />
   }
 
   return (

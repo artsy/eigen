@@ -24,7 +24,6 @@ import { ratioColor } from "app/Components/AuctionResult/AuctionResultMidEstimat
 import { InfoButton } from "app/Components/Buttons/InfoButton"
 // eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
-import { QAInfoPanel } from "app/utils/QAInfo"
 import { useScreenDimensions } from "app/utils/hooks"
 import { PlaceholderBox } from "app/utils/placeholders"
 import { getImageSquareDimensions } from "app/utils/resizeImage"
@@ -158,17 +157,6 @@ export const AuctionResult: React.FC<Props> = (props) => {
     </>
   )
 
-  const QAInfo = () => (
-    <QAInfoPanel
-      style={{ position: "absolute", top: 200, right: 40 }}
-      info={[
-        ["id", auctionResult.internalID],
-        ["bought in", `${auctionResult.boughtIn}`],
-        ["cents", `${auctionResult.priceRealized?.centsUSD}`],
-      ]}
-    />
-  )
-
   const SalePrice = () => {
     if (!auctionResult.isUpcoming) {
       return (
@@ -277,7 +265,6 @@ export const AuctionResult: React.FC<Props> = (props) => {
           {details}
           <ComparableWorksFragmentContainer auctionResult={auctionResult} />
         </Box>
-        <QAInfo />
       </ScrollView>
     </ProvideScreenTrackingWithCohesionSchema>
   )
@@ -385,7 +372,6 @@ const auctionResultFragment = graphql`
     currency
     priceRealized {
       cents
-      centsUSD
       display
       displayUSD
     }
