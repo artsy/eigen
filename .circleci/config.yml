@@ -167,8 +167,17 @@ commands:
             fi
       - checkout
       - generate-checksums
+      # The marker key ends in a timestamp and is restored by prefix, so the newest one for this
+      # checksum wins. CircleCI deletes a cache a few days after it's created, even if it's still
+      # being restored, so re-save the marker on every run to keep it alive. Nothing is saved when
+      # there was no marker to restore.
       - restore_cache:
-          key: << pipeline.parameters.ios_native_code_cache_prefix >>-{{ checksum ".manifests/native_code" }}
+          key: << pipeline.parameters.ios_native_code_cache_prefix >>-{{ checksum ".manifests/native_code" }}-
+      - save_cache:
+          name: Refresh the native marker
+          key: << pipeline.parameters.ios_native_code_cache_prefix >>-{{ checksum ".manifests/native_code" }}-{{ epoch }}
+          paths:
+            - xcode_test_raw.log
       # we can quit the macos build early if there were no native code changes
       # and we're not on the beta branch.
       - run:
@@ -218,8 +227,14 @@ commands:
           command: sudo apt-get install ninja-build
       - checkout
       - generate-checksums
+      # See prep-ios-env for how the marker is kept alive.
       - restore_cache:
-          key: << pipeline.parameters.android_native_cache_key >>
+          key: << pipeline.parameters.android_native_cache_key >>-
+      - save_cache:
+          name: Refresh the native marker
+          key: << pipeline.parameters.android_native_cache_key >>-{{ epoch }}
+          paths:
+            - build-success.log
       - run:
           name: Quit early if possible
           command: |
@@ -534,7 +549,7 @@ jobs:
           name: Run tests if native code has changed
           command: ls xcode_test_raw.log || ./scripts/ci/ci-test-ios
       - save_cache:
-          key: << pipeline.parameters.ios_native_code_cache_prefix >>-{{ checksum ".manifests/native_code" }}
+          key: << pipeline.parameters.ios_native_code_cache_prefix >>-{{ checksum ".manifests/native_code" }}-{{ epoch }}
           paths:
             - xcode_test_raw.log
       - notify-main-failure
@@ -551,7 +566,7 @@ jobs:
           command: echo yes > 'build-success.log'
 
       - save_cache:
-          key: << pipeline.parameters.android_native_cache_key >>
+          key: << pipeline.parameters.android_native_cache_key >>-{{ epoch }}
           paths:
             - build-success.log
       - notify-main-failure
@@ -590,10 +605,10 @@ parameters:
     default: v35-pods-{{ checksum ".manifests/cocoapods" }}
   ios_native_code_cache_prefix:
     type: string
-    default: v23-test-success
+    default: v24-test-success
   android_native_cache_key:
     type: string
-    default: v23-test-success-{{ checksum ".manifests/android_native" }}
+    default: v24-test-success-{{ checksum ".manifests/android_native" }}
   android_docker_image:
     type: string
     default: "cimg/android:2026.10.1-node"
