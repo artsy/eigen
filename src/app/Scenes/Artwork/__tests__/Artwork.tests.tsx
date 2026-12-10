@@ -446,21 +446,33 @@ describe("Artwork", () => {
       await leaveAndReturn()
 
       expect(getRefetchOperations()).toHaveLength(1)
-      expect(getRefetchOperations()[0].request.variables).toEqual({
-        artworkID: "artwork-internal-id",
-      })
+      // The route's `artworkID`, the same value the page loaded with
+      expect(getRefetchOperations()[0].request.variables).toEqual({ artworkID: "ignored" })
       // The page stays on screen while the refetch runs, instead of the loading skeleton
       expect(screen.getByLabelText("Artwork Details")).toBeOnTheScreen()
     })
 
     it("refetches me, so the partner offer is up to date too", async () => {
       await renderArtwork({ isAcquireable: true })
-      await leaveAndReturn()
+      expect(screen.queryByText(/Offer sent during checkout/)).not.toBeOnTheScreen()
 
-      const selections = getRefetchOperations()[0].request.node.operation.selections
-      expect(
-        selections.map((selection) => ("name" in selection ? selection.name : null))
-      ).toContain("me")
+      await leaveAndReturn()
+      // ArtworkRefetchQuery
+      await resolveMostRecentRelayOperation(environment, {
+        Artwork: () => ({ internalID: "artwork-internal-id", isAcquireable: true, sale: null }),
+        Me: () => ({
+          partnerOffersConnection: {
+            edges: [
+              {
+                node: { isActive: true, isAvailable: true, note: "Offer sent during checkout" },
+              },
+            ],
+          },
+        }),
+      })
+      await flushPromiseQueue()
+
+      expect(screen.getByText(/Offer sent during checkout/)).toBeOnTheScreen()
     })
 
     it("doesn't refetch an artwork that can't be bought", async () => {

@@ -255,7 +255,9 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
 
     setRefreshing(true)
 
-    relay.refetch({ artworkID: internalID }, null, () => {
+    // `{}` refetches with the route's own `artworkID` (Relay merges the root variables), the same
+    // value the page loaded with, so `me.partnerOffersConnection(artworkID:)` reads the same record
+    relay.refetch({}, null, () => {
       setRefreshing(false)
       cb?.()
     })
@@ -265,7 +267,7 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
     // A new refetch cancels a pull-to-refresh in flight without calling its callback, so stop the
     // spinner here, or it stays on and blocks later pulls
     setRefreshing(false)
-    relay.refetch({ artworkID: internalID }, null, () => {
+    relay.refetch({}, null, () => {
       cb?.()
     })
   }
