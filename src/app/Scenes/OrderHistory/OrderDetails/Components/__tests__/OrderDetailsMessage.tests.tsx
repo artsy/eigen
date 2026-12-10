@@ -3,8 +3,9 @@ import { OrderDetailsMessageTestsQuery } from "__generated__/OrderDetailsMessage
 import { OrderDetailsMessage } from "app/Scenes/OrderHistory/OrderDetails/Components/OrderDetailsMessage"
 import { navigate } from "app/system/navigation/navigate"
 import { mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
+import { mockHermesIosTimeZoneName } from "app/utils/tests/mockHermesIosTimeZoneName"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
-import { DateTime, Settings } from "luxon"
+import { Settings } from "luxon"
 import { Linking } from "react-native"
 import { graphql } from "react-relay"
 
@@ -124,9 +125,9 @@ describe("OrderDetailsMessage", () => {
     })
 
     it("shows the offset instead of a bare GMT label for zones without an abbreviation", async () => {
-      // Hermes prints a bare "GMT" for these zones, while Node's Intl prints "GMT+7"
+      // Hermes on iOS cuts "GMT+7" down to "GMT"; Node's Intl prints "GMT+7"
       Settings.defaultZone = "Asia/Ho_Chi_Minh"
-      jest.spyOn(DateTime.prototype, "offsetNameShort", "get").mockReturnValue("GMT")
+      mockHermesIosTimeZoneName()
 
       await renderWithRelay({
         Order: () => ({

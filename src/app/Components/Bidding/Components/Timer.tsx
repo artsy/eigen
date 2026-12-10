@@ -3,6 +3,7 @@ import { useTimeOffset } from "app/Components/Bidding/Context/TimeOffsetProvider
 import { StateManager as CountdownStateManager } from "app/Components/Countdown"
 import { CountdownTimerProps } from "app/Components/Countdown/CountdownTimer"
 import { ModernTicker, SimpleTicker } from "app/Components/Countdown/Ticker"
+import { getTimeZoneLabel } from "app/utils/getTimeZoneLabel"
 import { DateTime } from "luxon"
 import React from "react"
 import { ArtworkAuctionProgressBar } from "./ArtworkAuctionProgressBar"
@@ -32,8 +33,8 @@ interface Props {
 }
 function formatDate(date: string): string {
   const dt = DateTime.fromISO(date).toLocal()
-  const format = dt.minute === 0 ? "MMM d, h a ZZZZ" : "MMM d, h:mm a ZZZZ"
-  return dt.toFormat(format)
+  const format = dt.minute === 0 ? "MMM d, h a" : "MMM d, h:mm a"
+  return `${dt.toFormat(format)} ${getTimeZoneLabel(dt)}`
 }
 
 export function relevantStateData(
