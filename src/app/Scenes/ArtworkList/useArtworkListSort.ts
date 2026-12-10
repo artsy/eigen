@@ -12,6 +12,9 @@ type RefetchFn = (
 export const useArtworkListSort = (refetch: RefetchFn) => {
   const [sortModalVisible, setSortModalVisible] = useState(false)
   const [selectedSortValue, setSelectedSortValue] = useState(DEFAULT_SORT_OPTION)
+  // The sort the list data was last fetched with. Updated in the same render as the refetch, so the
+  // grid can be keyed by it (see ArtworkList).
+  const [fetchedSortValue, setFetchedSortValue] = useState(DEFAULT_SORT_OPTION)
 
   // The sort modal reports its dismissal asynchronously, once its closing animation has finished,
   // so handleSortByModalClosed cannot rely on the selectedSortValue state closure: by then it
@@ -32,6 +35,7 @@ export const useArtworkListSort = (refetch: RefetchFn) => {
     }
 
     lastFetchedSortValueRef.current = newSortValue
+    setFetchedSortValue(newSortValue)
     refetch({ sort: newSortValue }, { fetchPolicy: "store-and-network" })
   }
 
@@ -44,6 +48,7 @@ export const useArtworkListSort = (refetch: RefetchFn) => {
   return {
     sortModalVisible,
     selectedSortValue,
+    fetchedSortValue,
     openSortModal,
     handleSortByModalClosed,
     handleSelectOption,

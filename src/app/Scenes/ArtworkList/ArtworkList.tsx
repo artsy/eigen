@@ -60,6 +60,7 @@ export const ArtworkList: React.FC<ArtworkListScreenProps> = ({ listID }) => {
   const {
     sortModalVisible,
     selectedSortValue,
+    fetchedSortValue,
     openSortModal,
     handleSortByModalClosed,
     handleSelectOption,
@@ -80,6 +81,10 @@ export const ArtworkList: React.FC<ArtworkListScreenProps> = ({ listID }) => {
       <ArtworkListHeader me={queryData.me} />
 
       <MasonryInfiniteScrollArtworkGrid
+        // FlashList keeps the first visible artwork in place when the data changes
+        // (maintainVisibleContentPosition). After a re-sort that would scroll the list to wherever
+        // that artwork moved, so start a fresh list at the top whenever the sort changes.
+        key={fetchedSortValue}
         artworks={artworks}
         loadMore={(pageSize) => loadNext(pageSize)}
         hasMore={hasNext}
