@@ -262,6 +262,9 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
   }
 
   const refetch = (cb?: () => any) => {
+    // A new refetch cancels a pull-to-refresh in flight without calling its callback, so stop the
+    // spinner here, or it stays on and blocks later pulls
+    setRefreshing(false)
     relay.refetch({ artworkID: internalID }, null, () => {
       cb?.()
     })

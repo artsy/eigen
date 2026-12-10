@@ -17,6 +17,7 @@ import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
 import { resolveMostRecentRelayOperation } from "app/utils/tests/resolveMostRecentRelayOperation"
 import { merge } from "lodash"
 import { useState } from "react"
+import { RefreshControl } from "react-native"
 import { createMockEnvironment } from "relay-test-utils"
 
 jest.mock("app/Components/Bidding/Context/TimeOffsetProvider", () => {
@@ -467,6 +468,50 @@ describe("Artwork", () => {
       await leaveAndReturn()
 
       expect(getRefetchOperations()).toHaveLength(0)
+    })
+
+    it("keeps only the latest refetch when Android also emits modalDismissed", async () => {
+      await renderArtwork({ isAcquireable: true })
+      const executeSpy = jest.spyOn(environment, "execute")
+
+      await act(() => setFocused(false))
+      // `dismissModal` emits `modalDismissed` on Android, and the screen regains focus
+      await act(() => {
+        navigationEvents.emit("modalDismissed")
+        setFocused(true)
+      })
+      await flushPromiseQueue()
+
+      // Two requests go out, and Relay cancels the first one
+      const sent = executeSpy.mock.calls.filter(
+        ([{ operation }]) => operation.request.node.operation.name === "ArtworkRefetchQuery"
+      )
+      expect(sent).toHaveLength(2)
+      expect(getRefetchOperations()).toHaveLength(1)
+
+      // ArtworkRefetchQuery
+      await resolveMostRecentRelayOperation(environment, {
+        Artwork: () => ({ internalID: "artwork-internal-id", isAcquireable: true, sale: null }),
+        Me: () => ({ partnerOffersConnection: { edges: [] } }),
+      })
+      await flushPromiseQueue()
+
+      expect(getRefetchOperations()).toHaveLength(0)
+      expect(screen.getByLabelText("Artwork Details")).toBeOnTheScreen()
+    })
+
+    it("stops the pull-to-refresh spinner when the refetch replaces it", async () => {
+      // The React Native jest preset's RefreshControl mock keeps a reference to the last mounted one
+      const refreshControl = () => (RefreshControl as any).latestRef.props
+      await renderArtwork({ isAcquireable: true })
+
+      await act(() => refreshControl().onRefresh())
+      expect(refreshControl().refreshing).toBe(true)
+
+      // Leave and return before the pull-to-refresh finishes
+      await leaveAndReturn()
+
+      expect(refreshControl().refreshing).toBe(false)
     })
   })
 
