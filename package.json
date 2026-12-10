@@ -2,7 +2,7 @@
   "name": "eigen",
   "version": "1.21.52",
   "license": "MIT",
-  "description": "Artsy mobile app.",
+  "description": "Artsy mobile app (CI test).",
   "engines": {
     "node": "24.x",
     "yarn": "4.18.1"
