@@ -142,7 +142,7 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
 
       <Screen.Body>
         <Screen.ScrollView>
-          <Flex gap={4} pb={2}>
+          <Flex gap={4} py={2}>
             <Flex gap={2}>
               <Flex flexDirection="row" gap={1}>
                 {submittedArtwork?.image?.url ? (
@@ -246,25 +246,27 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
               </Flex>
             </Flex>
 
-            {!inReview && (
-              <Button block haptic variant="fillSuccess" onPress={viewListing}>
-                View listing
-              </Button>
-            )}
+            <Flex gap={1}>
+              {!inReview && (
+                <Button block haptic variant="fillSuccess" onPress={viewListing}>
+                  View listing
+                </Button>
+              )}
 
-            {!!isCancelable && (
-              <Flex alignItems={inReview ? "flex-start" : "center"}>
-                <Touchable
-                  accessibilityRole="button"
-                  testID="remove-listing-button"
-                  onPress={() => setConfirming(true)}
-                >
-                  <Text variant={inReview ? "xs" : "sm-display"} underline>
-                    {inReview ? "Withdraw submission" : "Remove listing"}
-                  </Text>
-                </Touchable>
-              </Flex>
-            )}
+              {!!isCancelable && (
+                <Flex alignItems={inReview ? "flex-start" : "center"} py={0.5}>
+                  <Touchable
+                    accessibilityRole="button"
+                    testID="remove-listing-button"
+                    onPress={() => setConfirming(true)}
+                  >
+                    <Text variant={inReview ? "xs" : "sm-display"} underline>
+                      {inReview ? "Withdraw submission" : "Remove listing"}
+                    </Text>
+                  </Touchable>
+                </Flex>
+              )}
+            </Flex>
           </Flex>
         </Screen.ScrollView>
       </Screen.Body>
