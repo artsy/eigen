@@ -11,7 +11,7 @@ export const addressLines = (address: SellSavedAddress) =>
   ].filter((line): line is string => !!line)
 
 export const SellAddressLines: React.FC<{ address: SellSavedAddress }> = ({ address }) => (
-  <Flex flex={1}>
+  <Flex>
     {addressLines(address).map((line, index) => (
       <Text key={index} variant="xs">
         {line}

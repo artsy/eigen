@@ -9,7 +9,7 @@ import {
   PACKER_OPTIONS,
 } from "app/Scenes/Sell/Components/SellShippingQuestions"
 import { SellSavedAddress } from "app/Scenes/Sell/State/SellLocationStore"
-import { formatUSD, getListingPayout } from "app/Scenes/Sell/utils/getListingPayout"
+import { formatUSD, getListingPayout } from "app/utils/getListingPayout"
 import { SELL_CHANNEL_NAMES } from "app/utils/sellChannels"
 import { useState } from "react"
 import { graphql, useFragment } from "react-relay"

@@ -1,4 +1,4 @@
-import { formatUSD, getListingPayout } from "app/Scenes/Sell/utils/getListingPayout"
+import { formatUSD, getListingPayout } from "app/utils/getListingPayout"
 
 describe("getListingPayout", () => {
   it("takes a 15% fee from the asking price", () => {

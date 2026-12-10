@@ -27,19 +27,49 @@ type ResaleSubmission = Omit<MyCollectionListing_resaleSubmission$data, " $fragm
 
 const resaleSubmission = (overrides: Partial<ResaleSubmission> = {}): ResaleSubmission => ({
   internalID: "submission-1",
-  isCancelable: true,
-  isEditable: true,
+  isCancelable: false,
+  isEditable: false,
+  missingRequirements: [],
   state: "LISTED",
-  statusMessage: "Your work is listed on Artsy",
-  priceListed: { display: "US$5,000" },
+  channel: "MARKETPLACE",
+  priceListed: { display: "US$5,000", major: 5000 },
+  condition: { displayText: "Excellent" },
+  conditionPhotos: [
+    { internalID: "photo-1", url: "https://example.com/1.jpg" },
+    { internalID: "photo-2", url: "https://example.com/2.jpg" },
+  ],
+  courierHandoff: "COURIER_PICKUP",
+  phoneNumber: null,
   submittedArtwork: {
     artistNames: "Pablo Picasso",
     title: "Guernica",
     date: "1937",
     image: null,
   },
+  userAddress: {
+    addressLine1: "3611 Drive Way",
+    addressLine2: null,
+    city: "Sag Harbor",
+    region: "NY",
+    postalCode: "11963",
+    country: "US",
+  },
   ...overrides,
 })
+
+const IN_PROGRESS: Partial<ResaleSubmission> = {
+  state: "ACCEPTED",
+  isCancelable: true,
+  isEditable: true,
+}
+
+const IN_REVIEW: Partial<ResaleSubmission> = {
+  state: "AUCTION_REVIEW",
+  channel: "AUCTION",
+  priceListed: null,
+  courierHandoff: null,
+  phoneNumber: { countryCode: "1", display: "+1 212-555-4471" },
+}
 
 describe("MyCollectionListing", () => {
   const { renderWithRelay } = setupTestWrapper({
@@ -47,41 +77,80 @@ describe("MyCollectionListing", () => {
   })
 
   const render = (overrides: Partial<ResaleSubmission> = {}) =>
-    renderWithRelay({ Me: () => ({ resaleSubmission: resaleSubmission(overrides) }) })
+    renderWithRelay({
+      Me: () => ({ name: "Lorik Ibrahimi", resaleSubmission: resaleSubmission(overrides) }),
+    })
 
   beforeEach(() => {
     jest.clearAllMocks()
     __globalStoreTestUtils__?.injectFeatureFlags({ AREnableSellMyCollectionArtwork: true })
   })
 
-  it("shows the artwork, the price and the status", async () => {
+  it("shows a live listing with its price and answers, without a status", async () => {
     await render()
 
-    expect(await screen.findByText("Pablo Picasso")).toBeOnTheScreen()
-    expect(screen.getByText("Guernica")).toBeOnTheScreen()
-    expect(screen.getByText(/1937/)).toBeOnTheScreen()
-    expect(screen.getByText("Listed at US$5,000")).toBeOnTheScreen()
-    expect(screen.getByText("Your work is listed on Artsy")).toBeOnTheScreen()
+    expect(await screen.findByText("Artsy Listing")).toBeOnTheScreen()
+    expect(screen.getByText("Pablo Picasso")).toBeOnTheScreen()
+    expect(screen.getByText("Guernica, 1937")).toBeOnTheScreen()
+    expect(screen.getByText("US$5,000")).toBeOnTheScreen()
+    expect(screen.getByText("You’ll receive US$4,250 after Artsy’s fee")).toBeOnTheScreen()
+    expect(screen.queryByText("Live on Artsy")).not.toBeOnTheScreen()
+    expect(screen.queryByText("Submitted")).not.toBeOnTheScreen()
+    expect(screen.getByText("Artsy shipping · courier collection")).toBeOnTheScreen()
+    expect(screen.getByText("3611 Drive Way, Sag Harbor, NY 11963, US")).toBeOnTheScreen()
+    expect(screen.getByText("Excellent · 2 photos")).toBeOnTheScreen()
+    expect(screen.getByText("View listing")).toBeOnTheScreen()
+    expect(screen.queryByText("Continue listing")).not.toBeOnTheScreen()
+    expect(screen.queryByText("Edit")).not.toBeOnTheScreen()
+    expect(screen.queryByTestId("remove-listing-button")).not.toBeOnTheScreen()
   })
 
-  it("shows the asking price until the work is listed", async () => {
-    await render({ state: "ACCEPTED" })
+  it("goes back to Listings from the header", async () => {
+    await render()
 
-    expect(await screen.findByText("Asking price US$5,000")).toBeOnTheScreen()
-    expect(screen.queryByText(/Listed at/)).not.toBeOnTheScreen()
+    await fireEvent.press(await screen.findByLabelText("Back to Listings"))
+
+    expect(screen.getByText("Listings")).toBeOnTheScreen()
+    expect(goBack).toHaveBeenCalledTimes(1)
   })
 
-  it("leaves out the price line without a listed price", async () => {
+  it("shows a work in auction review, which can’t be changed", async () => {
+    await render(IN_REVIEW)
+
+    expect(await screen.findByText("Artnet Auction")).toBeOnTheScreen()
+    expect(screen.queryByText("In review with our auction specialists")).not.toBeOnTheScreen()
+    expect(
+      screen.getByText("You can’t make changes while your work is in review.")
+    ).toBeOnTheScreen()
+    expect(
+      screen.getByText("Estimate pending. Your specialist will set this after review.")
+    ).toBeOnTheScreen()
+    expect(screen.getByText("3611 Drive Way, Sag Harbor, NY 11963, US")).toBeOnTheScreen()
+    expect(screen.getByText("Lorik Ibrahimi · +1 ••• ••• 4471")).toBeOnTheScreen()
+    expect(screen.queryByTestId("remove-listing-button")).not.toBeOnTheScreen()
+    expect(screen.queryByText(/Edit/)).not.toBeOnTheScreen()
+    expect(screen.queryByText("Your asking price")).not.toBeOnTheScreen()
+    expect(screen.queryByText("View listing")).not.toBeOnTheScreen()
+  })
+
+  it("leaves out the location until the seller gives one", async () => {
+    await render({ userAddress: null })
+
+    expect(await screen.findByText("Artsy shipping · courier collection")).toBeOnTheScreen()
+    expect(screen.queryByText("Location")).not.toBeOnTheScreen()
+  })
+
+  it("leaves out the price box without a listed price", async () => {
     await render({ priceListed: null })
 
     expect(await screen.findByText("Pablo Picasso")).toBeOnTheScreen()
-    expect(screen.queryByText(/Listed at/)).not.toBeOnTheScreen()
+    expect(screen.queryByText("Your asking price")).not.toBeOnTheScreen()
   })
 
   it("refetches when My Collection refreshes, keeping the listing on screen", async () => {
-    const view = await render({ statusMessage: "Accepted by Artsy" })
+    const view = await render({ state: "ACCEPTED", priceListed: null })
 
-    expect(await screen.findByText("Accepted by Artsy")).toBeOnTheScreen()
+    expect(await screen.findByText("Pablo Picasso")).toBeOnTheScreen()
     expect(view.env.mock.getAllOperations()).toHaveLength(0)
 
     await act(() => {
@@ -89,12 +158,12 @@ describe("MyCollectionListing", () => {
     })
 
     expect(view.env.mock.getAllOperations()).toHaveLength(1)
-    expect(screen.getByText("Accepted by Artsy")).toBeOnTheScreen()
+    expect(screen.getByText("Pablo Picasso")).toBeOnTheScreen()
     await view.mockResolveLastOperation({
-      Me: () => ({ resaleSubmission: resaleSubmission({ statusMessage: "Listed on Artsy" }) }),
+      Me: () => ({ resaleSubmission: resaleSubmission() }),
     })
 
-    expect(await screen.findByText("Listed on Artsy")).toBeOnTheScreen()
+    expect(await screen.findByText("US$5,000")).toBeOnTheScreen()
   })
 
   it("shows the failure view with a back button when the query fails and refetches on retry", async () => {
@@ -135,35 +204,59 @@ describe("MyCollectionListing", () => {
     expect(screen.queryByText("Pablo Picasso")).not.toBeOnTheScreen()
   })
 
-  it("opens the edit listing screen from Edit listing", async () => {
-    await render()
+  it("opens the edit listing screen from the header’s Edit, the only edit link", async () => {
+    await render(IN_PROGRESS)
 
-    await fireEvent.press(await screen.findByText("Edit listing"))
+    expect(await screen.findAllByText("Edit")).toHaveLength(1)
+    expect(screen.queryByText("Edit price")).not.toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByText("Edit"))
 
     expect(navigate).toHaveBeenCalledWith("/my-collection/resale-submissions/submission-1/edit")
   })
 
-  it("leaves out Edit listing when the submission can’t be edited", async () => {
-    await render({ isEditable: false })
+  it("says View listing isn’t implemented yet", async () => {
+    await render()
+
+    await fireEvent.press(await screen.findByText("View listing"))
+
+    expect(mockShowToast).toHaveBeenCalledWith("Not yet implemented", "bottom", {
+      backgroundColor: "red100",
+    })
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it("continues an in-progress listing in the sell flow, with no View listing", async () => {
+    await render(IN_PROGRESS)
+
+    await fireEvent.press(await screen.findByText("Continue listing"))
+
+    expect(navigate).toHaveBeenCalledWith("/my-collection/sell", {
+      passProps: { resaleSubmissionID: "submission-1" },
+    })
+    expect(screen.queryByText("View listing")).not.toBeOnTheScreen()
+  })
+
+  it("leaves out Edit until the seller has answered everything", async () => {
+    await render({ ...IN_PROGRESS, missingRequirements: ["packaging"] })
+
+    expect(await screen.findByText("Continue listing")).toBeOnTheScreen()
+    expect(screen.queryByText("Edit")).not.toBeOnTheScreen()
+  })
+
+  it("leaves out Edit when the submission can’t be edited", async () => {
+    await render({ ...IN_PROGRESS, isEditable: false })
 
     expect(await screen.findByTestId("remove-listing-button")).toBeOnTheScreen()
-    expect(screen.queryByText("Edit listing")).not.toBeOnTheScreen()
+    expect(screen.queryByText(/Edit/)).not.toBeOnTheScreen()
   })
 
   it("leaves out Remove listing when the submission can’t be canceled", async () => {
-    await render({ isCancelable: false })
+    await render({ ...IN_PROGRESS, isCancelable: false })
 
-    expect(await screen.findByText("Edit listing")).toBeOnTheScreen()
+    expect(await screen.findByText("Edit")).toBeOnTheScreen()
     expect(screen.queryByTestId("remove-listing-button")).not.toBeOnTheScreen()
     expect(screen.queryByTestId("confirm-remove-listing-button")).not.toBeOnTheScreen()
-  })
-
-  it("offers no actions when the submission can’t be edited or canceled", async () => {
-    await render({ isCancelable: false, isEditable: false })
-
-    expect(await screen.findByText("Pablo Picasso")).toBeOnTheScreen()
-    expect(screen.queryByText("Edit listing")).not.toBeOnTheScreen()
-    expect(screen.queryByTestId("remove-listing-button")).not.toBeOnTheScreen()
   })
 
   describe("removing the listing", () => {
@@ -175,7 +268,7 @@ describe("MyCollectionListing", () => {
     const confirmButton = () => screen.getByTestId("confirm-remove-listing-button")
 
     it("sends nothing until the collector confirms", async () => {
-      const view = await openConfirmation(await render())
+      const view = await openConfirmation(await render(IN_PROGRESS))
 
       expect(
         screen.getByText(
@@ -187,7 +280,7 @@ describe("MyCollectionListing", () => {
     })
 
     it("cancels the submission, refreshes My Collection and goes back", async () => {
-      const view = await openConfirmation(await render())
+      const view = await openConfirmation(await render(IN_PROGRESS))
 
       await fireEvent.press(confirmButton())
 
@@ -210,7 +303,7 @@ describe("MyCollectionListing", () => {
     })
 
     it("marks the confirm button as disabled while the removal runs", async () => {
-      await openConfirmation(await render())
+      await openConfirmation(await render(IN_PROGRESS))
 
       expect(confirmButton().props.accessibilityState).toEqual({ disabled: false })
 
@@ -222,7 +315,7 @@ describe("MyCollectionListing", () => {
     })
 
     it("sends nothing when the collector keeps the listing", async () => {
-      const view = await openConfirmation(await render())
+      const view = await openConfirmation(await render(IN_PROGRESS))
 
       await fireEvent.press(screen.getByText("Keep listing"))
 
@@ -231,7 +324,7 @@ describe("MyCollectionListing", () => {
     })
 
     it("shows a toast and stays when the mutation fails", async () => {
-      const view = await openConfirmation(await render())
+      const view = await openConfirmation(await render(IN_PROGRESS))
 
       await fireEvent.press(confirmButton())
       await view.mockResolveLastOperation({

@@ -96,9 +96,15 @@ export const INTERNALSelectAndInputCombinationBase = forwardRef<
             setInnerValue(text)
           }}
           selectDisplayLabel={selectDisplayLabel || valueForSelect}
-          onSelectTap={() => {
-            setShowModal(true)
-          }}
+          // A unit stands in for a fixed choice, and with onSelectTap set palette pads the text for
+          // the wider picker instead of the unit
+          onSelectTap={
+            rest.unit
+              ? undefined
+              : () => {
+                  setShowModal(true)
+                }
+          }
         />
       </>
     )
