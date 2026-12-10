@@ -30,7 +30,6 @@ import {
 } from "app/utils/Websockets/auctions/AuctionSocketContext"
 import { extractNodes } from "app/utils/extractNodes"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
-import { ProvidePlaceholderContext } from "app/utils/placeholders"
 import { promptForReview } from "app/utils/promptForReview"
 import { runAfterInteractions } from "app/utils/runAfterInteractions"
 import { ProvideScreenTracking, Schema } from "app/utils/track"
@@ -93,18 +92,6 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
   } = props
   const space = useSpace()
   const [refreshing, setRefreshing] = useState(false)
-  const [fetchingData, setFetchingData] = useState(false)
-  // On Android `dismissModal` emits `modalDismissed` and the screen regains focus right after, so
-  // skip a refetch that starts within a second of the last one
-  const lastRefetchAt = useRef(0)
-  const startRefetch = () => {
-    const now = Date.now()
-    if (now - lastRefetchAt.current < 1000) {
-      return false
-    }
-    lastRefetchAt.current = now
-    return true
-  }
   const navigation = useNavigation()
 
   const isDeepZoomModalVisible = GlobalStore.useAppState(
@@ -215,11 +202,7 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
       return
     }
 
-    if (isDeepZoomModalVisible || !startRefetch()) {
-      return
-    }
-
-    refetch()
+    handleModalDismissed()
     // Run only when focus changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isFocused])
@@ -290,11 +273,8 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
     if (isDeepZoomModalVisible) {
       return
     }
-    if (!startRefetch()) {
-      return
-    }
-    setFetchingData(true)
-    refetch(() => setFetchingData(false))
+    // Refetch quietly: the page stays on screen and updates when the response arrives
+    refetch()
     return true
   }
 
@@ -575,14 +555,6 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
     }
 
     return sections
-  }
-
-  if (fetchingData) {
-    return (
-      <ProvidePlaceholderContext>
-        <AboveTheFoldPlaceholder />
-      </ProvidePlaceholderContext>
-    )
   }
 
   return (
