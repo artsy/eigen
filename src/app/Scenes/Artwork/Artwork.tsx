@@ -24,7 +24,6 @@ import { AnalyticsContextProvider } from "app/system/analytics/AnalyticsContext"
 import { goBack, navigate, navigationEvents } from "app/system/navigation/navigate"
 import { getRelayEnvironment } from "app/system/relay/defaultEnvironment"
 import { AboveTheFoldQueryRenderer } from "app/utils/AboveTheFoldQueryRenderer"
-import { QAInfoPanel } from "app/utils/QAInfo"
 import {
   AuctionWebsocketChannelInfo,
   AuctionWebsocketContextProvider,
@@ -539,13 +538,6 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
     return sections
   }
 
-  const QAInfo = () => (
-    <QAInfoPanel
-      style={{ position: "absolute", top: 200, left: 10, backgroundColor: "grey" }}
-      info={[["id", internalID || ""]]}
-    />
-  )
-
   if (fetchingData) {
     return (
       <ProvidePlaceholderContext>
@@ -591,8 +583,6 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
           partnerOffer={partnerOffer}
         />
       )}
-
-      <QAInfo />
     </>
   )
 }

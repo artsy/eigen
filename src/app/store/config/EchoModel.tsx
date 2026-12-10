@@ -1,5 +1,4 @@
 import { captureMessage } from "@sentry/react-native"
-import { unsafe_getDevToggle } from "app/store/GlobalStore"
 import { GlobalStoreModel } from "app/store/GlobalStoreModel"
 import { getAppVersion } from "app/utils/appVersion"
 import { echoLaunchJson } from "app/utils/jsonFiles"
@@ -37,11 +36,6 @@ export const getEchoModel = (): EchoModel => ({
     state.state = echoJson
   }),
   fetchRemoteEcho: thunk(async (actions) => {
-    const disableRemoteFetch = unsafe_getDevToggle("DTDisableEchoRemoteFetch")
-    if (disableRemoteFetch) {
-      return
-    }
-
     let result
 
     try {

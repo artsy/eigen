@@ -5,7 +5,6 @@ import { addBreadcrumb } from "@sentry/react-native"
 import { AuctionResultListItem_auctionResult$data } from "__generated__/AuctionResultListItem_auctionResult.graphql"
 import { auctionResultHasPrice, auctionResultText } from "app/Scenes/AuctionResult/helpers"
 import { RouterLink } from "app/system/navigation/RouterLink"
-import { QAInfoManualPanel, QAInfoRow } from "app/utils/QAInfo"
 import { capitalize } from "lodash"
 import { DateTime } from "luxon"
 import { memo, useState } from "react"
@@ -38,12 +37,6 @@ const AuctionResultListItem: React.FC<Props> = memo(
   }) => {
     const tracking = useTracking()
     const [couldNotLoadImage, setCouldNotLoadImage] = useState(false)
-
-    const QAInfo: React.FC = () => (
-      <QAInfoManualPanel position="absolute" top={0} left={95}>
-        <QAInfoRow name="id" value={auctionResult.internalID} />
-      </QAInfoManualPanel>
-    )
 
     const handlePress = () => {
       if (onPress) {
@@ -159,7 +152,6 @@ const AuctionResultListItem: React.FC<Props> = memo(
             </Flex>
           </Flex>
         </Flex>
-        <QAInfo />
       </RouterLink>
     )
   }

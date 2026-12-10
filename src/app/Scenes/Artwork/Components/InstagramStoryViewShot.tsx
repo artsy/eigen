@@ -2,7 +2,6 @@ import { ArtsyLogoIcon } from "@artsy/icons/native"
 import { Flex, Text, useColor } from "@artsy/palette-mobile"
 import FastImage from "@d11/react-native-fast-image"
 import { useOffscreenStyle } from "app/utils/hooks"
-import { useDevToggle } from "app/utils/hooks/useDevToggle"
 import { useSizeToFitScreen } from "app/utils/useSizeToFit"
 import React, { Ref } from "react"
 import ViewShot, { ViewShotRef } from "react-native-view-shot"
@@ -35,12 +34,11 @@ export const InstagramStoryViewShot: React.FC<InstagramStoryViewShotProps> = ({
   onImageLoad,
 }) => {
   const color = useColor()
-  const debugInstagramShot = useDevToggle("DTShowInstagramShot")
   const { width, height } = useSizeToFitScreen({
     width: InstagramStoryBackgroundDimensions.width,
     height: InstagramStoryBackgroundDimensions.height - BottomLabelHeight,
   })
-  const offscreenStyle = useOffscreenStyle(debugInstagramShot)
+  const offscreenStyle = useOffscreenStyle()
 
   const scale = width / InstagramStoryBackgroundDimensions.width
 

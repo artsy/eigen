@@ -15,7 +15,6 @@ import { getValidTargetURL } from "app/system/navigation/utils/getValidTargetURL
 import { matchRoute } from "app/system/navigation/utils/matchRoute"
 import { runAfterInteractions } from "app/utils/runAfterInteractions"
 import { postEventToProviders } from "app/utils/track/providers"
-import { visualize } from "app/utils/visualizer"
 import { Linking, Platform } from "react-native"
 
 export interface GoBackProps {
@@ -54,8 +53,6 @@ function shouldQuit(options: NavigateOptions, targetURL: string): boolean {
 
 export async function navigate(url: string, options: NavigateOptions = {}) {
   const targetURL = await getValidTargetURL(url)
-
-  visualize("NAV", targetURL, { targetURL, options }, "DTShowNavigationVisualiser")
 
   const result = matchRoute(targetURL)
 

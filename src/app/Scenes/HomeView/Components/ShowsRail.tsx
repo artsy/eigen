@@ -1,5 +1,5 @@
 import { ActionType, ContextModule, OwnerType, TappedShowGroup } from "@artsy/cohesion"
-import { Flex, FlexProps, Join, SkeletonText, Spacer, Text } from "@artsy/palette-mobile"
+import { Flex, FlexProps, Join, SkeletonText, Spacer } from "@artsy/palette-mobile"
 import { ShowsRailQuery } from "__generated__/ShowsRailQuery.graphql"
 import {
   ShowsRail_showsConnection$data,
@@ -13,7 +13,6 @@ import {
   HORIZONTAL_FLATLIST_WINDOW_SIZE,
 } from "app/Scenes/HomeView/helpers/constants"
 import { extractNodes } from "app/utils/extractNodes"
-import { useDevToggle } from "app/utils/hooks/useDevToggle"
 import { Location, useLocation } from "app/utils/hooks/useLocation"
 import { ExtractNodeType } from "app/utils/relayHelpers"
 import { times } from "lodash"
@@ -169,8 +168,6 @@ export const ShowsRailContainer: React.FC<ShowsRailContainerProps> = ({
   onTrack,
   ...flexProps
 }) => {
-  const visualizeLocation = useDevToggle("DTLocationDetectionVisialiser")
-
   const { location, isLoading } = useLocation({
     skipPermissionRequests: true,
   })
@@ -181,12 +178,6 @@ export const ShowsRailContainer: React.FC<ShowsRailContainerProps> = ({
 
   return (
     <Suspense fallback={<ShowsRailPlaceholder />}>
-      {!!visualizeLocation && (
-        <Text mx={2} color="red">
-          Location: {location ? JSON.stringify(location) : "Using IP-based location"}
-        </Text>
-      )}
-
       <ShowsRail
         {...flexProps}
         location={location}

@@ -1,4 +1,4 @@
-import { Button, Flex, Separator, SkeletonBox, Spacer, Tabs } from "@artsy/palette-mobile"
+import { Flex, Separator, SkeletonBox, Spacer, Tabs } from "@artsy/palette-mobile"
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { refresh } from "@react-native-community/netinfo"
 import { InfiniteScrollArtworksGrid_myCollectionConnection$data } from "__generated__/InfiniteScrollArtworksGrid_myCollectionConnection.graphql"
@@ -8,7 +8,6 @@ import { ArtworkFilterNavigator, FilterModalMode } from "app/Components/ArtworkF
 import { useSelectedFiltersCount } from "app/Components/ArtworkFilter/useArtworkFilters"
 import { PlaceholderGrid } from "app/Components/ArtworkGrids/GenericGrid"
 import { TabsFlatList } from "app/Components/TabsFlatlist"
-import { useToast } from "app/Components/Toast/toastHook"
 import { PAGE_SIZE } from "app/Components/constants"
 import { MyCollectionCollectedArtists } from "app/Scenes/MyCollection/Components/MyCollectionCollectedArtists"
 import { ARTIST_CIRCLE_DIAMETER } from "app/Scenes/MyCollection/Components/MyCollectionCollectedArtistsRail"
@@ -20,7 +19,6 @@ import { MyCollectionTabsStore } from "app/Scenes/MyCollection/State/MyCollectio
 import { VisualCluesConstMap } from "app/store/config/visualClues"
 import { getRelayEnvironment } from "app/system/relay/defaultEnvironment"
 import { extractNodes } from "app/utils/extractNodes"
-import { useDevToggle } from "app/utils/hooks/useDevToggle"
 import { setVisualClueAsSeen, useVisualClue } from "app/utils/hooks/useVisualClue"
 import { RandomWidthPlaceholderText } from "app/utils/placeholders"
 import {
@@ -32,14 +30,8 @@ import { ExtractNodeType } from "app/utils/relayHelpers"
 import { times } from "lodash"
 import React, { useEffect, useState } from "react"
 import { RefreshControl } from "react-native"
-import {
-  RelayPaginationProp,
-  createPaginationContainer,
-  fetchQuery,
-  graphql,
-} from "react-relay"
+import { RelayPaginationProp, createPaginationContainer, fetchQuery, graphql } from "react-relay"
 import { useLocalArtworkFilter } from "./utils/localArtworkSortAndFilter"
-import { addRandomMyCollectionArtwork } from "./utils/randomMyCollectionArtwork"
 
 export const HAS_SEEN_MY_COLLECTION_NEW_WORKS_BANNER = "HAS_SEEN_MY_COLLECTION_NEW_WORKS_BANNER"
 
@@ -47,8 +39,6 @@ const MyCollection: React.FC<{
   relay: RelayPaginationProp
   me: MyCollectionLegacy_me$data
 }> = ({ relay, me }) => {
-  const showDevAddButton = useDevToggle("DTEasyMyCollectionArtworkCreation")
-
   const [hasMarketSignals, setHasMarketSignals] = useState(false)
   const [isFilterModalVisible, setIsFilterModalVisible] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
@@ -60,8 +50,6 @@ const MyCollection: React.FC<{
   const { reInitializeLocalArtworkFilter } = useLocalArtworkFilter(artworks)
 
   const selectedTab = MyCollectionTabsStore.useStoreState((state) => state.selectedTab)
-
-  const toast = useToast()
 
   const hasCollectedArtists = (me?.userInterestsConnection?.totalCount ?? 0) > 0
 
@@ -215,19 +203,6 @@ const MyCollection: React.FC<{
       {selectedTab === null || selectedTab === "Artworks" ? (
         <MyCollectionArtworks me={me} relay={relay} />
       ) : null}
-
-      {!!showDevAddButton && (
-        <Button
-          onPress={async () => {
-            toast.show("Adding artwork", "middle")
-            await addRandomMyCollectionArtwork()
-            toast.hideOldest()
-          }}
-          block
-        >
-          Add Random Work
-        </Button>
-      )}
     </TabsFlatList>
   )
 }
