@@ -37,7 +37,7 @@ const SHIPPING_LABELS: Record<string, string> = {
   NO_PREFERENCE: "Artsy shipping",
 }
 
-const ListingHeader: React.FC = () => (
+const ListingHeader: React.FC<{ onEdit?: () => void }> = ({ onEdit }) => (
   <Screen.Header
     leftElements={
       <Touchable
@@ -51,6 +51,15 @@ const ListingHeader: React.FC = () => (
           <Text variant="sm-display">Listings</Text>
         </Flex>
       </Touchable>
+    }
+    rightElements={
+      !!onEdit && (
+        <Touchable accessibilityRole="button" hitSlop={ICON_HIT_SLOP} onPress={onEdit}>
+          <Text variant="sm-display" underline>
+            Edit
+          </Text>
+        </Touchable>
+      )
     }
   />
 )
@@ -129,7 +138,7 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
 
   return (
     <Screen>
-      <ListingHeader />
+      <ListingHeader onEdit={onEdit} />
 
       <Screen.Body>
         <Screen.ScrollView>
@@ -161,18 +170,9 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
 
               {channel === "MARKETPLACE" && !!priceListed?.display && (
                 <Flex bg="mono5" p={2} gap={0.5}>
-                  <Flex flexDirection="row" justifyContent="space-between">
-                    <Text variant="xs" color="mono60">
-                      Your asking price
-                    </Text>
-                    {!!onEdit && (
-                      <Touchable accessibilityRole="button" onPress={onEdit}>
-                        <Text variant="xs" underline>
-                          Edit price
-                        </Text>
-                      </Touchable>
-                    )}
-                  </Flex>
+                  <Text variant="xs" color="mono60">
+                    Your asking price
+                  </Text>
                   <Text variant="md" color="blue100">
                     {priceListed.display}
                   </Text>
@@ -194,12 +194,10 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
               )}
 
               <Flex>
-                {!!shipping && (
-                  <ListingSubmissionRow label="Shipping" value={shipping} onEdit={onEdit} />
-                )}
+                {!!shipping && <ListingSubmissionRow label="Shipping" value={shipping} />}
 
                 {channel !== "AUCTION" && !!location && (
-                  <ListingSubmissionRow label="Location" value={location} onEdit={onEdit} />
+                  <ListingSubmissionRow label="Location" value={location} />
                 )}
 
                 {!!condition?.displayText && (
@@ -236,7 +234,7 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
                 )}
 
                 {channel === "AUCTION" && !!location && (
-                  <ListingSubmissionRow label="Location" value={location} onEdit={onEdit} />
+                  <ListingSubmissionRow label="Location" value={location} />
                 )}
 
                 {!!maskedPhoneNumber && (

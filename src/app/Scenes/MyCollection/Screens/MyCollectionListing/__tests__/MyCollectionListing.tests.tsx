@@ -198,14 +198,13 @@ describe("MyCollectionListing", () => {
     expect(screen.queryByText("Pablo Picasso")).not.toBeOnTheScreen()
   })
 
-  it.each([
-    ["Edit price", () => screen.findByText("Edit price")],
-    ["Edit Shipping", () => screen.findByLabelText("Edit Shipping")],
-    ["Edit Location", () => screen.findByLabelText("Edit Location")],
-  ])("opens the edit listing screen from %s", async (_, findLink) => {
+  it("opens the edit listing screen from the header’s Edit, the only edit link", async () => {
     await render()
 
-    await fireEvent.press(await findLink())
+    expect(await screen.findAllByText("Edit")).toHaveLength(1)
+    expect(screen.queryByText("Edit price")).not.toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByText("Edit"))
 
     expect(navigate).toHaveBeenCalledWith("/my-collection/resale-submissions/submission-1/edit")
   })
@@ -220,7 +219,7 @@ describe("MyCollectionListing", () => {
     })
   })
 
-  it("leaves out the edit links when the submission can’t be edited", async () => {
+  it("leaves out Edit when the submission can’t be edited", async () => {
     await render({ isEditable: false })
 
     expect(await screen.findByTestId("remove-listing-button")).toBeOnTheScreen()
@@ -230,7 +229,7 @@ describe("MyCollectionListing", () => {
   it("leaves out Remove listing when the submission can’t be canceled", async () => {
     await render({ isCancelable: false })
 
-    expect(await screen.findByText("Edit price")).toBeOnTheScreen()
+    expect(await screen.findByText("Edit")).toBeOnTheScreen()
     expect(screen.queryByTestId("remove-listing-button")).not.toBeOnTheScreen()
     expect(screen.queryByTestId("confirm-remove-listing-button")).not.toBeOnTheScreen()
   })
