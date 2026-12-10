@@ -125,6 +125,7 @@ describe("MyCollectionListing", () => {
     ).toBeOnTheScreen()
     expect(screen.queryByText(/Edit/)).not.toBeOnTheScreen()
     expect(screen.queryByText("Your asking price")).not.toBeOnTheScreen()
+    expect(screen.queryByText("View listing")).not.toBeOnTheScreen()
   })
 
   it("leaves out the location until the seller gives one", async () => {
@@ -144,7 +145,7 @@ describe("MyCollectionListing", () => {
   it("refetches when My Collection refreshes, keeping the listing on screen", async () => {
     const view = await render({ state: "ACCEPTED", priceListed: null })
 
-    expect(await screen.findByText("Continue listing")).toBeOnTheScreen()
+    expect(await screen.findByText("Pablo Picasso")).toBeOnTheScreen()
     expect(view.env.mock.getAllOperations()).toHaveLength(0)
 
     await act(() => {
@@ -152,7 +153,7 @@ describe("MyCollectionListing", () => {
     })
 
     expect(view.env.mock.getAllOperations()).toHaveLength(1)
-    expect(screen.getByText("Continue listing")).toBeOnTheScreen()
+    expect(screen.getByText("Pablo Picasso")).toBeOnTheScreen()
     await view.mockResolveLastOperation({
       Me: () => ({ resaleSubmission: resaleSubmission() }),
     })
@@ -209,14 +210,15 @@ describe("MyCollectionListing", () => {
     expect(navigate).toHaveBeenCalledWith("/my-collection/resale-submissions/submission-1/edit")
   })
 
-  it("continues an in-progress listing in the sell flow", async () => {
-    await render({ state: "ACCEPTED" })
+  it("says View listing isn’t implemented yet", async () => {
+    await render()
 
-    await fireEvent.press(await screen.findByText("Continue listing"))
+    await fireEvent.press(await screen.findByText("View listing"))
 
-    expect(navigate).toHaveBeenCalledWith("/my-collection/sell", {
-      passProps: { resaleSubmissionID: "submission-1" },
+    expect(mockShowToast).toHaveBeenCalledWith("Not yet implemented", "bottom", {
+      backgroundColor: "red100",
     })
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it("leaves out Edit when the submission can’t be edited", async () => {

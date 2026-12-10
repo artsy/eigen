@@ -28,6 +28,7 @@ import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 const IMAGE_WIDTH = 58
 const PHOTO_SIZE = 40
 const REMOVE_ERROR = "We couldn’t remove this listing. Please try again."
+const NOT_IMPLEMENTED = "Not yet implemented"
 
 type ResaleSubmission = MyCollectionListing_resaleSubmission$data
 
@@ -115,8 +116,7 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
   const shipping = courierHandoff && SHIPPING_LABELS[courierHandoff]
   const location = formatAddress(userAddress)
 
-  const openSellFlow = () =>
-    navigate("/my-collection/sell", { passProps: { resaleSubmissionID: internalID } })
+  const viewListing = () => toast.show(NOT_IMPLEMENTED, "bottom", { backgroundColor: "red100" })
   // A work in review can’t change, whatever the API says
   const openEditListing = () => navigate(`/my-collection/resale-submissions/${internalID}/edit`)
   const onEdit = isEditable && !inReview ? openEditListing : undefined
@@ -246,9 +246,9 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
               </Flex>
             </Flex>
 
-            {state === "ACCEPTED" && !!isEditable && (
-              <Button block haptic variant="fillSuccess" onPress={openSellFlow}>
-                Continue listing
+            {!inReview && (
+              <Button block haptic variant="fillSuccess" onPress={viewListing}>
+                View listing
               </Button>
             )}
 
