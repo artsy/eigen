@@ -1,4 +1,3 @@
-// CI test comment (revert before merge)
 #import "ARAppStatus.h"
 #import "User.h"
 #import "ARAppConstants.h"
