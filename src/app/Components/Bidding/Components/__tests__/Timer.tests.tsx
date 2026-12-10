@@ -1,5 +1,6 @@
 import { act, screen } from "@testing-library/react-native"
 import { Countdown, Timer } from "app/Components/Bidding/Components/Timer"
+import { mockHermesIosTimeZoneName } from "app/utils/tests/mockHermesIosTimeZoneName"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
 import { Duration, Settings } from "luxon"
 
@@ -130,6 +131,16 @@ describe("Timer", () => {
     await renderWithWrappers(<Timer lotEndAt="2018-05-14T20:00:00+00:00" />)
 
     expect(screen.getByText("Closes May 14, 4 PM EDT")).toBeTruthy()
+  })
+
+  it("shows the offset instead of a bare GMT label for zones without an abbreviation", async () => {
+    // Hermes on iOS cuts "GMT+7" down to "GMT"; Node's Intl prints "GMT+7"
+    mockHermesIosTimeZoneName()
+    Settings.defaultZone = "Asia/Ho_Chi_Minh"
+    await renderWithWrappers(<Timer lotEndAt="2018-05-14T20:00:00+00:00" />)
+
+    expect(screen.getByText("Closes May 15, 3 AM GMT+7")).toBeTruthy()
+    jest.restoreAllMocks()
   })
 
   describe("timer transitions", () => {

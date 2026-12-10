@@ -9,6 +9,7 @@ import { MenuItem } from "app/Components/MenuItem"
 import { RegisterToBidButtonContainer } from "app/Scenes/Sale/Components/RegisterToBidButton"
 import { saleStatus } from "app/Scenes/Sale/helpers"
 import { getRelayEnvironment } from "app/system/relay/defaultEnvironment"
+import { getTimeZoneLabel } from "app/utils/getTimeZoneLabel"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { PlaceholderText, PlaceholderBox } from "app/utils/placeholders"
 import { defaultRules } from "app/utils/renderMarkdown"
@@ -88,7 +89,7 @@ export const SaleInfo: React.FC<Props> = ({ sale, me }) => {
         <Text variant="sm" color="mono100" fontSize={15}>
           {`${dt.toFormat("EEEE, MMMM, d, yyyy")} at ${dt.toFormat(
             "h:mm"
-          )}${meridiem} ${dt.toFormat("ZZZZ")}`}
+          )}${meridiem} ${getTimeZoneLabel(dt)}`}
         </Text>
       </Flex>
     )
