@@ -2,7 +2,7 @@ import { BookmarkFillIcon, BookmarkStrokeIcon } from "@artsy/icons/native"
 import { Button, Flex, TextProps, Touchable } from "@artsy/palette-mobile"
 import { useState } from "react"
 
-const DEFAULT_ICON_SIZE = 24
+const DEFAULT_ICON_SIZE = 28
 const HIT_SLOP = { top: 10, bottom: 10, left: 10, right: 10 }
 
 interface Props {
@@ -17,7 +17,7 @@ interface Props {
    */
   variant?: "icon" | "button"
   /**
-   * Overrides the glyph size for the "icon" variant — rail cards pass 18, others keep the
+   * Overrides the glyph size for the "icon" variant — rail cards pass 22, others keep the
    * default. `hitSlop` is unchanged, so a smaller glyph still gets a comfortable tap target.
    */
   iconSize?: number

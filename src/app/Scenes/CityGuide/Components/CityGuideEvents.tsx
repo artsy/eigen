@@ -19,7 +19,7 @@ import { useTracking } from "react-tracking"
 const RAIL_GAP = 10
 
 /** The designs size the rails' add glyph at 18, smaller than the 24 the list rows use. */
-const SAVE_ICON_SIZE = 18
+const SAVE_ICON_SIZE = 22
 
 /**
  * Cards bleed past the right gutter, so the rail is laid out edge to edge and the padding
