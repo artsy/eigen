@@ -21217,6 +21217,126 @@ The `FormattedNumber` type represents a number that can optionally be returnedas
 """
 scalar FormattedNumber
 
+"""
+A user’s “Your <year>, Framed” year in review.
+"""
+type Framed {
+  """
+  The name the page greets the user by.
+  """
+  firstName: String
+
+  """
+  True when at least one recommendation is personal: show “See More for You” and link to the user’s recommendations. False: “See More”, linking to the Most Loved collection.
+  """
+  hasPersonalRecommendations: Boolean!
+
+  """
+  The three works framed in the header: earliest save, most viewed, most recent save, then top medium, filled with the top artist and new artists when short.
+  """
+  hero: [FramedHeroItem!]!
+
+  """
+  Artists the user followed for the first time this year: two or three, never the top artist.
+  """
+  newArtists: [Artist!]!
+
+  """
+  Up to three works for the “On to <next year>” rail: the user’s “We Think You’ll Love” works, back-filled from the Most Loved collection. Empty means hide the rail.
+  """
+  recommendations: [Artwork!]!
+  stats: FramedStats!
+
+  """
+  The user’s top artist of the year. Feature their `coverArtwork`.
+  """
+  topArtist: Artist
+
+  """
+  The user’s most-saved medium, cleaned up for display, e.g. “photography” or “uncategorizable”.
+  """
+  topMedium: String
+  wall: FramedWall!
+  year: Int!
+}
+
+"""
+One of the three header works. Normally an artwork; when the user is short on works, an artist (show their cover artwork).
+"""
+type FramedHeroItem {
+  """
+  Set when this slot falls back to an artist.
+  """
+  artist: Artist
+
+  """
+  Set when this slot is an artwork.
+  """
+  artwork: Artwork
+}
+
+type FramedStats {
+  """
+  Days with a session, for display, e.g. “94” or “<30”.
+  """
+  activeDays: String!
+
+  """
+  Days with a session in the year. Null when only bucketed (“Less than 30”).
+  """
+  activeDaysCount: Int
+
+  """
+  Distinct artists engaged with, for display, e.g. “163” or “<10”.
+  """
+  artistsEngaged: String!
+
+  """
+  Distinct artists engaged with in the year. Null when only bucketed (“Under 10”).
+  """
+  artistsEngagedCount: Int
+
+  """
+  Distinct artworks viewed, for display, e.g. “1,284” or “<10”.
+  """
+  artworksViewed: String!
+
+  """
+  Distinct artworks viewed in the year. Null when only bucketed (“Under 10”).
+  """
+  artworksViewedCount: Int
+
+  """
+  Month with the most sessions, e.g. “October”.
+  """
+  busiestMonth: String
+}
+
+"""
+The gallery wall. A blank slot is null (skip it); the same work may fill more than one slot.
+"""
+type FramedWall {
+  """
+  The work the user kept coming back to (most viewed).
+  """
+  centerpiece: Artwork
+
+  """
+  A work in the user’s most-saved medium.
+  """
+  commonThread: Artwork
+
+  """
+  The user’s earliest save of the year.
+  """
+  firstDiscovery: Artwork
+
+  """
+  The user’s most recent save of the year.
+  """
+  newestAddition: Artwork
+}
+
 enum FromParticipantEnum {
   BUYER
   SELLER
@@ -25600,6 +25720,11 @@ type Me implements Node {
   emailConfirmed: Boolean!
     @deprecated(reason: "emailConfirmed is going to be removed, use isEmailConfirmed instead")
   followsAndSaves: FollowsAndSaves
+
+  """
+  The user’s year in review. Null for a user outside that year’s audience.
+  """
+  framed(year: Int!): Framed
 
   """
   The logged-in user's guided tour state for a given context.
