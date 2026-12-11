@@ -10,18 +10,19 @@ import {
 } from "app/Scenes/Sell/Components/SellShippingQuestions"
 import { SellSavedAddress } from "app/Scenes/Sell/State/SellLocationStore"
 import { formatUSD, getListingPayout } from "app/utils/getListingPayout"
-import { SELL_CHANNEL_NAMES } from "app/utils/sellChannels"
+import { getSellChannelName } from "app/utils/sellChannels"
 import { useState } from "react"
 import { graphql, useFragment } from "react-relay"
 
 interface SellListingSummaryProps {
   resaleSubmission: SellListingSummary_resaleSubmission$key
   address: SellSavedAddress | null
+  phoneNumber?: string
 }
 
-/** The listing’s answers, collapsed until the seller opens them */
+/** The listing’s answers, collapsed until the seller opens them. An auction work has no price yet. */
 export const SellListingSummary: React.FC<SellListingSummaryProps> = (props) => {
-  const { condition, priceListed, packaging, packer, courierHandoff } = useFragment(
+  const { channel, condition, priceListed, packaging, packer, courierHandoff } = useFragment(
     fragment,
     props.resaleSubmission
   )
@@ -29,16 +30,26 @@ export const SellListingSummary: React.FC<SellListingSummaryProps> = (props) => 
   const Chevron = expanded ? ChevronSmallUpIcon : ChevronSmallDownIcon
   const askingPrice = priceListed?.major
 
-  const rows: [label: string, value: string | null | undefined][] = [
-    ["Channel", SELL_CHANNEL_NAMES.MARKETPLACE],
-    ["Condition", titleOf(CONDITION_RATINGS, condition?.value)],
-    ["Asking price", priceListed?.display],
-    ["You’ll receive", askingPrice ? formatUSD(getListingPayout(askingPrice).payout) : null],
-    ["Shipping", titleOf(COURIER_HANDOFF_OPTIONS, courierHandoff)],
-    ["Packing", titleOf(PACKER_OPTIONS, packer)],
-    ["Framing", titleOf(PACKAGING_OPTIONS, packaging)],
-    ["Pickup location", props.address && formatAddress(props.address)],
+  const channelRow: [string, string | undefined] = ["Channel", getSellChannelName(channel)]
+  const conditionRow: [string, string | undefined] = [
+    "Condition",
+    titleOf(CONDITION_RATINGS, condition?.value),
   ]
+  const addressText = props.address && formatAddress(props.address)
+
+  const rows: [label: string, value: string | null | undefined][] =
+    channel === "AUCTION"
+      ? [channelRow, conditionRow, ["Location", addressText], ["Phone number", props.phoneNumber]]
+      : [
+          channelRow,
+          conditionRow,
+          ["Asking price", priceListed?.display],
+          ["You’ll receive", askingPrice ? formatUSD(getListingPayout(askingPrice).payout) : null],
+          ["Shipping", titleOf(COURIER_HANDOFF_OPTIONS, courierHandoff)],
+          ["Packing", titleOf(PACKER_OPTIONS, packer)],
+          ["Framing", titleOf(PACKAGING_OPTIONS, packaging)],
+          ["Pickup location", addressText],
+        ]
 
   return (
     <Flex>
@@ -48,7 +59,7 @@ export const SellListingSummary: React.FC<SellListingSummaryProps> = (props) => 
         onPress={() => setExpanded(!expanded)}
       >
         <Flex flexDirection="row" justifyContent="space-between" alignItems="center" py={1}>
-          <Text variant="sm" fontWeight="bold">
+          <Text variant="sm" weight="medium">
             Your Listing Summary
           </Text>
           <Chevron fill="mono100" />
@@ -90,6 +101,7 @@ const formatAddress = ({ addressLine1, city, region }: SellSavedAddress) =>
 
 const fragment = graphql`
   fragment SellListingSummary_resaleSubmission on ResaleSubmission {
+    channel
     condition {
       value
     }

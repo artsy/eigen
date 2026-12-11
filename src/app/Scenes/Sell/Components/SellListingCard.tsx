@@ -13,13 +13,15 @@ interface SellListingCardProps {
   artwork: SellListingCard_artwork$key
   resaleSubmission: SellListingCard_resaleSubmission$key
   address: SellSavedAddress | null
+  phoneNumber?: string
 }
 
-/** The work as it was submitted for sale, with its asking price and a summary of the answers */
+/** The work as it was submitted for sale, with its asking price (none for an auction work) and a summary of the answers */
 export const SellListingCard: React.FC<SellListingCardProps> = (props) => {
   const { artistNames, title, date, image } = useFragment(artworkFragment, props.artwork)
   const resaleSubmission = useFragment(resaleSubmissionFragment, props.resaleSubmission)
   const { channel, priceListed } = resaleSubmission
+  const isAuction = channel === "AUCTION"
 
   return (
     <Flex p={2} pb={1} gap={1} bg="mono5">
@@ -30,13 +32,17 @@ export const SellListingCard: React.FC<SellListingCardProps> = (props) => {
         artistNames={artistNames}
         title={title}
         date={date}
-        status={priceListed?.display}
-        channel={channel}
+        status={isAuction ? undefined : priceListed?.display}
+        channel={isAuction ? undefined : channel}
       />
 
       <Separator borderColor="mono30" />
 
-      <SellListingSummary resaleSubmission={resaleSubmission} address={props.address} />
+      <SellListingSummary
+        resaleSubmission={resaleSubmission}
+        address={props.address}
+        phoneNumber={props.phoneNumber}
+      />
     </Flex>
   )
 }

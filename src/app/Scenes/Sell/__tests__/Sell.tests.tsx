@@ -1492,7 +1492,11 @@ describe("Sell", () => {
     await waitFor(() => expect(screen.getByText("Continue")).toBeEnabled())
     await fireEvent.press(screen.getByText("Continue"))
     await resolveSave(view)
-    await resolveLocationStep(view, { internalID: "id-b4", artistNames: "Artist C" })
+    await resolveLocationStep(
+      view,
+      { internalID: "id-b4", artistNames: "Artist C" },
+      { condition: { value: "FAIR" } }
+    )
     expect(await screen.findByText("Step 3 · Location & Contact")).toBeOnTheScreen()
     expect(screen.queryByText("How will this be packed?")).not.toBeOnTheScreen()
     await waitFor(() =>
@@ -1520,6 +1524,35 @@ describe("Sell", () => {
     })
     expect(await screen.findByText("Submitted!")).toBeOnTheScreen()
     expect(screen.getByText(/One of our specialists will reach out/)).toBeOnTheScreen()
+
+    // The work stays in view, without the price the specialist sets later
+    expect(screen.getAllByText("Artist C")).toHaveLength(2)
+    expect(screen.queryByText("US$3,200")).not.toBeOnTheScreen()
+    expect(screen.queryByText("Artsy Listing")).not.toBeOnTheScreen()
+
+    expect(screen.queryByText("Phone number")).not.toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole("button", { name: "Your Listing Summary" }))
+    const summaryRows = {
+      Channel: "Artnet Auction",
+      Condition: "Fair",
+      Location: "401 Broadway, New York, NY",
+      "Phone number": "+1 (212) 555-0199",
+    }
+    Object.entries(summaryRows).forEach(([label, value]) => {
+      expect(screen.getByLabelText(`${label}: ${value}`)).toBeOnTheScreen()
+    })
+    expect(screen.queryByText("Asking price")).not.toBeOnTheScreen()
+    expect(screen.queryByText("You’ll receive")).not.toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByText("Return to My Collection"))
+    expect(goBack).toHaveBeenCalledTimes(1)
+
+    await fireEvent.press(screen.getByText("View listing"))
+    expect(navigate).not.toHaveBeenCalled()
+    jest.mocked(dismissModal).mock.calls.at(-1)?.[0]?.()
+    expect(navigate).toHaveBeenCalledWith(
+      "/my-collection/resale-submissions/resaleSubmission-id-b4"
+    )
   })
 
   it("prefills the phone number saved on the submission", async () => {
