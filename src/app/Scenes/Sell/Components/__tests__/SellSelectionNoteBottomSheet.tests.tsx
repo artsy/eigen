@@ -4,6 +4,7 @@ import {
   SellSelectionWork,
 } from "app/Scenes/Sell/Components/SellSelectionNoteBottomSheet"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
+import { Alert } from "react-native"
 
 const sellableWork: SellSelectionWork = {
   internalID: "id-a2",
@@ -26,6 +27,7 @@ const renderSheet = (props: Partial<React.ComponentProps<typeof SellSelectionNot
       unsellableWorks={[unsellableWork]}
       selectedWorkIDs={["id-a2", "id-c3"]}
       onToggleWork={jest.fn()}
+      onSelectAllWorks={jest.fn()}
       onProceed={jest.fn()}
       onDismiss={jest.fn()}
       {...props}
@@ -33,40 +35,106 @@ const renderSheet = (props: Partial<React.ComponentProps<typeof SellSelectionNot
   )
 
 describe("SellSelectionNoteBottomSheet", () => {
-  it("lists the works we can and can’t sell", async () => {
+  beforeEach(() => {
+    jest.spyOn(Alert, "alert").mockImplementation(() => undefined)
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it("shows the heading, the US note and the sellable works", async () => {
     await renderSheet({})
 
-    expect(screen.getByText(/We can help you with 1\/2 of the works/)).toBeOnTheScreen()
+    expect(screen.getByText("We can help with these works today")).toBeOnTheScreen()
     expect(
-      screen.getByText("Please untick any works which are currently outside the US.")
+      screen.getByText(/We can only support works located in the US right now\./)
     ).toBeOnTheScreen()
+    expect(
+      screen.getByText(/Please tick each work below to confirm it is currently located in the US\./)
+    ).toBeOnTheScreen()
+    expect(screen.getByText("Learn more")).toBeOnTheScreen()
+    expect(screen.getByText("Select all")).toBeOnTheScreen()
     expect(screen.getByRole("checkbox", { name: "Artist A, Sellable Work" })).toBeChecked()
-    expect(screen.getByText("Not able to sell yet")).toBeOnTheScreen()
-    expect(screen.getByText("Unsellable Work")).toBeOnTheScreen()
-    expect(screen.getAllByRole("checkbox")).toHaveLength(1)
+    expect(screen.getByText("Proceed to Listing")).toBeOnTheScreen()
   })
 
-  it("explains which works Artsy can help with", async () => {
+  it("shows what Learn more will do once it exists", async () => {
     await renderSheet({})
 
-    expect(screen.getByText("Why can’t Artsy help with every work?")).toBeOnTheScreen()
-    expect(screen.getByText("Unique works valued under US$20,000")).toBeOnTheScreen()
+    await fireEvent.press(screen.getByText("Learn more"))
+
+    expect(Alert.alert).toHaveBeenCalledWith("Not yet implemented")
   })
 
-  it("talks about a single work when only one was selected", async () => {
-    await renderSheet({ unsellableWorks: [], selectedWorkIDs: ["id-a2"] })
+  describe("Select all", () => {
+    it("is checked when every sellable work is ticked and unticks them on press", async () => {
+      const onSelectAllWorks = jest.fn()
+      await renderSheet({ onSelectAllWorks })
 
-    expect(
-      screen.getByText("We can help you with this work, as long as it’s currently in the US.")
-    ).toBeOnTheScreen()
-    expect(screen.queryByText(/Please untick/)).not.toBeOnTheScreen()
-    expect(screen.getByRole("checkbox", { name: "Artist A, Sellable Work" })).toBeChecked()
+      expect(screen.getByRole("checkbox", { name: "Select all" })).toBeChecked()
+
+      await fireEvent.press(screen.getByRole("checkbox", { name: "Select all" }))
+      expect(onSelectAllWorks).toHaveBeenCalledWith(false)
+    })
+
+    it("ticks every sellable work when some are unticked", async () => {
+      const onSelectAllWorks = jest.fn()
+      await renderSheet({ selectedWorkIDs: [], onSelectAllWorks })
+
+      expect(screen.getByRole("checkbox", { name: "Select all" })).not.toBeChecked()
+
+      await fireEvent.press(screen.getByRole("checkbox", { name: "Select all" }))
+      expect(onSelectAllWorks).toHaveBeenCalledWith(true)
+    })
   })
 
-  it("hides the sellable section when nothing can be sold", async () => {
+  describe("Not able to sell today card", () => {
+    it("starts closed", async () => {
+      await renderSheet({})
+
+      expect(screen.getByText("Not able to sell today")).toBeOnTheScreen()
+      expect(screen.queryByText("Unsellable Work")).not.toBeOnTheScreen()
+      expect(screen.queryByText("Why can’t Artsy help with every work?")).not.toBeOnTheScreen()
+    })
+
+    it("opens and closes on press", async () => {
+      await renderSheet({})
+
+      await fireEvent.press(screen.getByText("Not able to sell today"))
+
+      expect(
+        screen.getByText("We can’t help with this work yet, but we’re working on it.")
+      ).toBeOnTheScreen()
+      expect(screen.getByText("Unsellable Work")).toBeOnTheScreen()
+      expect(screen.getByText("Why can’t Artsy help with every work?")).toBeOnTheScreen()
+      expect(
+        screen.getByText(
+          "We review each work individually against the ways we can sell today. Some works aren’t a good fit for these yet, and we’re adding support for more over time."
+        )
+      ).toBeOnTheScreen()
+      expect(screen.getByText("What can Artsy support?")).toBeOnTheScreen()
+      expect(screen.getByText("Unique works valued under US$20,000.")).toBeOnTheScreen()
+      expect(screen.getAllByRole("checkbox")).toHaveLength(2)
+
+      await fireEvent.press(screen.getByText("Not able to sell today"))
+
+      expect(screen.queryByText("Unsellable Work")).not.toBeOnTheScreen()
+    })
+
+    it("is replaced by the explanation when every work can be sold", async () => {
+      await renderSheet({ unsellableWorks: [], selectedWorkIDs: ["id-a2"] })
+
+      expect(screen.queryByText("Not able to sell today")).not.toBeOnTheScreen()
+      expect(screen.getByText("Why can’t Artsy help with every work?")).toBeOnTheScreen()
+      expect(screen.getByText("Unique works valued under US$20,000.")).toBeOnTheScreen()
+    })
+  })
+
+  it("hides the sellable list when nothing can be sold", async () => {
     await renderSheet({ sellableWorks: [], selectedWorkIDs: ["id-c3"] })
 
-    expect(screen.queryByText("Works we can sell")).not.toBeOnTheScreen()
+    expect(screen.queryByText("Select all")).not.toBeOnTheScreen()
     expect(screen.getByText("Proceed to Listing")).toBeDisabled()
   })
 

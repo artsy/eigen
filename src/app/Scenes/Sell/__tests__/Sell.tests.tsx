@@ -598,7 +598,7 @@ describe("Sell", () => {
     await fireEvent.press(screen.getByTestId("artworkGridItem-Auction Work"))
     await fireEvent.press(screen.getByText("Verify If Sellable"))
     expect(await resolveVerify(view)).toEqual(["id-a2", "id-c3", "id-b4"])
-    expect(await screen.findByText("Not able to sell yet")).toBeOnTheScreen()
+    expect(await screen.findByText("Not able to sell today")).toBeOnTheScreen()
 
     await fireEvent.press(await screen.findByRole("checkbox", { name: "Artist C, Auction Work" }))
     await fireEvent.press(screen.getByText("Proceed to Listing"))
@@ -609,6 +609,27 @@ describe("Sell", () => {
     expect(screen.queryByText("Artist B")).not.toBeOnTheScreen()
     expect(screen.queryByText("Artist C")).not.toBeOnTheScreen()
     expect(screen.queryByText("Start Submission")).not.toBeOnTheScreen()
+  })
+
+  it("unticks and reticks every sellable work with Select all", async () => {
+    const view = await renderSell()
+
+    await fireEvent.press(screen.getByTestId("artworkGridItem-Sellable Work"))
+    await fireEvent.press(screen.getByTestId("artworkGridItem-Auction Work"))
+    await fireEvent.press(screen.getByText("Verify If Sellable"))
+    await resolveVerify(view)
+
+    const selectAll = await screen.findByRole("checkbox", { name: "Select all" })
+    expect(selectAll).toBeChecked()
+
+    await fireEvent.press(selectAll)
+    expect(screen.getByRole("checkbox", { name: "Select all" })).not.toBeChecked()
+    expect(screen.getByRole("checkbox", { name: "Artist A, Sellable Work" })).not.toBeChecked()
+    expect(screen.getByText("Proceed to Listing")).toBeDisabled()
+
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Select all" }))
+    expect(screen.getByRole("checkbox", { name: "Artist A, Sellable Work" })).toBeChecked()
+    expect(screen.getByText("Proceed to Listing")).toBeEnabled()
   })
 
   it("sends a work only once, even when verified again", async () => {
@@ -675,7 +696,7 @@ describe("Sell", () => {
     await fireEvent.press(screen.getByTestId("artworkGridItem-Auction Work"))
 
     expect(await resolveVerify(view)).toEqual(["id-a2"])
-    expect(await screen.findByText(/We can help you with this work/)).toBeOnTheScreen()
+    expect(await screen.findByText("We can help with these works today")).toBeOnTheScreen()
   })
 
   it("walks through every step and shows the confirmation on submit", async () => {

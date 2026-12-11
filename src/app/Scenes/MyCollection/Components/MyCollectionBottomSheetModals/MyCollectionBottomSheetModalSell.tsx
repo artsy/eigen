@@ -6,6 +6,7 @@ import { MyCollectionTabsStore } from "app/Scenes/MyCollection/State/MyCollectio
 // eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
 import { useState } from "react"
+import { Alert } from "react-native"
 
 /**
  * Shown when tapping "Sell" in My Collection, before continuing to the sell flow.
@@ -69,7 +70,14 @@ export const MyCollectionBottomSheetModalSell: React.FC<{ isVisible: boolean }> 
 
             <Checkbox
               checked={agreed}
-              text={<Text variant="xs">I agree to the terms and conditions</Text>}
+              text={
+                <Text variant="xs">
+                  I agree to the{" "}
+                  <Text variant="xs" underline onPress={() => Alert.alert("Not yet implemented")}>
+                    terms and conditions
+                  </Text>
+                </Text>
+              }
               accessibilityLabel="I agree to the terms and conditions"
               accessibilityState={{ checked: agreed }}
               py={1}
