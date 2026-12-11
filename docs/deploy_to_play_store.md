@@ -31,7 +31,7 @@ Our Play Store releases are released **automatically** once reviewed. Don't rele
 
 ## Staged Rollout
 
-Android releases go out to a fraction of users first. `./scripts/deploys/update-android-rollout-if-needed` runs nightly on CI (the `nightly` workflow in `.circleci/config.yml`) and bumps the rollout percentage for you as the release proves stable — you do not normally need to touch it. If you released manually, or the rollout looks stuck, bump it yourself with "Update rollout" in the Play Console.
+Android releases go out to a fraction of users first. `./scripts/deploys/update-android-rollout-if-needed` runs nightly on CI (the `nightly` scheduled pipeline, which runs the `nightly` workflow in `.circleci/continue_config.yml`) and bumps the rollout percentage for you as the release proves stable — you do not normally need to touch it. If you released manually, or the rollout looks stuck, bump it yourself with "Update rollout" in the Play Console.
 
 ## Prepare for the Next Release
 

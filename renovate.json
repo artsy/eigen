@@ -4,7 +4,7 @@
     {
       "matchDatasources": ["docker"],
       "matchPackageNames": ["cimg/android", "cimg/ruby"],
-      "matchFileNames": [".circleci/config.yml"],
+      "matchFileNames": [".circleci/continue_config.yml"],
       "enabled": false
     },
     {

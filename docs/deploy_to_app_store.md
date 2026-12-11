@@ -24,7 +24,7 @@ Our App Store releases are set to release automatically once Apple approves the 
 
 ## Prepare for the Next Release
 
-**This is normally automatic.** `./scripts/deploys/create-next-version-if-needed` runs nightly on CI (the `nightly` workflow in `.circleci/config.yml`): once the release is approved it creates the next version in App Store Connect and opens a PR bumping the version in the app code, announced in #practice-mobile. Merge that PR and you're done.
+**This is normally automatic.** `./scripts/deploys/create-next-version-if-needed` runs nightly on CI (the `nightly` scheduled pipeline, which runs the `nightly` workflow in `.circleci/continue_config.yml`): once the release is approved it creates the next version in App Store Connect and opens a PR bumping the version in the app code, announced in #practice-mobile. Merge that PR and you're done.
 
 <details>
 <summary>Manual fallback — if #practice-mobile says the next version could not be created</summary>
