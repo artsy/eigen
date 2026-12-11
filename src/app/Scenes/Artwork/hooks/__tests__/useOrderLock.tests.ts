@@ -1,9 +1,6 @@
 import { NavigationContext } from "@react-navigation/native"
 import { act, renderHook } from "@testing-library/react-native"
-import {
-  ORDER_LOCK_RELEASE_FALLBACK_MS,
-  useOrderLock,
-} from "app/Scenes/Artwork/hooks/useOrderLock"
+import { ORDER_LOCK_RELEASE_FALLBACK_MS, useOrderLock } from "app/Scenes/Artwork/hooks/useOrderLock"
 import { createElement } from "react"
 
 const createNavigation = () => {
