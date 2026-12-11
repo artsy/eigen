@@ -59,11 +59,6 @@ export const features = {
     description: "Support dark mode",
     echoFlagKey: "ARDarkModeSupport",
   },
-  AREnableNewAuctionsRailCard: {
-    description: "Enable New Auctions Home Rail Card",
-    readyForRelease: true,
-    echoFlagKey: "AREnableNewAuctionsRailCard",
-  },
   AREnableAdditionalSiftAndroidTracking: {
     description: "Send additional events to Sift on Android",
     readyForRelease: true,
