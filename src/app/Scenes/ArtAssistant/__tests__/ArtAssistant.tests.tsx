@@ -128,6 +128,39 @@ describe("ArtAssistant", () => {
     )
   })
 
+  describe("focusing the composer on open", () => {
+    it("focuses the composer when asked to", async () => {
+      await renderWithWrappers(<ArtAssistant initialPrompt="moody seascapes" focusComposer />)
+
+      expect(TextInput.prototype.focus).toHaveBeenCalledTimes(1)
+      expect(screen.getByLabelText("Art Assistant prompt")).toHaveProp("value", "moody seascapes")
+    })
+
+    it("does not focus the composer by default", async () => {
+      await renderWithWrappers(<ArtAssistant initialPrompt="moody seascapes" />)
+
+      expect(TextInput.prototype.focus).not.toHaveBeenCalled()
+    })
+
+    it("does not focus the composer when the flag comes from a URL query param", async () => {
+      await renderWithWrappers(
+        // @ts-expect-error URL query params reach the screen as strings
+        <ArtAssistant initialPrompt="moody seascapes" focusComposer="true" />
+      )
+
+      expect(TextInput.prototype.focus).not.toHaveBeenCalled()
+    })
+
+    it("does not focus the composer when it sends the initial prompt", async () => {
+      await renderWithHookWrappersTL(
+        <ArtAssistant initialPrompt="moody seascapes" sendInitialPrompt focusComposer />,
+        createMockEnvironment()
+      )
+
+      expect(TextInput.prototype.focus).not.toHaveBeenCalled()
+    })
+  })
+
   it("does not send the initial prompt when the flag comes from a URL query param", async () => {
     const environment = createMockEnvironment()
     await renderWithHookWrappersTL(

@@ -10,8 +10,10 @@ import {
 import { Portal } from "@gorhom/portal"
 import { useNavigation } from "@react-navigation/native"
 import { ArtAssistantSearchButton } from "app/Components/GlobalSearchInput/ArtAssistantSearchButton"
+import { ArtAssistantSearchChip } from "app/Components/GlobalSearchInput/ArtAssistantSearchChip"
 import { GlobalSearchInputOverlayEmptyState } from "app/Components/GlobalSearchInput/GlobalSearchInputOverlayEmptyState"
 import { tappedArtAssistant } from "app/Components/GlobalSearchInput/artAssistantTracks"
+import { useHideOnScroll } from "app/Components/GlobalSearchInput/useHideOnScroll"
 import { useSearch } from "app/Components/GlobalSearchInput/useSearch"
 import {
   SEARCH_BY_PHOTO_ICON_CONTAINER_WIDTH,
@@ -31,10 +33,11 @@ import { SEARCH_PILLS } from "app/Scenes/Search/constants"
 import { navigate } from "app/system/navigation/navigate"
 import { useBackHandler } from "app/utils/hooks/useBackHandler"
 import { useEnableArtAssistant } from "app/utils/hooks/useEnableArtAssistant"
+import { useEnableArtAssistantSearchChip } from "app/utils/hooks/useEnableArtAssistantSearchChip"
 import { useEnableArtsyLens } from "app/utils/hooks/useEnableArtsyLens"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
-import { Suspense, useEffect, useState } from "react"
-import { ScrollView, StyleSheet } from "react-native"
+import { Suspense, useEffect, useMemo, useState } from "react"
+import { NativeScrollEvent, NativeSyntheticEvent, ScrollView, StyleSheet } from "react-native"
 import { KeyboardController } from "react-native-keyboard-controller"
 import Animated, {
   runOnJS,
@@ -54,7 +57,11 @@ export const globalSearchInputOverlayQuery = graphql`
   }
 `
 
-const GlobalSearchInputOverlayContent: React.FC<{ query: string }> = ({ query }) => {
+const GlobalSearchInputOverlayContent: React.FC<{
+  query: string
+  onPillPress?: () => void
+  onResultsScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void
+}> = ({ query, onPillPress, onResultsScroll }) => {
   const space = useSpace()
   const {
     data,
@@ -69,6 +76,11 @@ const GlobalSearchInputOverlayContent: React.FC<{ query: string }> = ({ query })
 
   const recentSearches = useRecentSearches()
   const showTrendingSearches = useFeatureFlag("AREnableTrendingSearchesInSearchModal")
+
+  const searchContextValue = useMemo(
+    () => ({ ...searchProviderValues, onResultsScroll }),
+    [searchProviderValues, onResultsScroll]
+  )
 
   const renderIdleState = () => {
     if (showTrendingSearches) {
@@ -90,7 +102,7 @@ const GlobalSearchInputOverlayContent: React.FC<{ query: string }> = ({ query })
   }
 
   return (
-    <SearchContext.Provider value={searchProviderValues}>
+    <SearchContext.Provider value={searchContextValue}>
       {shouldStartSearching(query) && !!data.viewer ? (
         <>
           <Box mb={1}>
@@ -98,7 +110,10 @@ const GlobalSearchInputOverlayContent: React.FC<{ query: string }> = ({ query })
               viewer={data.viewer}
               ref={searchPillsRef}
               pills={SEARCH_PILLS}
-              onPillPress={handlePillPress}
+              onPillPress={(pill) => {
+                handlePillPress(pill)
+                onPillPress?.()
+              }}
               isSelected={isSelected}
               isLoading={isLoading}
             />
@@ -130,7 +145,22 @@ export const GlobalSearchInputOverlay: React.FC<{
   const opacity = useSharedValue(0)
   const enableArtsyLens = useEnableArtsyLens()
   const showArtAssistant = useEnableArtAssistant()
+  const enableArtAssistantSearchChip = useEnableArtAssistantSearchChip()
+  const hideArtAssistantSearchChipOnScroll = useFeatureFlag(
+    "AREnableArtAssistantSearchChipHideOnScroll"
+  )
+  const editArtAssistantSearchChipPrompt = useFeatureFlag(
+    "AREnableArtAssistantSearchChipEditPrompt"
+  )
+  const {
+    isVisible: isArtAssistantSearchChipVisible,
+    onScroll: onArtAssistantSearchChipResultsScroll,
+    reset: resetArtAssistantSearchChip,
+  } = useHideOnScroll()
   const tracking = useTracking()
+
+  const showArtAssistantSearchChip =
+    enableArtAssistantSearchChip && shouldStartSearching(query.trim())
 
   useBackHandler(() => {
     if (!!canGoBack()) {
@@ -161,6 +191,11 @@ export const GlobalSearchInputOverlay: React.FC<{
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible])
+
+  // Bring the chip back for every new set of results
+  useEffect(() => {
+    resetArtAssistantSearchChip()
+  }, [query, resetArtAssistantSearchChip])
 
   const animatedStyle = useAnimatedStyle(() => {
     return {
@@ -255,8 +290,42 @@ export const GlobalSearchInputOverlay: React.FC<{
 
           <Spacer y={2} />
 
+          {!!showArtAssistantSearchChip && (
+            <ArtAssistantSearchChip
+              query={query}
+              isVisible={
+                hideArtAssistantSearchChipOnScroll ? isArtAssistantSearchChipVisible : undefined
+              }
+              onPress={() => {
+                tracking.trackEvent(
+                  tappedArtAssistant({
+                    contextModule: ContextModule.searchOverlay,
+                    contextScreenOwnerType: ownerType,
+                    type: "chip",
+                  })
+                )
+                // The overlay stays open underneath, so closing Art Assistant comes back to the
+                // same search
+                KeyboardController.dismiss()
+                navigate("/art-assistant", {
+                  passProps: editArtAssistantSearchChipPrompt
+                    ? { initialPrompt: query.trim(), focusComposer: true }
+                    : { initialPrompt: query.trim(), sendInitialPrompt: true },
+                })
+              }}
+            />
+          )}
+
           <Suspense fallback={null}>
-            <GlobalSearchInputOverlayContent query={query} />
+            <GlobalSearchInputOverlayContent
+              query={query}
+              onPillPress={resetArtAssistantSearchChip}
+              onResultsScroll={
+                showArtAssistantSearchChip && hideArtAssistantSearchChipOnScroll
+                  ? onArtAssistantSearchChipResultsScroll
+                  : undefined
+              }
+            />
           </Suspense>
         </Flex>
       </Animated.View>

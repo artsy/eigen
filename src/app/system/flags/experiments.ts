@@ -30,6 +30,9 @@ export const experiments = {
   "onyx_art-assistant-app": {
     description: "Enable Art Assistant entry points in the app",
   },
+  "onyx_art-assistant-search-chip": {
+    description: "Show an Ask Art Assistant chip above the search overlay results",
+  },
   "onyx_send-art-assistant-messages-to-segment": {
     description: "Send Art Assistant message and response text to Segment",
   },
