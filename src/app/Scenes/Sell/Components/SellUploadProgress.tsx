@@ -3,19 +3,13 @@ import { Flex, ProgressBar, Text } from "@artsy/palette-mobile"
 interface SellUploadProgressProps {
   done: number
   total: number
-  /** From 0 to 1 */
-  fraction: number
 }
 
-export const SellUploadProgress: React.FC<SellUploadProgressProps> = ({
-  done,
-  total,
-  fraction,
-}) => (
+export const SellUploadProgress: React.FC<SellUploadProgressProps> = ({ done, total }) => (
   <Flex>
     <Text variant="sm" color="mono60">
-      Uploading photos · {done} of {total}
+      {done < total ? `Uploading photos · ${done} of ${total}` : "Saving…"}
     </Text>
-    <ProgressBar progress={fraction * 100} />
+    <ProgressBar progress={(done / total) * 100} />
   </Flex>
 )

@@ -952,8 +952,8 @@ describe("Sell", () => {
         notes: "",
         externalImageUrls: ["https://s3.example.com/a.jpg", "https://s3.example.com/b.jpg"],
       })
-      expect(getConvertedImageUrlFromS3).toHaveBeenCalledWith("file:///a.jpg", expect.any(Function))
-      expect(getConvertedImageUrlFromS3).toHaveBeenCalledWith("file:///b.jpg", expect.any(Function))
+      expect(getConvertedImageUrlFromS3).toHaveBeenCalledWith("file:///a.jpg")
+      expect(getConvertedImageUrlFromS3).toHaveBeenCalledWith("file:///b.jpg")
     })
 
     it("stays on step 2 without saving when an upload fails", async () => {
@@ -987,22 +987,30 @@ describe("Sell", () => {
     describe("upload progress", () => {
       type Upload = {
         resolve: (url: string) => void
-        reject: (error: Error) => void
-        onProgress?: (progress: number) => void
       }
 
       const holdUploads = () => {
         const uploads: Upload[] = []
         jest.mocked(getConvertedImageUrlFromS3).mockImplementation(
-          (_path, onProgress) =>
-            new Promise<string>((resolve, reject) => {
-              uploads.push({ resolve, reject, onProgress })
+          () =>
+            new Promise<string>((resolve) => {
+              uploads.push({ resolve })
             })
         )
         return uploads
       }
 
-      it("counts the finished uploads until they are all done, then leaves the spinner", async () => {
+      const finishUploads = async (uploads: Upload[]) => {
+        await act(async () => {
+          uploads[0].resolve("https://s3.example.com/a.jpg")
+        })
+        expect(await screen.findByText("Uploading photos · 1 of 2")).toBeOnTheScreen()
+        await act(async () => {
+          uploads[1].resolve("https://s3.example.com/b.jpg")
+        })
+      }
+
+      it("counts the finished photos, then shows Saving… while the save is pending", async () => {
         const uploads = holdUploads()
         const view = await renderSell()
         await openStepWithPhotos(view)
@@ -1011,18 +1019,60 @@ describe("Sell", () => {
         await fireEvent.press(screen.getByText("Continue"))
         expect(await screen.findByText("Uploading photos · 0 of 2")).toBeOnTheScreen()
 
-        await act(async () => {
-          uploads[0].onProgress?.(0.5)
-          uploads[0].resolve("https://s3.example.com/a.jpg")
-        })
-        expect(await screen.findByText("Uploading photos · 1 of 2")).toBeOnTheScreen()
-
-        await act(async () => {
-          uploads[1].resolve("https://s3.example.com/b.jpg")
-        })
+        await finishUploads(uploads)
         await waitFor(() =>
           expect(operationNames(view)).toContain("useUpdateResaleSubmissionMutation")
         )
+        expect(screen.getByText("Saving…")).toBeOnTheScreen()
+        expect(screen.queryByText(/Uploading photos/)).not.toBeOnTheScreen()
+      })
+
+      it("hides the progress once the save succeeds", async () => {
+        const uploads = holdUploads()
+        const view = await renderSell()
+        await openStepWithPhotos(view)
+
+        await fireEvent.press(screen.getByText("Continue"))
+        await finishUploads(uploads)
+        expect(await screen.findByText("Saving…")).toBeOnTheScreen()
+
+        await resolveSave(view)
+
+        await waitFor(() => expect(screen.queryByText("Saving…")).not.toBeOnTheScreen())
+        expect(screen.queryByText(/Uploading photos/)).not.toBeOnTheScreen()
+      })
+
+      it("hides the progress when the save fails", async () => {
+        const uploads = holdUploads()
+        const view = await renderSell()
+        await openStepWithPhotos(view)
+
+        await fireEvent.press(screen.getByText("Continue"))
+        await finishUploads(uploads)
+        expect(await screen.findByText("Saving…")).toBeOnTheScreen()
+
+        await resolveSave(view, "failure")
+
+        await waitFor(() => expect(screen.queryByText("Saving…")).not.toBeOnTheScreen())
+        expect(mockShowToast).toHaveBeenCalledWith(
+          "We couldn’t save your answers. Please try again.",
+          "bottom",
+          expect.objectContaining({ backgroundColor: "red100" })
+        )
+      })
+
+      it("shows no progress when the save has no new photos", async () => {
+        const view = await renderSell()
+        await openAuctionConditionStep(view)
+        await fireEvent.press(screen.getByRole("radio", { name: /^Fair\./ }))
+        await waitFor(() => expect(screen.getByText("Continue")).toBeEnabled())
+
+        await fireEvent.press(screen.getByText("Continue"))
+        await waitFor(() =>
+          expect(operationNames(view)).toContain("useUpdateResaleSubmissionMutation")
+        )
+
+        expect(screen.queryByText("Saving…")).not.toBeOnTheScreen()
         expect(screen.queryByText(/Uploading photos/)).not.toBeOnTheScreen()
       })
     })
@@ -1090,10 +1140,7 @@ describe("Sell", () => {
         externalImageUrls: ["https://s3.example.com/new.jpg"],
       })
       expect(getConvertedImageUrlFromS3).toHaveBeenCalledTimes(1)
-      expect(getConvertedImageUrlFromS3).toHaveBeenCalledWith(
-        "file:///new.jpg",
-        expect.any(Function)
-      )
+      expect(getConvertedImageUrlFromS3).toHaveBeenCalledWith("file:///new.jpg")
       expect(operationNames(view)).not.toContain("useDeleteResaleSubmissionImageMutation")
     })
 
