@@ -1,7 +1,11 @@
 import { Flex, Text } from "@artsy/palette-mobile"
 import { SellLocationFields_me$key } from "__generated__/SellLocationFields_me.graphql"
 import { SellAddAddressModal } from "app/Scenes/Sell/Components/SellAddAddressModal"
-import { SellSavedAddresses } from "app/Scenes/Sell/Components/SellSavedAddresses"
+import {
+  SellAddNewAddressButton,
+  SellSelectedAddress,
+} from "app/Scenes/Sell/Components/SellAddressCard"
+import { SellChooseAddressBottomSheet } from "app/Scenes/Sell/Components/SellChooseAddressBottomSheet"
 import { SellLocationStore, isSellableAddress } from "app/Scenes/Sell/State/SellLocationStore"
 import { extractNodes } from "app/utils/extractNodes"
 import { sortBy } from "lodash"
@@ -15,43 +19,61 @@ interface SellLocationFieldsProps {
 export const SellLocationFields: React.FC<SellLocationFieldsProps> = ({ me }) => {
   const data = useFragment(sellLocationFieldsFragment, me)
   const value = SellLocationStore.useStoreState((state) => state.address)
-  const onChange = SellLocationStore.useStoreActions((actions) => actions.setAddress)
+  const { setAddress, pickAddress } = SellLocationStore.useStoreActions((actions) => actions)
+  // Only US addresses can be picked, so the others aren't shown
   const addresses = useMemo(
     () =>
-      sortBy(extractNodes(data.addressConnection), [
-        (address) => !isSellableAddress(address),
+      sortBy(extractNodes(data.addressConnection).filter(isSellableAddress), [
         (address) => !address.isDefault,
       ]),
     [data.addressConnection]
   )
+  const [choosing, setChoosing] = useState(false)
   const [adding, setAdding] = useState(false)
   const [savedAddressID, setSavedAddressID] = useState<string | null>(null)
 
   // Selects the default address on load, and a new address once it's back from the save
   useEffect(() => {
     const saved = addresses.find((address) => address.internalID === savedAddressID)
-    const next = saved ?? (value ? null : addresses.find(isSellableAddress))
+    const next = saved ?? (value ? null : addresses[0])
 
     if (saved) {
       setSavedAddressID(null)
     }
     if (next && next.internalID !== value?.internalID) {
-      onChange(next)
+      // An address the seller just added counts as their choice, the default doesn't
+      ;(saved ? pickAddress : setAddress)(next)
     }
-  }, [addresses, savedAddressID, value, onChange])
+  }, [addresses, savedAddressID, value, setAddress, pickAddress])
 
   return (
     <Flex gap={1}>
-      <Text variant="sm">Where is the work located?</Text>
+      <Text variant="xs">Where is the work located?</Text>
       <Text variant="xs" color="mono60">
         We use this to estimate shipping and arrange pickup.
       </Text>
 
-      <SellSavedAddresses
+      <Flex mt={1} testID="sell-address-field">
+        {value ? (
+          <SellSelectedAddress address={value} onChange={() => setChoosing(true)} />
+        ) : (
+          <SellAddNewAddressButton label="Add address" onPress={() => setAdding(true)} />
+        )}
+      </Flex>
+
+      <SellChooseAddressBottomSheet
+        visible={choosing}
         addresses={addresses}
         value={value}
-        onChange={onChange}
-        onAddNew={() => setAdding(true)}
+        onUse={(address) => {
+          pickAddress(address)
+          setChoosing(false)
+        }}
+        onAddNew={() => {
+          setChoosing(false)
+          setAdding(true)
+        }}
+        onDismiss={() => setChoosing(false)}
       />
 
       <SellAddAddressModal
@@ -79,7 +101,6 @@ const sellLocationFieldsFragment = graphql`
           postalCode
           country
           isDefault
-          phoneNumber
         }
       }
     }

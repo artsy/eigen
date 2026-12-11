@@ -72,7 +72,7 @@ const auctionResultFixture: CleanRelayFragment<AuctionResult_auctionResult$data>
   mediumText: "signed",
   organization: "Bonhams",
   performance: { mid: null },
-  priceRealized: { cents: null, centsUSD: null, display: null, displayUSD: null },
+  priceRealized: { cents: null, display: null, displayUSD: null },
   saleDate: "2023-03-29T11:00:00+02:00",
   saleTitle: "British. Cool.",
   title: "Pulp Fiction",

@@ -9,7 +9,7 @@ import {
 
 const NO_PREFERENCE_DESCRIPTION = "Either option works for you."
 
-const PACKAGING_OPTIONS: SellOption<SellPackaging>[] = [
+export const PACKAGING_OPTIONS: SellOption<SellPackaging>[] = [
   { value: "FRAMED", title: "Framed", description: "Sold and shipped framed." },
   {
     value: "ROLLED",
@@ -19,7 +19,7 @@ const PACKAGING_OPTIONS: SellOption<SellPackaging>[] = [
   { value: "NO_PREFERENCE", title: "Open to both", description: NO_PREFERENCE_DESCRIPTION },
 ]
 
-const PACKER_OPTIONS: SellOption<SellPacker>[] = [
+export const PACKER_OPTIONS: SellOption<SellPacker>[] = [
   {
     value: "SELLER",
     title: "I’ll pack it",
@@ -34,7 +34,7 @@ const PACKER_OPTIONS: SellOption<SellPacker>[] = [
   { value: "NO_PREFERENCE", title: "Open to both", description: NO_PREFERENCE_DESCRIPTION },
 ]
 
-const COURIER_HANDOFF_OPTIONS: SellOption<SellCourierHandoff>[] = [
+export const COURIER_HANDOFF_OPTIONS: SellOption<SellCourierHandoff>[] = [
   {
     value: "SELLER_DROPOFF",
     title: "I’ll drop off to courier",

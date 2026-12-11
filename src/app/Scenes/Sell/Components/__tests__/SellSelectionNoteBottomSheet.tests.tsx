@@ -46,6 +46,13 @@ describe("SellSelectionNoteBottomSheet", () => {
     expect(screen.getAllByRole("checkbox")).toHaveLength(1)
   })
 
+  it("explains which works Artsy can help with", async () => {
+    await renderSheet({})
+
+    expect(screen.getByText("Why can’t Artsy help with every work?")).toBeOnTheScreen()
+    expect(screen.getByText("Unique works valued under US$20,000")).toBeOnTheScreen()
+  })
+
   it("talks about a single work when only one was selected", async () => {
     await renderSheet({ unsellableWorks: [], selectedWorkIDs: ["id-a2"] })
 

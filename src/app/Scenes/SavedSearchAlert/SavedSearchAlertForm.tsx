@@ -18,12 +18,6 @@ import { Alert, StyleProp, ViewStyle } from "react-native"
 import { useTracking } from "react-tracking"
 import { useFirstMountState } from "react-use/lib/useFirstMountState"
 import { Form } from "./Components/Form"
-import {
-  CreateSavedSearchAlertNavigationStack,
-  SavedSearchAlertFormValues,
-  SavedSearchAlertMutationResult,
-  SavedSearchPill,
-} from "./SavedSearchAlertModel"
 import { SavedSearchStore } from "./SavedSearchStore"
 import {
   checkOrRequestPushPermissions,
@@ -37,6 +31,12 @@ import { deleteSavedSearchMutation } from "./mutations/deleteSavedSearchAlert"
 import { updateNotificationPreferences } from "./mutations/updateNotificationPreferences"
 import { updateSavedSearchAlert } from "./mutations/updateSavedSearchAlert"
 import { useSavedSearchPills } from "./useSavedSearchPills"
+import type {
+  CreateSavedSearchAlertNavigationStack,
+  SavedSearchAlertFormValues,
+  SavedSearchAlertMutationResult,
+  SavedSearchPill,
+} from "./SavedSearchAlertModel"
 
 export interface SavedSearchAlertFormProps {
   initialValues: SavedSearchAlertFormValues

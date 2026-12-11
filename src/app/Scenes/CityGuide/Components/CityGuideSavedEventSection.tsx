@@ -2,10 +2,10 @@ import { Flex, Box, Text } from "@artsy/palette-mobile"
 import ChevronIcon from "app/Components/Icons/ChevronIcon"
 import PinSavedOff from "app/Components/Icons/PinSavedOff"
 import PinSavedOn from "app/Components/Icons/PinSavedOn"
-import { Show } from "app/Scenes/CityGuide/utils/types"
 // eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
 import { TouchableWithoutFeedback } from "react-native"
+import type { Show } from "app/Scenes/CityGuide/utils/types"
 
 export interface Props {
   data: Show[]

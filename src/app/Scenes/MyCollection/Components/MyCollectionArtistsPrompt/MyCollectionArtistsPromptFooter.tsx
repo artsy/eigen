@@ -1,14 +1,13 @@
 import { Button, Flex, Text, Touchable, useScreenDimensions } from "@artsy/palette-mobile"
 import { useBottomSheet } from "@gorhom/bottom-sheet"
 import { MyCollectionAddCollectedArtistsStore } from "app/Scenes/MyCollection/Screens/MyCollectionAddCollectedArtists/MyCollectionAddCollectedArtistsStore"
-import { FC } from "react"
 
 interface MyCollectionArtistsPromptFooterProps {
   onPress: () => void
   isLoading: boolean
 }
 
-export const MyCollectionArtistsPromptFooter: FC<MyCollectionArtistsPromptFooterProps> = ({
+export const MyCollectionArtistsPromptFooter: React.FC<MyCollectionArtistsPromptFooterProps> = ({
   onPress,
   isLoading,
 }) => {

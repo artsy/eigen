@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react-native"
 import { CityGuideEvent } from "app/Scenes/CityGuide/Components/CityGuideEvent"
-import { Show } from "app/Scenes/CityGuide/utils/types"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
+import type { Show } from "app/Scenes/CityGuide/utils/types"
 
 const eventData = {
   name: "PALAY, Trapunto Murals by Pacita Abad",

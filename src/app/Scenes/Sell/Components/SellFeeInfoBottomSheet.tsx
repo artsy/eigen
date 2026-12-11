@@ -1,7 +1,7 @@
 import { Button, Flex, Text, useColor, useSpace } from "@artsy/palette-mobile"
 import { BottomSheetView } from "@gorhom/bottom-sheet"
 import { AutomountedBottomSheetModal } from "app/Components/BottomSheet/AutomountedBottomSheetModal"
-import { ARTSY_FEE_RATE } from "app/Scenes/Sell/utils/getListingPayout"
+import { ARTSY_FEE_RATE } from "app/utils/getListingPayout"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 const ARTSY_FEE_PERCENT = Math.round(ARTSY_FEE_RATE * 100)

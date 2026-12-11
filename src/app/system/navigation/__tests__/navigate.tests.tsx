@@ -1,4 +1,4 @@
-import { internal_navigationRef } from "app/Navigation/Navigation"
+import { internal_navigationRef } from "app/Navigation/navigationRef"
 import { GlobalStore } from "app/store/GlobalStore"
 import { navigate } from "app/system/navigation/navigate"
 import { flushPromiseQueue } from "app/utils/tests/flushPromiseQueue"
@@ -96,7 +96,7 @@ describe(navigate, () => {
     const fetch = jest.fn((_url, _init) =>
       Promise.resolve({ url: "https://artsy.net/artist/kaws" })
     )
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     global.fetch = fetch
     beforeEach(() => {
       fetch.mockClear()

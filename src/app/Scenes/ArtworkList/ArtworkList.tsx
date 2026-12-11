@@ -29,7 +29,7 @@ import { ProvidePlaceholderContext } from "app/utils/placeholders"
 import { useRefreshControl } from "app/utils/refreshHelpers"
 import { ProvideScreenTrackingWithCohesionSchema } from "app/utils/track"
 import { screen } from "app/utils/track/helpers"
-import { FC, Suspense } from "react"
+import { Suspense } from "react"
 import { graphql, useLazyLoadQuery, usePaginationFragment } from "react-relay"
 
 interface ArtworkListScreenProps {
@@ -38,7 +38,7 @@ interface ArtworkListScreenProps {
 
 export const artworkListVariables = { count: PAGE_SIZE, sort: DEFAULT_SORT_OPTION }
 
-export const ArtworkList: FC<ArtworkListScreenProps> = ({ listID }) => {
+export const ArtworkList: React.FC<ArtworkListScreenProps> = ({ listID }) => {
   const queryData = useLazyLoadQuery<ArtworkListQuery>(
     ArtworkListScreenQuery,
     {
@@ -60,6 +60,7 @@ export const ArtworkList: FC<ArtworkListScreenProps> = ({ listID }) => {
   const {
     sortModalVisible,
     selectedSortValue,
+    fetchedSortValue,
     openSortModal,
     handleSortByModalClosed,
     handleSelectOption,
@@ -80,6 +81,10 @@ export const ArtworkList: FC<ArtworkListScreenProps> = ({ listID }) => {
       <ArtworkListHeader me={queryData.me} />
 
       <MasonryInfiniteScrollArtworkGrid
+        // FlashList keeps the first visible artwork in place when the data changes
+        // (maintainVisibleContentPosition). After a re-sort that would scroll the list to wherever
+        // that artwork moved, so start a fresh list at the top whenever the sort changes.
+        key={fetchedSortValue}
         artworks={artworks}
         loadMore={(pageSize) => loadNext(pageSize)}
         hasMore={hasNext}
@@ -158,7 +163,7 @@ const artworkListFragment = graphql`
   }
 `
 
-export const ArtworkListScreen: FC<ArtworkListScreenProps> = (props) => {
+export const ArtworkListScreen: React.FC<ArtworkListScreenProps> = (props) => {
   return (
     <Screen>
       <ProvideScreenTrackingWithCohesionSchema

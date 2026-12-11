@@ -2,7 +2,6 @@ import { Flex, Spinner } from "@artsy/palette-mobile"
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { NavigationContainer } from "@react-navigation/native"
 import { act, screen } from "@testing-library/react-native"
-import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
 import {
   PREVIOUS_LAUNCH_COUNT_KEY,
   useReloadedDevNavigationState,
@@ -96,30 +95,6 @@ describe("useReloadedDevNavigationState", () => {
       expect(screen.queryByTestId("spinner")).not.toBeOnTheScreen()
 
       expect(lastInitialState()).toEqual(reactNavigationMockState)
-    })
-  })
-  describe("when DTDisableNavigationStateRehydration is enabled", () => {
-    beforeEach(() => {
-      __globalStoreTestUtils__?.injectFeatureFlags({ DTDisableNavigationStateRehydration: true })
-    })
-
-    it("should skip rehydration", async () => {
-      jest
-        .spyOn(AsyncStorage, "getItem")
-        .mockResolvedValueOnce(JSON.stringify(reactNavigationMockState))
-      jest.spyOn(AsyncStorage, "getItem").mockResolvedValueOnce("1")
-      jest.spyOn(AsyncStorage, "setItem").mockResolvedValueOnce()
-
-      await renderWithWrappers(<Test />)
-
-      expect(() => screen.getByTestId("spinner")).toThrow()
-
-      expect(AsyncStorage.getItem).not.toHaveBeenCalledWith(MOCK_NAVIGATION_STATE_KEY)
-
-      expect(screen.getByTestId("content")).toBeTruthy()
-
-      expect(MockNavigationContainer).toHaveBeenCalled()
-      expect(lastInitialState()).toEqual(undefined)
     })
   })
 })

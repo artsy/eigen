@@ -38,6 +38,11 @@ const IMAGE_REGEX = /!\[[^\]]*\]\([^)]*\)/g
 // Single-line only, so a tilde-fenced code block (~~~ ... ~~~) is left intact.
 const STRIKETHROUGH_REGEX = /~~([^~\n]+)~~/g
 
+// A line starting with a year and a period ("2020. Solo show") is an ordered list starting at 2020
+// to markdown, and the native list marker gutter is too narrow for four digits, so the year gets
+// clipped. Escape the period so it stays a paragraph. Shorter numbers ("1. foo") stay real lists.
+const LEADING_YEAR_REGEX = /^(\d{4})\. /gm
+
 // - hardSoftBreaks: simple-markdown rendered single newlines as line breaks, keep that behaviour
 // - latexMath: content like "$1,000 - $2,000" must not be parsed as inline math
 const MD4C_FLAGS: Md4cFlags = { hardSoftBreaks: true, latexMath: false }
@@ -48,7 +53,10 @@ const MD4C_FLAGS: Md4cFlags = { hardSoftBreaks: true, latexMath: false }
 const UNICA_FAMILY = "Unica77 LL"
 
 export const sanitizeMarkdown = (markdown: string) =>
-  markdown.replace(IMAGE_REGEX, "").replace(STRIKETHROUGH_REGEX, "$1")
+  markdown
+    .replace(IMAGE_REGEX, "")
+    .replace(STRIKETHROUGH_REGEX, "$1")
+    .replace(LEADING_YEAR_REGEX, "$1\\. ")
 
 export const buildMarkdownStyle = (
   { theme, color: colorFn, space }: Theme,

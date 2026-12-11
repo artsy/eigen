@@ -12,7 +12,7 @@ import { goBack, navigate } from "app/system/navigation/navigate"
 import { withSuspense } from "app/utils/hooks/withSuspense"
 import { ProvideScreenTrackingWithCohesionSchema } from "app/utils/track"
 import { screen } from "app/utils/track/helpers"
-import { FC, useEffect } from "react"
+import { useEffect } from "react"
 import { graphql, useLazyLoadQuery } from "react-relay"
 
 export const SUPPORTED_NOTIFICATION_TYPES = [
@@ -28,7 +28,7 @@ interface ActivityItemScreenQueryRendererProps {
   notificationID: string
 }
 
-export const ActivityItemScreenQueryRenderer: FC<ActivityItemScreenQueryRendererProps> =
+export const ActivityItemScreenQueryRenderer: React.FC<ActivityItemScreenQueryRendererProps> =
   withSuspense({
     Component: ({ notificationID }) => {
       const data = useLazyLoadQuery<ActivityItemScreenQuery>(ActivityItemQuery, {

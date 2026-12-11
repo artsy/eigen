@@ -19,7 +19,7 @@
     "check-flags": "./scripts/check-flags/check-flags.js",
     "ci": "yarn ci:type-check && yarn ci:lint && yarn prettier-project -l && rm -rf src/__generated__ && yarn relay && yarn ci:test",
     "ci:lint": "yarn lint --format json --out eslint-errors.json",
-    "ci:type-check": "tsc --pretty false | tee tsc_raw.log",
+    "ci:type-check": "yarn tsc --pretty false | tee tsc_raw.log",
     "clean": "./scripts/utils/clean",
     "clean:light": "./scripts/utils/clean --light",
     "clean:builds": "yarn clean-ios; yarn clean-android",
@@ -80,6 +80,7 @@
     "test": "jest",
     "test:debug": "node --inspect node_modules/.bin/jest --runInBand",
     "test:watch": "jest --watch",
+    "tsc": "node node_modules/typescript7/bin/tsc",
     "type-check": "yarn relay; yarn tsc",
     "which-build": "./scripts/deploys/which-build",
     "which-submission": "./scripts/deploys/which-build --submission",
@@ -111,7 +112,7 @@
   },
   "dependencies": {
     "@artsy/changelog": "0.1.0",
-    "@artsy/cohesion": "4.428.0",
+    "@artsy/cohesion": "4.429.0",
     "@artsy/icons": "3.86.0",
     "@artsy/palette-mobile": "26.2.0",
     "@artsy/to-title-case": "1.2.1",
@@ -329,7 +330,8 @@
     "test-renderer": "1.3.1",
     "tmp": "0.2.7",
     "tsx": "4.23.15",
-    "typescript": "5.9.2",
+    "typescript": "6.0.3",
+    "typescript7": "npm:typescript@7.0.2",
     "yargs": "17.7.2"
   },
   "resolutions": {

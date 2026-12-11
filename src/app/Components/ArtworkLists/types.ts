@@ -1,4 +1,3 @@
-import { Dispatch } from "react"
 
 export interface RecentlyAddedArtworkList {
   internalID: string
@@ -81,18 +80,6 @@ export type ArtworkListAction =
       type: "SHARE_OR_KEEP_ARTWORK_LIST_PRIVATE"
       payload: { mode: ArtworkListOfferSettingsMode; artworkList: ArtworkListEntity }
     }
-
-export interface ArtworkListsContextState {
-  state: ArtworkListState
-  artworkListId?: string
-  addingArtworkListIDs: string[]
-  removingArtworkListIDs: string[]
-  keepArtworkListPrivateIDs: string[]
-  shareArtworkListIDs: string[]
-  dispatch: Dispatch<ArtworkListAction>
-  reset: () => void
-  onSave: (result: SaveResult) => void
-}
 
 export const getArtworkListsStoreInitialState = () => ARTWORK_LISTS_STORE_INITIAL_STATE
 

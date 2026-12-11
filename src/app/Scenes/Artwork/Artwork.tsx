@@ -24,7 +24,6 @@ import { AnalyticsContextProvider } from "app/system/analytics/AnalyticsContext"
 import { goBack, navigate, navigationEvents } from "app/system/navigation/navigate"
 import { getRelayEnvironment } from "app/system/relay/defaultEnvironment"
 import { AboveTheFoldQueryRenderer } from "app/utils/AboveTheFoldQueryRenderer"
-import { QAInfoPanel } from "app/utils/QAInfo"
 import {
   AuctionWebsocketChannelInfo,
   AuctionWebsocketContextProvider,
@@ -539,13 +538,6 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
     return sections
   }
 
-  const QAInfo = () => (
-    <QAInfoPanel
-      style={{ position: "absolute", top: 200, left: 10, backgroundColor: "grey" }}
-      info={[["id", internalID || ""]]}
-    />
-  )
-
   if (fetchingData) {
     return (
       <ProvidePlaceholderContext>
@@ -591,8 +583,6 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
           partnerOffer={partnerOffer}
         />
       )}
-
-      <QAInfo />
     </>
   )
 }
@@ -630,7 +620,7 @@ const ArtworkProvidersContainer: React.FC<ArtworkProps> = (props) => {
     context_screen_owner_type: Schema.OwnerEntityTypes.Artwork,
     context_screen_owner_slug: artworkAboveTheFold?.slug,
     context_screen_owner_id: artworkAboveTheFold?.internalID,
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     availability: artworkAboveTheFold?.availability,
     acquireable: artworkAboveTheFold?.isAcquireable,
     inquireable: artworkAboveTheFold?.isInquireable,

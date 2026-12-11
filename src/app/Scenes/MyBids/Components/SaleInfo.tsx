@@ -1,6 +1,7 @@
 import { BoltFillIcon, IconProps, StopwatchIcon } from "@artsy/icons/native"
 import { Flex, Box, Text } from "@artsy/palette-mobile"
 import { TimelySale } from "app/Scenes/MyBids/helpers/timely"
+import { getTimeZoneLabel } from "app/utils/getTimeZoneLabel"
 import { DateTime } from "luxon"
 import ordinal from "ordinal"
 
@@ -22,7 +23,7 @@ export const SaleInfo = ({
   const formatTime = (dateTime: DateTime): string => {
     const suffix = dateTime.toFormat("a") === "AM" ? "a.m." : "p.m."
     const time = dateTime.toFormat("h:mm")
-    const timeZone = dateTime.toFormat("ZZZZ")
+    const timeZone = getTimeZoneLabel(dateTime)
     return `${time} ${suffix} (${timeZone})`
   }
 

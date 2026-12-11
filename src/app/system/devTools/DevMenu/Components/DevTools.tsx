@@ -12,8 +12,6 @@ import { DevMenuButtonItem } from "app/system/devTools/DevMenu/Components/DevMen
 import { DevToggleItem } from "app/system/devTools/DevMenu/Components/DevToggleItem"
 import { eigenSentryReleaseName } from "app/system/errorReporting/setupSentry"
 import { useUnleashEnvironment } from "app/system/flags/hooks/useUnleashEnvironment"
-// eslint-disable-next-line no-restricted-imports
-import { dismissModal, navigate } from "app/system/navigation/navigate"
 import { _globalCacheRef } from "app/system/relay/defaultEnvironment"
 import { _removeVisualClueAsSeen } from "app/utils/hooks/useVisualClue"
 import { capitalize, sortBy } from "lodash"
@@ -56,12 +54,6 @@ export const DevTools: React.FC<{}> = () => {
               return <DevToggleItem key={devToggleKey} toggleKey={devToggleKey} />
             })}
 
-          <DevMenuButtonItem
-            title="Open Artsy Lens"
-            onPress={() => {
-              dismissModal(() => navigate("/lens"))
-            }}
-          />
           <Flex flexDirection="row" justifyContent="space-between" alignItems="center">
             <Flex>
               <MenuItem title="Migration version" />

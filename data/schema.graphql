@@ -3960,9 +3960,19 @@ type ArtnetArtwork {
   deleteInFlight: Boolean
 
   """
+  Artnet's own description of the artwork, which can differ from the inventory description.
+  """
+  description: String
+
+  """
   Where Artnet probably does not hold what this record says it does, judged per field by the latest push that asserted it. Null once every field's latest push has come back cleanly.
   """
   drift: ArtnetDrift
+
+  """
+  Artnet's Exclude Artwork? setting: true keeps the artwork off the artists and artworks tabs of the member site. It still shows under any exhibition or art fair it is assigned to.
+  """
+  excludeFromAllArtworks: Boolean
 
   """
   Artnet holds images the Artsy artwork does not. `syncImages` then does nothing, and Artnet's images change only through `addImageIDs`, `removeImageIDs` and `uploadImageS3Locations` on `updateArtnetArtwork`.
@@ -4933,6 +4943,11 @@ type Artwork implements Node & Searchable & Sellable {
   Checks if artwork is saved to user's lists
   """
   isSavedToList(default: Boolean = false, saves: Boolean = true): Boolean!
+
+  """
+  Whether the Send Offers page lists this work for the partner. Null when Gravity hasn't included it for this work, which clients should treat as unknown.
+  """
+  isSendOfferListable: Boolean
 
   """
   Should the video be used as the cover image
@@ -13906,6 +13921,11 @@ input CreateArtnetArtworkMutationInput {
   """
   artworkID: String!
   clientMutationId: String
+
+  """
+  Artnet's Exclude Artwork? setting: true keeps the artwork off the artists and artworks tabs of the member site. Omit for the default (not excluded).
+  """
+  excludeFromAllArtworks: Boolean
 
   """
   Whether Artnet should publish the artwork once created.
@@ -26856,16 +26876,6 @@ type Mutation {
   cancelResaleSubmission(input: CancelResaleSubmissionInput!): CancelResaleSubmissionPayload
 
   """
-  Creates a pending offer on an pending order.
-  """
-  commerceAddInitialOfferToOrder(
-    """
-    Parameters for AddInitialOfferToOrder
-    """
-    input: CommerceAddInitialOfferToOrderInput!
-  ): CommerceAddInitialOfferToOrderPayload
-
-  """
   Approves an order. Different procedures will be done depending on the payment method.
   In general, approving an order will: commit a tax transaction; capture a hold or charge the payment; book the shippment.
   If the payment method is asychronous, a pre-approval operation will be done instead.
@@ -26918,16 +26928,6 @@ type Mutation {
     """
     input: CommerceConfirmPickupInput!
   ): CommerceConfirmPickupPayload
-
-  """
-  Creates a bank debit setup intent in Stripe for a pending order. Also creates an internal Transaction record.
-  """
-  commerceCreateBankDebitSetupForOrder(
-    """
-    Parameters for CreateBankDebitSetupForOrder
-    """
-    input: CommerceCreateBankDebitSetupForOrderInput!
-  ): CommerceCreateBankDebitSetupForOrderPayload
 
   """
   Creates an offer Order with artwork_page as source.
@@ -26990,16 +26990,6 @@ type Mutation {
   commerceOptInReport(input: CommerceOptInReportMutationInput!): CommerceOptInReportMutationPayload
 
   """
-  Selects an ARTA shipping option for an order, updating the LineItem#selected_shipping_quote_id.
-  """
-  commerceSelectShippingOption(
-    """
-    Parameters for SelectShippingOption
-    """
-    input: CommerceSelectShippingOptionInput!
-  ): CommerceSelectShippingOptionPayload
-
-  """
   Accepts a buyer offer on an order from the seller perspective. This will essentially approve the order.
   """
   commerceSellerAcceptOffer(
@@ -27039,48 +27029,6 @@ type Mutation {
     """
     input: CommerceSellerRejectOfferInput!
   ): CommerceSellerRejectOfferPayload
-
-  """
-  Sets the payment method for an order.
-  """
-  commerceSetPayment(
-    """
-    Parameters for SetPayment
-    """
-    input: CommerceSetPaymentInput!
-  ): CommerceSetPaymentPayload
-
-  """
-  Creates a Stripe payment intent for ACH payments.
-  """
-  commerceSetPaymentByStripeIntent(
-    """
-    Parameters for SetPaymentByStripeIntent
-    """
-    input: CommerceSetPaymentByStripeIntentInput!
-  ): CommerceSetPaymentByStripeIntentPayload
-
-  """
-  Sets shipping information on an order based on the fulfillment type.
-  Additionally, it recalculates and updates the order's total costs and tax values accordingly.
-  If 'address_verified_by' is provided, a server side address verification will be performed accordingly.
-  """
-  commerceSetShipping(
-    """
-    Parameters for SetShipping
-    """
-    input: CommerceSetShippingInput!
-  ): CommerceSetShippingPayload
-
-  """
-  Submits an order. If the order is from a private sale, it will also approve the order.
-  """
-  commerceSubmitOrder(
-    """
-    Parameters for SubmitOrder
-    """
-    input: CommerceSubmitOrderInput!
-  ): CommerceSubmitOrderPayload
 
   """
   Submits a pending offer.
@@ -27150,7 +27098,7 @@ type Mutation {
   createArtistStoryVideo(input: createArtistStoryVideoInput!): createArtistStoryVideoPayload
 
   """
-  Creates an ArtnetArtwork from an existing artwork and its catalog artwork, and pushes the create to Artnet. Gravity resolves the Artnet artist itself. When it cannot resolve one, because Artnet has no match or because the artwork has several artists, the artwork is created unattributed and unpublished, and the reason is reported in `skipped`. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
+  Creates an ArtnetArtwork from an existing artwork and its catalog artwork, and pushes the create to Artnet. Gravity resolves the Artnet creator itself: the artist, or the collaboration when the artwork has several artists or a duo or group artist. When Artnet has no match, such as a collaboration it doesn't hold, the artwork is created unattributed and unpublished, and the reason is reported in `skipped`. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
   """
   createArtnetArtwork(input: CreateArtnetArtworkMutationInput!): CreateArtnetArtworkMutationPayload
 
@@ -28275,9 +28223,6 @@ type Mutation {
   submitInquiryRequestMutation(
     input: SubmitInquiryRequestMutationInput!
   ): SubmitInquiryRequestMutationPayload
-  submitOfferOrderWithConversation(
-    input: CommerceSubmitOrderWithOfferInput!
-  ): CommerceSubmitOrderWithOfferPayload
 
   """
   Submit an order
@@ -28378,7 +28323,7 @@ type Mutation {
   updateArtistStoryVideo(input: updateArtistStoryVideoInput!): updateArtistStoryVideoPayload
 
   """
-  Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `primaryMedium`, `additionalMediums`, `materials`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations` or `copyImageIDs` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
+  Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `primaryMedium`, `additionalMediums`, `materials`, `description`, `excludeFromAllArtworks`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations` or `copyImageIDs` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
   """
   updateArtnetArtwork(input: UpdateArtnetArtworkMutationInput!): UpdateArtnetArtworkMutationPayload
 
@@ -30929,6 +30874,11 @@ type Partner implements Node {
     Filter by list type.
     """
     listType: PartnerListTypeEnum
+
+    """
+    Filter by any of several list types. Takes precedence over `listType` when both are given.
+    """
+    listTypes: [PartnerListTypeEnum!]
   ): PartnerListConnection
   partnerPageEligible: Boolean
   partnerType: String
@@ -34731,11 +34681,6 @@ type Query {
   ): CollectorProfileTypeConnection
 
   """
-  Find balance of an account associated with a setup intent
-  """
-  commerceBankAccountBalance(bankAccountId: ID, setupIntentId: ID): CommerceBankAccountBalance
-
-  """
   Buyer Activity Data for Collector Resume
   """
   commerceBuyerActivity(buyerId: String!, sellerId: String): CommerceBuyerActivity
@@ -37749,6 +37694,11 @@ type ResaleSubmission {
     """
     timezone: String
   ): String
+
+  """
+  The seller’s saved address where the work is located. Null until given, or once that address is deleted.
+  """
+  userAddress: UserAddress
 }
 
 enum ResaleSubmissionChannel {
@@ -37807,9 +37757,12 @@ enum ResaleSubmissionPacker {
 }
 
 enum ResaleSubmissionRejectionReason {
+  ARTIST_NOT_PRIORITIZED
   MEDIUM_NOT_SUPPORTED
   NOT_PURCHASED_ON_ARTSY
   OUTSIDE_US
+  SIZE_NOT_SUPPORTED
+  VALUE_BELOW_AUCTION_THRESHOLD
 }
 
 enum ResaleSubmissionSorts {
@@ -41210,9 +41163,19 @@ input UpdateArtnetArtworkMutationInput {
   copyImageIDs: [String!]
 
   """
+  Artnet's own description of the artwork, replacing what Artnet holds. Omit to leave it unchanged.
+  """
+  description: String
+
+  """
   Edition set IDs that a price or availability in `syncFields` applies to. Only those editions take the inventory value; the others, and the artwork's own price and status, stay as Artnet has them. Omit to apply to all.
   """
   editionSetIDs: [String!]
+
+  """
+  Artnet's Exclude Artwork? setting. True keeps the artwork off the artists and artworks tabs of the member site (it still shows under any exhibition or art fair it is assigned to); false turns it back on. Omit to leave it unchanged.
+  """
+  excludeFromAllArtworks: Boolean
 
   """
   The ID of the ArtnetArtwork.

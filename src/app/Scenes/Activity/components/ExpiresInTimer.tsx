@@ -4,21 +4,21 @@ import { ActivityItem_notification$data } from "__generated__/ActivityItem_notif
 import { formattedTimeLeft } from "app/Scenes/Activity/utils/formattedTimeLeft"
 import { Time, getTimer } from "app/utils/getTimer"
 import { DateTime } from "luxon"
-import { FC, useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 interface ExpiresInTimerProps {
   // TOFIX: this should have it's own relay fragment, no prop drilling with relay data!
   item: ActivityItem_notification$data["item"]
 }
 
-const WatchIcon: FC<{ fill?: string }> = ({ fill = "red100" }) => {
+const WatchIcon: React.FC<{ fill?: string }> = ({ fill = "red100" }) => {
   return <StopwatchIcon fill={fill} height={15} width={15} mr="2px" />
 }
 
-export const ExpiresInTimer: FC<ExpiresInTimerProps> = ({ item }) => {
-  // @ts-ignore: fix ExpiresInTimer fragment data
+export const ExpiresInTimer: React.FC<ExpiresInTimerProps> = ({ item }) => {
+  // @ts-expect-error fix ExpiresInTimer fragment data
   const expiresAt = item?.expiresAt ?? ""
-  // @ts-ignore: fix ExpiresInTimer fragment data
+  // @ts-expect-error fix ExpiresInTimer fragment data
   const available = item?.available ?? false
 
   const intervalId = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -94,6 +94,6 @@ export const shouldDisplayExpiresInTimer = (
   notificationType: string,
   item: ActivityItem_notification$data["item"]
 ) => {
-  // @ts-ignore: fix ExpiresInTimer fragment data
+  // @ts-expect-error fix ExpiresInTimer fragment data
   return notificationType === "PARTNER_OFFER_CREATED" && item?.expiresAt
 }

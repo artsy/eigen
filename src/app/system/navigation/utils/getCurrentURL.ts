@@ -1,7 +1,7 @@
-import { internal_navigationRef } from "app/Navigation/Navigation"
-import { AppModule } from "app/Navigation/routes"
+import { internal_navigationRef } from "app/Navigation/navigationRef"
 import { getDomainMap } from "app/Navigation/utils/getDomainMap"
 import { unsafe__getEnvironment } from "app/store/GlobalStore"
+import type { AppModule } from "app/Navigation/routes"
 
 // Helper method that returns the current URL
 export const getCurrentURL = () => {

@@ -1,7 +1,6 @@
 import { useToast } from "app/Components/Toast/toastHook"
-import { GlobalStore, unsafe__getEnvironment } from "app/store/GlobalStore"
+import { unsafe__getEnvironment } from "app/store/GlobalStore"
 import { setupSentry } from "app/system/errorReporting/setupSentry"
-import { echoLaunchJson } from "app/utils/jsonFiles"
 import Keys from "react-native-keys"
 
 interface FeatureDescriptorCommonTypes {
@@ -59,12 +58,6 @@ export const features = {
     readyForRelease: true,
     description: "Support dark mode",
     echoFlagKey: "ARDarkModeSupport",
-  },
-  ARImpressionsTrackingHomeItemViews: {
-    description: "Enable Tracking Items views on Home Screen",
-    readyForRelease: true,
-    showInDevMenu: true,
-    echoFlagKey: "ARImpressionsTrackingHomeItemViews",
   },
   AREnableAdditionalSiftAndroidTracking: {
     description: "Send additional events to Sift on Android",
@@ -254,7 +247,7 @@ export const features = {
   },
   AREnableArtistStory: {
     description: "Show the artist's Story on the artist screen",
-    readyForRelease: false,
+    readyForRelease: true,
     showInDevMenu: true,
     echoFlagKey: "AREnableArtistStory",
   },
@@ -277,53 +270,23 @@ export const devToggles: { [key: string]: DevToggleDescriptor } = {
   DTShowPrefetchingIndicator: {
     description: "Show prefetching indicator",
   },
-  DTShowPlayground: {
-    description: "Show Playground",
-  },
-  DTShowQuickAccessInfo: {
-    description: "Quick Access Info",
-  },
-  DTDisableEchoRemoteFetch: {
-    description: "Disable fetching remote echo",
-    onChange: (value, { toast }) => {
-      if (value) {
-        GlobalStore.actions.artsyPrefs.echo.setEchoState(echoLaunchJson())
-        toast.show("Loaded bundled echo config", "middle")
-      } else {
-        GlobalStore.actions.artsyPrefs.echo.fetchRemoteEcho()
-        toast.show("Fetched remote echo config", "middle")
-      }
-    },
-  },
   DTShowAnalyticsVisualiser: {
     description: "Analytics visualiser",
-  },
-  DTLocationDetectionVisialiser: {
-    description: "Location detection visualiser",
   },
   DTCacheHitsVisialiser: {
     description: "Cache hits visualiser",
   },
-  DTShowNavigationVisualiser: {
-    description: "Navigation visualiser",
-  },
-  DTEasyMyCollectionArtworkCreation: {
-    description: "MyCollection artworks easy add",
-  },
   DTShowArtworkInternalIDOnRails: {
     description: "Show artwork internal ID on artwork rails",
   },
-  DTMyCollectionDeleteAllArtworks: {
-    description: "MyCollection delete all artworks",
+  DTShowResaleRejectionReasons: {
+    description: "Show rejection reasons on My Collection listings",
   },
   DTShowWebviewIndicator: {
     description: "Webview indicator",
   },
   DTHideAllOnboardingPopovers: {
     description: "Hide all onboarding popovers",
-  },
-  DTShowInstagramShot: {
-    description: "Instagram viewshot debug",
   },
   DTDebugSentry: {
     description: "Enable sentry debug mode and send exceptions to sentry",
@@ -357,8 +320,7 @@ export const devToggles: { [key: string]: DevToggleDescriptor } = {
   DTShowErrorInLoadFailureView: {
     description: "Show error in load failure view",
   },
-  DTDisableNavigationStateRehydration: {
-    description:
-      "Disable navigation state rehydration. This change only affects DEV builds. In release builds, navigation state is never rehydrated.",
+  DTSimulateChinaStorefront: {
+    description: "Simulate China App Store storefront (blocks AI content)",
   },
 }

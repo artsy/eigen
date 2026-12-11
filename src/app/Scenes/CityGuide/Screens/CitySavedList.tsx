@@ -21,7 +21,6 @@ import { cityGuideFairFragment } from "app/Scenes/CityGuide/utils/CityGuideFair"
 import { cityGuideShowFragment } from "app/Scenes/CityGuide/utils/CityGuideShow"
 import { fairsToMapSections } from "app/Scenes/CityGuide/utils/fairsToMapSections"
 import { showsToMapSections } from "app/Scenes/CityGuide/utils/showsToMapSections"
-import { Fair, Show } from "app/Scenes/CityGuide/utils/types"
 import { extractNodes } from "app/utils/extractNodes"
 import { useBackHandler } from "app/utils/hooks/useBackHandler"
 import { withSuspense } from "app/utils/hooks/withSuspense"
@@ -32,6 +31,7 @@ import { MotiView } from "moti"
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react"
 import { graphql, useFragment, useLazyLoadQuery, usePaginationFragment } from "react-relay"
 import { useTracking } from "react-tracking"
+import type { Fair, Show } from "app/Scenes/CityGuide/utils/types"
 
 type CityItineraryRow = { kind: "fair"; fair: Fair } | { kind: "show"; show: Show }
 

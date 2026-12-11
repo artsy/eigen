@@ -29,7 +29,6 @@ import { Dimensions } from "app/Scenes/MyCollection/Screens/ArtworkForm/Componen
 import { MyCollectionArtworkFormDeleteArtworkModal } from "app/Scenes/MyCollection/Screens/ArtworkForm/Components/MyCollectionArtworkFormDeleteArtworkModal"
 import { Rarity } from "app/Scenes/MyCollection/Screens/ArtworkForm/Components/Rarity"
 import { useArtworkForm } from "app/Scenes/MyCollection/Screens/ArtworkForm/Form/useArtworkForm"
-import { ArtworkFormScreen } from "app/Scenes/MyCollection/Screens/ArtworkForm/MyCollectionArtworkForm"
 import { MyCollectionArtworkStore } from "app/Scenes/MyCollection/Screens/ArtworkForm/MyCollectionArtworkStore"
 import { ArtworkFormValues } from "app/Scenes/MyCollection/State/MyCollectionArtworkModel"
 import { deleteUserInterest } from "app/Scenes/MyCollection/mutations/deleteUserInterest"
@@ -49,6 +48,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react"
 import { Alert, LayoutChangeEvent, TouchableOpacity } from "react-native"
 import { KeyboardAwareScrollViewRef, KeyboardStickyView } from "react-native-keyboard-controller"
 import { useTracking } from "react-tracking"
+import type { ArtworkFormScreen } from "app/Scenes/MyCollection/Screens/ArtworkForm/MyCollectionArtworkForm"
 
 const SHOW_FORM_VALIDATION_ERRORS_IN_DEV = false
 

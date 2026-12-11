@@ -20,6 +20,8 @@ export const PhoneInput = forwardRef<
     onModalFinishedClosing?: () => void
     maxModalHeight?: number
     shouldDisplayLocalError?: boolean
+    /** The country to start on when there’s no number yet, eg "us". Defaults to the device’s region. */
+    defaultCountryCode?: string
   } & Omit<InputComponentProps, "onChange">
 >(
   (
@@ -31,13 +33,18 @@ export const PhoneInput = forwardRef<
       onModalFinishedClosing,
       maxModalHeight,
       shouldDisplayLocalError = true,
+      defaultCountryCode,
       ...rest
     },
     ref
   ) => {
     const color = useColor()
     const initialValues = cleanUserPhoneNumber(value ?? "")
-    const [countryCode, setCountryCode] = useState<string>(initialValues.countryCode)
+    const [countryCode, setCountryCode] = useState<string>(
+      !value && defaultCountryCode && countryIndex[defaultCountryCode]
+        ? defaultCountryCode
+        : initialValues.countryCode
+    )
     const [phoneNumber, setPhoneNumber] = useState(
       formatPhoneNumber({
         current: initialValues.phoneNumber,

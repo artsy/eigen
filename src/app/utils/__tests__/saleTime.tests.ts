@@ -7,6 +7,7 @@ import {
   saleTime,
   useRelativeTimeOfSale,
 } from "app/utils/saleTime"
+import { mockHermesIosTimeZoneName } from "app/utils/tests/mockHermesIosTimeZoneName"
 import { DateTime } from "luxon"
 
 const timezones: Record<string, IANATimezone> = {
@@ -218,6 +219,26 @@ describe("#saleTime.absolute", () => {
   it("works for null startAt and liveStartAt", () => {
     expect(saleTime(futureNoStartAtSale).absolute).toEqual(null)
     expect(saleTime(pastNoStartAtSale).absolute).toEqual("Closed on Aug 1")
+  })
+})
+
+describe("time zone label for zones without an abbreviation", () => {
+  // Hermes on iOS cuts "GMT+7" down to "GMT"; Node's Intl prints "GMT+7"
+  beforeEach(() => {
+    jest
+      .spyOn(DateTime, "now")
+      .mockReturnValue(DateTime.fromISO(times.present + "Z").setZone("Asia/Ho_Chi_Minh"))
+    mockHermesIosTimeZoneName()
+  })
+
+  it("shows the offset in the absolute sale time", () => {
+    expect(saleTime(liveSaleNY).absolute).toEqual("Live bidding begins Oct 2 at 2:00am GMT+7")
+  })
+
+  it("shows the offset in the sale header date", () => {
+    expect(getAbsoluteTimeOfSale({ ...timedSaleNY, endedAt: null })).toEqual(
+      "Oct 2, 2020 • 2:00am GMT+7"
+    )
   })
 })
 

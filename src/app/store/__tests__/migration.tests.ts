@@ -84,7 +84,7 @@ describe(migrate, () => {
     expect(() => {
       migrate({
         state: {
-          // @ts-ignore
+          // @ts-expect-error still needed: type mismatch
           version: "0",
         },
         toVersion: 1,

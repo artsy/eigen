@@ -1,5 +1,5 @@
 import { Flex, Spinner, useScreenDimensions } from "@artsy/palette-mobile"
-import { BOTTOM_TABS_HEIGHT } from "app/Navigation/AuthenticatedRoutes/Tabs"
+import { BOTTOM_TABS_HEIGHT } from "app/Navigation/AuthenticatedRoutes/tabsConstants"
 
 /** Rough allowance for the header and city switcher above this section, so the spinner centers
  *  in the visible area below them, not the whole window. */

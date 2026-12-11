@@ -18,6 +18,16 @@ export const ArtsyNativeModule = {
       ? NativeModules.ArtsyNativeModule.isBetaOrDev
       : (NativeModules.ArtsyNativeModule.getConstants().isBeta as boolean) || __DEV__,
   /**
+   * ISO 3166-1 alpha-3 country code of the App Store the app was installed from (e.g. "CHN"),
+   * or null when unknown or on Android.
+   */
+  getStorefrontCountryCode: async (): Promise<string | null> => {
+    if (Platform.OS !== "ios") {
+      return null
+    }
+    return (await NativeModules.ArtsyNativeModule.getStorefrontCountryCode()) ?? null
+  },
+  /**
    * Backgrounds the app (Android only). No-op on iOS, which has no hardware back button.
    */
   moveTaskToBack: () => {

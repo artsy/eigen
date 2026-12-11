@@ -27,8 +27,11 @@ export const useUpdateResaleSubmission = () => {
               resaleSubmission {
                 ...resaleSubmission_resaleSubmission
                 ...conditionPhotos_resaleSubmission
-                # Step 2 prefills the notes from the store, so they must not go stale
-                notes
+                # The step 3 confirmation shows the saved answers from the store
+                ...SellListingCard_resaleSubmission
+                # Steps 2 and 3 fill in their answers from the store, so they must not go stale
+                ...savedAnswers_conditionStep
+                ...savedAnswers_shippingStep
               }
             }
             ... on UpdateResaleSubmissionFailure {

@@ -13,10 +13,9 @@ import { useAnalyticsContext } from "app/system/analytics/AnalyticsContext"
 // eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
 import { refreshMyCollection } from "app/utils/refreshHelpers"
-import { FC } from "react"
 import { useTracking } from "react-tracking"
 
-export const MyCollectionArtistsPromptBody: FC = () => {
+export const MyCollectionArtistsPromptBody: React.FC = () => {
   const { trackEvent } = useTracking()
   const { contextScreenOwnerId, contextScreenOwnerSlug } = useAnalyticsContext()
   const { submit, isSubmitting } = useSubmitMyCollectionArtists("MyCollectionArtistsPrompt")

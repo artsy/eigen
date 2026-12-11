@@ -1,6 +1,13 @@
 import { SellConditionPhoto } from "app/Scenes/Sell/Components/SellConditionPhotos"
-import { SellConditionRating } from "app/Scenes/Sell/Components/SellConditionRatingPicker"
 import { Action, Computed, action, computed, createContextStore } from "easy-peasy"
+import type { SellConditionRating } from "app/Scenes/Sell/Components/SellConditionRatingPicker"
+
+/** The answers saved on the submission */
+export interface SellConditionSavedAnswers {
+  rating: SellConditionRating | null
+  askingPrice: string
+  notes: string
+}
 
 /** Step 2's answers. The provider lives on the Condition screen, so going back to step 1 drops them. */
 export interface SellConditionStoreModel {
@@ -9,8 +16,8 @@ export interface SellConditionStoreModel {
   /** The photos saved on the submission when it was last loaded or saved */
   savedPhotoIDs: string[]
   notes: string
-  /** The notes saved on the submission, so loading them doesn’t count as an answer */
-  savedNotes: string
+  /** What the submission holds, so answers loaded from it don’t count as new */
+  saved: SellConditionSavedAnswers
   /** Whole US dollars as digits, or "" when nothing is entered */
   askingPrice: string
   /** Saved photos the user removed, which the next save deletes */
@@ -25,8 +32,8 @@ export interface SellConditionStoreModel {
   /** Takes in what the submission holds after a failed save, so a retry sends nothing twice */
   restoreSavedPhotos: Action<this, SellConditionPhoto[]>
   setNotes: Action<this, string>
-  /** Takes the notes just saved, so they no longer count as an answer */
-  setSavedNotes: Action<this, string>
+  /** Takes the answers just saved, so they no longer count as new */
+  setSaved: Action<this, SellConditionSavedAnswers>
   setAskingPrice: Action<this, string>
 }
 
@@ -38,8 +45,8 @@ export const sellConditionStoreModel: SellConditionStoreModel = {
   photos: [],
   savedPhotoIDs: [],
   notes: "",
-  savedNotes: "",
   askingPrice: "",
+  saved: { rating: null, askingPrice: "", notes: "" },
   removedPhotoIDs: computed((state) =>
     state.savedPhotoIDs.filter((id) => !state.photos.some((photo) => photo.imageID === id))
   ),
@@ -48,11 +55,11 @@ export const sellConditionStoreModel: SellConditionStoreModel = {
   ),
   hasAnswers: computed(
     (state) =>
-      !!state.rating ||
+      state.rating !== state.saved.rating ||
       state.newPhotoPaths.length > 0 ||
       state.removedPhotoIDs.length > 0 ||
-      state.notes.trim() !== state.savedNotes.trim() ||
-      !!state.askingPrice
+      state.notes.trim() !== state.saved.notes.trim() ||
+      state.askingPrice !== state.saved.askingPrice
   ),
   setRating: action((state, rating) => {
     state.rating = rating
@@ -81,8 +88,8 @@ export const sellConditionStoreModel: SellConditionStoreModel = {
   setNotes: action((state, notes) => {
     state.notes = notes
   }),
-  setSavedNotes: action((state, notes) => {
-    state.savedNotes = notes
+  setSaved: action((state, saved) => {
+    state.saved = saved
   }),
   setAskingPrice: action((state, askingPrice) => {
     state.askingPrice = askingPrice

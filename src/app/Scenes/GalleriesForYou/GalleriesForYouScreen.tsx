@@ -8,7 +8,6 @@ import {
 } from "app/Scenes/GalleriesForYou/Components/PartnerListItem"
 import { goBack } from "app/system/navigation/navigate"
 import { extractNodes } from "app/utils/extractNodes"
-import { useDevToggle } from "app/utils/hooks/useDevToggle"
 import { Location, useLocation } from "app/utils/hooks/useLocation"
 import { PlaceholderBox, ProvidePlaceholderContext } from "app/utils/placeholders"
 import { useRefreshControl } from "app/utils/refreshHelpers"
@@ -25,8 +24,6 @@ interface GalleriesForYouProps {
 }
 
 export const GalleriesForYou: React.FC<GalleriesForYouProps> = ({ location }) => {
-  const visualizeLocation = useDevToggle("DTLocationDetectionVisialiser")
-
   const queryParams = {
     near: location && `${location?.lat},${location?.lng}`,
     includePartnersNearIpBasedLocation: !location,
@@ -42,7 +39,11 @@ export const GalleriesForYou: React.FC<GalleriesForYouProps> = ({ location }) =>
 
   const ipLocation = queryData.requestLocation?.coordinates
 
-  const userLocation = location || { lat: ipLocation?.lat!, lng: ipLocation?.lng! }
+  const userLocation =
+    location ??
+    (ipLocation?.lat != null && ipLocation?.lng != null
+      ? { lat: ipLocation.lat, lng: ipLocation.lng }
+      : null)
 
   const RefreshControl = useRefreshControl(refetch)
 
@@ -55,12 +56,6 @@ export const GalleriesForYou: React.FC<GalleriesForYouProps> = ({ location }) =>
       <Screen>
         <Screen.AnimatedHeader title="Galleries for You" onBack={goBack} />
         <Screen.Body fullwidth>
-          {!!visualizeLocation && (
-            <Text ml={6} color="red">
-              Location: {location ? JSON.stringify(location) : "Using IP-based location"}
-            </Text>
-          )}
-
           <Screen.FlatList
             data={partners}
             ListHeaderComponent={<GalleriesForYouHeader />}

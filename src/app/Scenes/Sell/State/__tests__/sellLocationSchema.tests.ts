@@ -3,7 +3,11 @@ import {
   sellMarketplaceShippingSchema,
 } from "app/Scenes/Sell/State/sellLocationSchema"
 
-const LOCATION = { address: { internalID: "address-1" }, phoneNumber: "555 0100" }
+const LOCATION = {
+  address: { internalID: "address-1" },
+  phoneNumber: "+1 (212) 555-0100",
+  phoneNumberValid: true,
+}
 const SHIPPING = { packaging: "FRAMED", packer: "COURIER", courierHandoff: "NO_PREFERENCE" }
 
 describe("sellAuctionLocationSchema", () => {
@@ -17,6 +21,12 @@ describe("sellAuctionLocationSchema", () => {
 
   it("needs a phone number that isn’t only spaces", () => {
     expect(sellAuctionLocationSchema.isValidSync({ ...LOCATION, phoneNumber: "  " })).toBe(false)
+  })
+
+  it.each([false, null])("needs a phone number PhoneInput found valid, not %s", (valid) => {
+    expect(sellAuctionLocationSchema.isValidSync({ ...LOCATION, phoneNumberValid: valid })).toBe(
+      false
+    )
   })
 })
 

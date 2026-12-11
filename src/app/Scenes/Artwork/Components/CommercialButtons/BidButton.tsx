@@ -92,7 +92,7 @@ export const BidButton: React.FC<BidButtonProps> = (props) => {
     }
   }
 
-  const redirectToBid = (firstIncrement: number) => {
+  const redirectToBid = (firstIncrement: number | null | undefined) => {
     const myLotStanding = getMyLotStanding(artwork)
     const hasBid = getHasBid(myLotStanding)
 
@@ -259,7 +259,6 @@ export const BidButton: React.FC<BidButtonProps> = (props) => {
         size="large"
         variant={variant}
         block
-        // @ts-expect-error STRICTNESS_MIGRATION --- 🚨 Unsafe legacy code 🚨 Please delete this and fix any type errors if you have time 🙏
         onPress={() => redirectToBid(incrementCents)}
         haptic
       >

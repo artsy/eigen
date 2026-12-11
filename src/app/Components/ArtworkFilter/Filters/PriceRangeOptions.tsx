@@ -1,7 +1,6 @@
 import { ActionType, ContextModule, OwnerType, SelectedRecentPriceRange } from "@artsy/cohesion"
 import { Flex, Spacer, Text } from "@artsy/palette-mobile"
 import { StackScreenProps } from "@react-navigation/stack"
-import { ArtworkFilterNavigationStack } from "app/Components/ArtworkFilter"
 import {
   FilterData,
   FilterDisplayName,
@@ -20,6 +19,7 @@ import { useMemo, useRef, useState } from "react"
 import { ScrollView, ScrollViewInstance } from "react-native"
 import { useTracking } from "react-tracking"
 import { parsePriceRangeLabel, PriceRange } from "./helpers"
+import type { ArtworkFilterNavigationStack } from "app/Components/ArtworkFilter"
 
 type PriceRangeOptionsScreenProps = StackScreenProps<
   ArtworkFilterNavigationStack,

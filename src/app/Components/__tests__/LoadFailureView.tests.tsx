@@ -41,9 +41,9 @@ describe("LoadFailureView", () => {
   })
 
   it("shows error message when in development environment", async () => {
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     const originalDev = global.__DEV__
-    // @ts-ignore - Modifying readonly property for test
+    // @ts-expect-error Modifying readonly property for test
     global.__DEV__ = true
 
     await renderWithWrappers(<LoadFailureView error={mockError} />)
@@ -51,7 +51,7 @@ describe("LoadFailureView", () => {
     expect(screen.getByText("Error: Test error message")).toBeTruthy()
 
     // Restore original value
-    // @ts-ignore - Modifying readonly property for test
+    // @ts-expect-error Modifying readonly property for test
     global.__DEV__ = originalDev
   })
 

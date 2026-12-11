@@ -1,7 +1,6 @@
 import { Flex, Spacer, Spinner, Text } from "@artsy/palette-mobile"
 import { useLogger } from "@react-navigation/devtools"
 import { NavigationContainer, NavigationContainerRef } from "@react-navigation/native"
-import { createNativeStackNavigator } from "@react-navigation/native-stack"
 import { useReactNavigationDevTools } from "@rozenite/react-navigation-plugin"
 import { addBreadcrumb } from "@sentry/react-native"
 import { LegacyNativeModules } from "app/NativeModules/LegacyNativeModules"
@@ -9,6 +8,7 @@ import {
   AuthenticatedRoutes,
   AuthenticatedRoutesParams,
 } from "app/Navigation/AuthenticatedRoutes/Tabs"
+import { internal_navigationRef } from "app/Navigation/navigationRef"
 import { useNavigationTheme } from "app/Navigation/useNavigationTheme"
 import { OnboardingWelcomeScreens } from "app/Scenes/Onboarding/Screens/Onboarding"
 import { GlobalStore } from "app/store/GlobalStore"
@@ -21,11 +21,7 @@ import { logNavigation } from "app/utils/loggers"
 import { Platform } from "react-native"
 import SiftReactNative from "sift-react-native"
 
-export const internal_navigationRef = { current: null as NavigationContainerRef<any> | null }
-
 export type NavigationRoutesParams = AuthenticatedRoutesParams
-
-export const MainStackNavigator = createNativeStackNavigator<NavigationRoutesParams>()
 
 const MODAL_NAVIGATION_STACK_STATE_KEY = "MODAL_NAVIGATION_STACK_STATE_KEY"
 

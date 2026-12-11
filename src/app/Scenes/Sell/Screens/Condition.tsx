@@ -8,7 +8,11 @@ import { SellStepIntro } from "app/Scenes/Sell/Components/SellStepIntro"
 import { SellUploadProgress } from "app/Scenes/Sell/Components/SellUploadProgress"
 import { SellWorkCard } from "app/Scenes/Sell/Components/SellWorkCard"
 import { SellNavigationProp } from "app/Scenes/Sell/Sell"
-import { SellConditionStore, toSavedPhotoIDs } from "app/Scenes/Sell/State/SellConditionStore"
+import {
+  SellConditionSavedAnswers,
+  SellConditionStore,
+  toSavedPhotoIDs,
+} from "app/Scenes/Sell/State/SellConditionStore"
 import { SellFlowStore } from "app/Scenes/Sell/State/SellFlowStore"
 import { sellConditionSchema } from "app/Scenes/Sell/State/sellConditionSchema"
 import { useConfirmLeavingConditionStep } from "app/Scenes/Sell/hooks/useConfirmLeavingConditionStep"
@@ -19,6 +23,7 @@ import {
   isResaleSubmissionSellable,
   toResaleSubmission,
 } from "app/Scenes/Sell/utils/resaleSubmission"
+import { toSavedConditionAnswers } from "app/Scenes/Sell/utils/savedAnswers"
 import { SpinnerFallback, withSuspense } from "app/utils/hooks/withSuspense"
 import { useRef } from "react"
 import { graphql, useLazyLoadQuery } from "react-relay"
@@ -50,13 +55,13 @@ const ConditionContent: React.FC<{ resaleSubmissionID: string }> = withSuspense(
     }
 
     const savedPhotos = toSavedConditionPhotos(submission)
-    const savedNotes = submission.notes ?? ""
+    const saved = toSavedConditionAnswers(submission)
 
     return (
       <SellConditionStore.Provider
         runtimeModel={{
-          notes: savedNotes,
-          savedNotes,
+          ...saved,
+          saved,
           photos: savedPhotos,
           savedPhotoIDs: toSavedPhotoIDs(savedPhotos),
         }}
@@ -79,18 +84,18 @@ const ConditionForm: React.FC<{
   onContinue: () => void
 }> = ({ artwork, resaleSubmission, onContinue }) => {
   const answers = SellConditionStore.useStoreState((state) => state)
-  const { setSavedPhotos, restoreSavedPhotos, setSavedNotes } = SellConditionStore.useStoreActions(
+  const { setSavedPhotos, restoreSavedPhotos, setSaved } = SellConditionStore.useStoreActions(
     (actions) => actions
   )
   const store = SellConditionStore.useStore()
-  // The notes can still change while the save runs
-  const sentNotes = useRef("")
+  // The answers can still change while the save runs
+  const sentAnswers = useRef<SellConditionSavedAnswers>(answers.saved)
   const { save, saving, uploadProgress } = useSaveResaleSubmission({
     onSaved: (savedPhotos) => {
       if (savedPhotos) {
         setSavedPhotos(savedPhotos)
       }
-      setSavedNotes(sentNotes.current)
+      setSaved(sentAnswers.current)
       onContinue()
     },
     onPhotosReloaded: restoreSavedPhotos,
@@ -102,13 +107,15 @@ const ConditionForm: React.FC<{
   const canContinue = sellConditionSchema(channelKind).isValidSync(answers)
 
   const saveAndContinue = () => {
-    sentNotes.current = answers.notes.trim()
+    const { rating, askingPrice } = answers
+    const notes = answers.notes.trim()
+    sentAnswers.current = { rating, askingPrice, notes }
     save(
       {
         id: resaleSubmission.internalID,
-        condition: answers.rating,
-        notes: sentNotes.current,
-        ...(isMarketplace && { priceListed: answers.askingPrice }),
+        condition: rating,
+        notes,
+        ...(isMarketplace && { priceListed: askingPrice }),
       },
       store.getState
     )
@@ -133,7 +140,7 @@ const ConditionForm: React.FC<{
       {!!isMarketplace && (
         <Flex px={2} pt={4}>
           <SellPriceSection
-            artistNames={artwork.artistNames}
+            artwork={artwork}
             recommendedPriceRange={resaleSubmission.recommendedPriceRange}
           />
         </Flex>
@@ -156,11 +163,11 @@ const conditionQuery = graphql`
       resaleSubmission(id: $resaleSubmissionID) {
         ...resaleSubmission_resaleSubmission
         ...conditionPhotos_resaleSubmission
-        notes
+        ...savedAnswers_conditionStep
         submittedArtwork {
           internalID
-          artistNames
           ...SellWorkCard_artwork
+          ...SellPriceSection_artwork
         }
       }
     }
