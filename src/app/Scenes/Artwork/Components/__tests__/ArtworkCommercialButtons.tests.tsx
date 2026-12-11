@@ -13,6 +13,7 @@ import { mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
 import { DateTime } from "luxon"
 import { Suspense } from "react"
+import { Alert } from "react-native"
 import { graphql } from "react-relay"
 
 describe("ArtworkCommercialButtons", () => {
@@ -445,6 +446,154 @@ describe("ArtworkCommercialButtons", () => {
           title: "Make Offer",
         },
       })
+    })
+
+    it("creates only the Make Offer order when Purchase is tapped while the offer is being created", async () => {
+      const artwork = {
+        ...ArtworkFixture,
+        isAcquireable: true,
+        isOfferable: true,
+        isInquireable: false,
+      }
+
+      const { mockResolveLastOperation, env } = await renderWithRelay({
+        Artwork: () => artwork,
+        Me: () => meFixture,
+      })
+      ;(navigate as jest.Mock).mockClear()
+
+      await fireEvent.press(screen.getByText("Make an Offer"))
+      await fireEvent.press(screen.getByText("Purchase"))
+
+      expect(env.mock.getMostRecentOperation().request.node.operation.name).toBe(
+        "MakeOfferButtonOrderMutation"
+      )
+      await mockResolveLastOperation({
+        CommerceOrderWithMutationSuccess: () => ({
+          order: { internalID: "makeOfferID", mode: "OFFER" },
+        }),
+      })
+
+      expect(env.mock.getAllOperations()).toHaveLength(0)
+      expect(navigate).toHaveBeenCalledTimes(1)
+      expect(navigate).toHaveBeenCalledWith("/orders/makeOfferID", expect.anything())
+    })
+
+    it("creates only the Purchase order when Make Offer is tapped while the order is being created", async () => {
+      const artwork = {
+        ...ArtworkFixture,
+        isAcquireable: true,
+        isOfferable: true,
+        isInquireable: false,
+      }
+
+      const { mockResolveLastOperation, env } = await renderWithRelay({
+        Artwork: () => artwork,
+        Me: () => meFixture,
+      })
+      ;(navigate as jest.Mock).mockClear()
+
+      await fireEvent.press(screen.getByText("Purchase"))
+      await fireEvent.press(screen.getByText("Make an Offer"))
+
+      expect(env.mock.getMostRecentOperation().request.node.operation.name).toBe(
+        "useCreateOrderMutation"
+      )
+      await mockResolveLastOperation({
+        CommerceOrderWithMutationSuccess: () => ({
+          order: { internalID: "buyNowID", mode: "BUY" },
+        }),
+      })
+
+      expect(env.mock.getAllOperations()).toHaveLength(0)
+      expect(navigate).toHaveBeenCalledTimes(1)
+      expect(navigate).toHaveBeenCalledWith("/orders/buyNowID", expect.anything())
+    })
+
+    it("lets Purchase create an order after a Make Offer order fails", async () => {
+      const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {})
+      try {
+        const artwork = {
+          ...ArtworkFixture,
+          isAcquireable: true,
+          isOfferable: true,
+          isInquireable: false,
+        }
+
+        const { env } = await renderWithRelay({
+          Artwork: () => artwork,
+          Me: () => meFixture,
+        })
+
+        await fireEvent.press(screen.getByText("Make an Offer"))
+        await act(() => env.mock.rejectMostRecentOperation(new Error("Network error")))
+
+        await fireEvent.press(screen.getByText("Purchase"))
+
+        expect(env.mock.getMostRecentOperation().request.node.operation.name).toBe(
+          "useCreateOrderMutation"
+        )
+      } finally {
+        alertSpy.mockRestore()
+      }
+    })
+
+    it("doesn't let Purchase create an order while the Make Offer checkout is opening", async () => {
+      const artwork = {
+        ...ArtworkFixture,
+        isAcquireable: true,
+        isOfferable: true,
+        isInquireable: false,
+      }
+
+      const { env, mockResolveLastOperation } = await renderWithRelay({
+        Artwork: () => artwork,
+        Me: () => meFixture,
+      })
+
+      await fireEvent.press(screen.getByText("Make an Offer"))
+      await mockResolveLastOperation({
+        CommerceOrderWithMutationSuccess: () => ({
+          order: { internalID: "makeOfferID", mode: "OFFER" },
+        }),
+      })
+      expect(navigate).toHaveBeenCalledWith("/orders/makeOfferID", expect.anything())
+      jest.mocked(navigate).mockClear()
+
+      // Tapped before the checkout covers the artwork screen
+      await fireEvent.press(screen.getByText("Purchase"))
+
+      expect(env.mock.getAllOperations()).toHaveLength(0)
+      expect(navigate).not.toHaveBeenCalled()
+    })
+
+    it("doesn't let Make Offer create an order while the Purchase checkout is opening", async () => {
+      const artwork = {
+        ...ArtworkFixture,
+        isAcquireable: true,
+        isOfferable: true,
+        isInquireable: false,
+      }
+
+      const { env, mockResolveLastOperation } = await renderWithRelay({
+        Artwork: () => artwork,
+        Me: () => meFixture,
+      })
+
+      await fireEvent.press(screen.getByText("Purchase"))
+      await mockResolveLastOperation({
+        CommerceOrderWithMutationSuccess: () => ({
+          order: { internalID: "buyNowID", mode: "BUY" },
+        }),
+      })
+      expect(navigate).toHaveBeenCalledWith("/orders/buyNowID", expect.anything())
+      jest.mocked(navigate).mockClear()
+
+      // Tapped before the checkout covers the artwork screen
+      await fireEvent.press(screen.getByText("Make an Offer"))
+
+      expect(env.mock.getAllOperations()).toHaveLength(0)
+      expect(navigate).not.toHaveBeenCalled()
     })
   })
 

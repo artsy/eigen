@@ -3,6 +3,7 @@ import { Button, ButtonProps } from "@artsy/palette-mobile"
 import { BuyNowButton_artwork$key } from "__generated__/BuyNowButton_artwork.graphql"
 import { Toast } from "app/Components/Toast/Toast"
 import { useCreateOrder } from "app/Scenes/Artwork/hooks/useCreateOrder"
+import { OrderEndOptions } from "app/Scenes/Artwork/hooks/useOrderLock"
 import { usePartnerOfferMutation } from "app/Scenes/PartnerOffer/mutations/usePartnerOfferCheckoutMutation"
 import { AnalyticsContextProps, useAnalyticsContext } from "app/system/analytics/AnalyticsContext"
 // eslint-disable-next-line no-restricted-imports
@@ -30,6 +31,11 @@ export interface BuyNowButtonProps {
   buttonText?: string
   // Source is used to track where the button was tapped from, by default it's in the artwork screen
   source?: "notification" | (string & {})
+  disabled?: boolean
+  // Called synchronously on press. Returning false cancels the press (e.g. another order is pending)
+  onOrderStart?: () => boolean
+  // Called once the press is over. `navigated` is true when the button opened the checkout
+  onOrderEnd?: (options?: OrderEndOptions) => void
 }
 
 export const BuyNowButton = ({
@@ -39,6 +45,9 @@ export const BuyNowButton = ({
   editionSetID,
   renderSaleMessage,
   buttonText,
+  disabled,
+  onOrderStart,
+  onOrderEnd,
 }: BuyNowButtonProps) => {
   const [isCommittingCreateOrderMutation, setIsCommittingCreateOrderMutation] = useState(false)
 
@@ -67,7 +76,10 @@ export const BuyNowButton = ({
 
   const createOrderMutation = useCreateOrder()
 
-  const createOrderFromPartnerOffer = async (partnerOffer: { internalID: string }) => {
+  // Resolves to true when it navigated away from the artwork screen
+  const createOrderFromPartnerOffer = async (partnerOffer: {
+    internalID: string
+  }): Promise<boolean> => {
     setIsCommittingCreateOrderMutation(true)
     try {
       const response = await partnerOfferMutation.commitMutation({
@@ -83,7 +95,7 @@ export const BuyNowButton = ({
             passProps: { artworkOfferExpired: true },
           })
 
-          return
+          return true
         }
 
         if (errorCode === "not_acquireable") {
@@ -91,7 +103,7 @@ export const BuyNowButton = ({
             passProps: { artworkOfferUnavailable: true },
           })
 
-          return
+          return true
         } else {
           Toast.show("An error occurred.", "bottom")
         }
@@ -100,14 +112,16 @@ export const BuyNowButton = ({
           passProps: { title: "Purchase" },
         })
 
-        return
+        return true
       }
+      return false
     } finally {
       setIsCommittingCreateOrderMutation(false)
     }
   }
 
-  const createOrder = async () => {
+  // Resolves to true when it navigated to the checkout
+  const createOrder = async (): Promise<boolean> => {
     setIsCommittingCreateOrderMutation(true)
     try {
       const response = await createOrderMutation.commitMutation({
@@ -117,7 +131,7 @@ export const BuyNowButton = ({
       const orderOrError = response.commerceCreateOrderWithArtwork?.orderOrError
       if (!orderOrError) {
         onMutationError(new Error("handleCreateOrder: no orderOrError"))
-        return
+        return false
       }
       if (orderOrError.__typename === "CommerceOrderWithMutationFailure") {
         onMutationError(orderOrError.error as any)
@@ -125,9 +139,12 @@ export const BuyNowButton = ({
         navigate(`/orders/${orderOrError.order.internalID}`, {
           passProps: { title: "Purchase" },
         })
+        return true
       }
+      return false
     } catch (e) {
       onMutationError(e as Error)
+      return false
     } finally {
       setIsCommittingCreateOrderMutation(false)
     }
@@ -138,22 +155,28 @@ export const BuyNowButton = ({
       return
     }
 
+    if (onOrderStart && !onOrderStart()) {
+      return
+    }
+
     setIsCommittingCreateOrderMutation(true)
 
+    let navigated = false
     try {
       if (partnerOffer && !partnerOfferTimer?.hasEnded) {
         trackEvent(tracks.tappedBuyNow(analytics, "Partner offer", true))
 
-        await createOrderFromPartnerOffer(partnerOffer)
+        navigated = await createOrderFromPartnerOffer(partnerOffer)
       } else {
         trackEvent(tracks.tappedBuyNow(analytics, "Buy now"))
 
-        await createOrder()
+        navigated = await createOrder()
       }
     } catch (e) {
       onMutationError(e as Error)
     } finally {
       setIsCommittingCreateOrderMutation(false)
+      onOrderEnd?.({ navigated })
     }
   }
 
@@ -182,6 +205,7 @@ export const BuyNowButton = ({
     <Button
       onPress={() => handleCreateOrder()}
       loading={isCommittingCreateOrderMutation}
+      disabled={disabled}
       size="large"
       variant={variant}
       block
