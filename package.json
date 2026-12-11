@@ -113,7 +113,7 @@
   "dependencies": {
     "@artsy/changelog": "0.1.0",
     "@artsy/cohesion": "4.429.0",
-    "@artsy/icons": "3.86.0",
+    "@artsy/icons": "3.87.0",
     "@artsy/palette-mobile": "26.2.0",
     "@artsy/to-title-case": "1.2.1",
     "@braze/react-native-sdk": "23.1.0",
