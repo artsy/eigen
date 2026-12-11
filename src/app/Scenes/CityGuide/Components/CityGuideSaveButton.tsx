@@ -1,8 +1,8 @@
-import { AddStrokeIcon, CheckmarkFillIcon } from "@artsy/icons/native"
+import { BookmarkFillIcon, BookmarkStrokeIcon } from "@artsy/icons/native"
 import { Button, Flex, TextProps, Touchable } from "@artsy/palette-mobile"
 import { useState } from "react"
 
-const DEFAULT_ICON_SIZE = 24
+const DEFAULT_ICON_SIZE = 28
 const HIT_SLOP = { top: 10, bottom: 10, left: 10, right: 10 }
 
 interface Props {
@@ -12,12 +12,12 @@ interface Props {
   isSaving?: boolean
   accessibilityLabel?: string
   /**
-   * "icon" is the plus/tick used in list rows and on the map card. "button" is the
+   * "icon" is the bookmark used in list rows and on the map card. "button" is the
    * labelled form the stop preview sheet needs, sitting beside "Show on map".
    */
   variant?: "icon" | "button"
   /**
-   * Overrides the glyph size for the "icon" variant — rail cards pass 18, others keep the
+   * Overrides the glyph size for the "icon" variant — rail cards pass 22, others keep the
    * default. `hitSlop` is unchanged, so a smaller glyph still gets a comfortable tap target.
    */
   iconSize?: number
@@ -81,14 +81,14 @@ export const CityGuideSaveButton: React.FC<Props> = ({
         pointerEvents="none"
       >
         {isSaved || isPressed ? (
-          <CheckmarkFillIcon
+          <BookmarkFillIcon
             testID="city-guide-save-button-check-icon"
             fill={color}
             width={iconSize}
             height={iconSize}
           />
         ) : (
-          <AddStrokeIcon
+          <BookmarkStrokeIcon
             testID="city-guide-save-button-add-icon"
             fill={color}
             width={iconSize}
