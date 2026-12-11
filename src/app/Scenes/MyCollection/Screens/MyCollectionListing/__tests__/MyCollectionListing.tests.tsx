@@ -37,8 +37,16 @@ const resaleSubmission = (overrides: Partial<ResaleSubmission> = {}): ResaleSubm
   priceListed: { display: "US$5,000", major: 5000 },
   condition: { displayText: "Excellent" },
   conditionPhotos: [
-    { internalID: "photo-1", url: "https://example.com/1.jpg" },
-    { internalID: "photo-2", url: "https://example.com/2.jpg" },
+    {
+      internalID: "photo-1",
+      url: "https://example.com/1.jpg",
+      largeUrl: "https://example.com/1-large.jpg",
+    },
+    {
+      internalID: "photo-2",
+      url: "https://example.com/2.jpg",
+      largeUrl: "https://example.com/2-large.jpg",
+    },
   ],
   courierHandoff: "COURIER_PICKUP",
   phoneNumber: null,
@@ -63,6 +71,11 @@ const IN_PROGRESS: Partial<ResaleSubmission> = {
   state: "ACCEPTED",
   isCancelable: true,
   isEditable: true,
+}
+
+const MISSING_ANSWERS: Partial<ResaleSubmission> = {
+  ...IN_PROGRESS,
+  missingRequirements: ["packaging"],
 }
 
 const IN_REVIEW: Partial<ResaleSubmission> = {
@@ -110,21 +123,32 @@ describe("MyCollectionListing", () => {
     expect(screen.queryByTestId("remove-listing-button")).not.toBeOnTheScreen()
   })
 
-  it("shows a rejected submission with its status and no actions", async () => {
+  it("shows a rejected submission with its heading and no actions", async () => {
     await render({ state: "REJECTED", statusMessage: "Previously rejected", channel: null })
 
-    expect(await screen.findByText("Previously rejected")).toBeOnTheScreen()
+    expect(await screen.findByText("Not able to sell yet")).toBeOnTheScreen()
+    expect(screen.queryByText("Previously rejected")).not.toBeOnTheScreen()
     expect(screen.queryByText("Edit")).not.toBeOnTheScreen()
     expect(screen.queryByText("View listing")).not.toBeOnTheScreen()
     expect(screen.queryByText("Continue listing")).not.toBeOnTheScreen()
     expect(screen.queryByTestId("remove-listing-button")).not.toBeOnTheScreen()
   })
 
-  it("shows Metaphysics’ status message for an in-progress listing, without a heading", async () => {
-    await render({ ...IN_PROGRESS, statusMessage: "In progress" })
+  describe("headings", () => {
+    it.each([
+      ["ACCEPTED", "Finish your listing", "Add the remaining details to submit it."],
+      ["REJECTED", "Not able to sell yet", "We can’t help with this work yet."],
+      ["CANCELED", "Listing no longer available", "This work is no longer listed for sale."],
+    ] as const)(
+      "shows the %s heading instead of the status message",
+      async (state, title, message) => {
+        await render({ state, statusMessage: "Status from Metaphysics" })
 
-    expect(await screen.findByText("In progress")).toBeOnTheScreen()
-    expect(screen.queryByText("Live on Artsy")).not.toBeOnTheScreen()
+        expect(await screen.findByText(title)).toBeOnTheScreen()
+        expect(screen.getByText(message)).toBeOnTheScreen()
+        expect(screen.queryByText("Status from Metaphysics")).not.toBeOnTheScreen()
+      }
+    )
   })
 
   describe("rejection reasons", () => {
@@ -147,7 +171,7 @@ describe("MyCollectionListing", () => {
     it("hides them with the dev toggle off", async () => {
       await render(REJECTED)
 
-      expect(await screen.findByText("Previously rejected")).toBeOnTheScreen()
+      expect(await screen.findByText("Not able to sell yet")).toBeOnTheScreen()
       expect(screen.queryByTestId("rejection-reasons")).not.toBeOnTheScreen()
     })
   })
@@ -162,7 +186,7 @@ describe("MyCollectionListing", () => {
   it("leaves out Progress on a rejected submission", async () => {
     await render({ state: "REJECTED", statusMessage: "Previously rejected", channel: null })
 
-    expect(await screen.findByText("Previously rejected")).toBeOnTheScreen()
+    expect(await screen.findByText("Not able to sell yet")).toBeOnTheScreen()
     expect(screen.queryByText("Progress")).not.toBeOnTheScreen()
   })
 
@@ -177,7 +201,7 @@ describe("MyCollectionListing", () => {
       userAddress: null,
     })
 
-    expect(await screen.findByText("Previously rejected")).toBeOnTheScreen()
+    expect(await screen.findByText("Not able to sell yet")).toBeOnTheScreen()
     expect(screen.queryByText("Your submission")).not.toBeOnTheScreen()
   })
 
@@ -201,9 +225,10 @@ describe("MyCollectionListing", () => {
     expect(
       screen.getByText("You can’t make changes while your work is in review.")
     ).toBeOnTheScreen()
+    expect(screen.queryByText("Price")).not.toBeOnTheScreen()
     expect(
-      screen.getByText("Estimate pending. Your specialist will set this after review.")
-    ).toBeOnTheScreen()
+      screen.queryByText("Estimate pending. Your specialist will set this after review.")
+    ).not.toBeOnTheScreen()
     expect(screen.getByText("3611 Drive Way, Sag Harbor, NY 11963, US")).toBeOnTheScreen()
     expect(screen.getByText("Lorik Ibrahimi · +1 ••• ••• 4471")).toBeOnTheScreen()
     expect(screen.queryByTestId("remove-listing-button")).not.toBeOnTheScreen()
@@ -306,7 +331,7 @@ describe("MyCollectionListing", () => {
   })
 
   it("continues an in-progress listing in the sell flow, with no View listing", async () => {
-    await render(IN_PROGRESS)
+    await render(MISSING_ANSWERS)
 
     await fireEvent.press(await screen.findByText("Continue listing"))
 
@@ -317,10 +342,54 @@ describe("MyCollectionListing", () => {
   })
 
   it("leaves out Edit until the seller has answered everything", async () => {
-    await render({ ...IN_PROGRESS, missingRequirements: ["packaging"] })
+    await render(MISSING_ANSWERS)
 
     expect(await screen.findByText("Continue listing")).toBeOnTheScreen()
     expect(screen.queryByText("Edit")).not.toBeOnTheScreen()
+  })
+
+  it("leaves out Continue listing once nothing is missing, keeping the header Edit", async () => {
+    await render(IN_PROGRESS)
+
+    expect(await screen.findByText("Edit")).toBeOnTheScreen()
+    expect(screen.queryByText("Continue listing")).not.toBeOnTheScreen()
+  })
+
+  it("leaves out Continue listing when the submission can’t be edited", async () => {
+    await render({ ...MISSING_ANSWERS, isEditable: false })
+
+    expect(await screen.findByText("Finish your listing")).toBeOnTheScreen()
+    expect(screen.queryByText("Continue listing")).not.toBeOnTheScreen()
+  })
+
+  describe("condition photos", () => {
+    it("opens the tapped photo full screen and closes it again", async () => {
+      await render()
+
+      const thumbnails = await screen.findAllByLabelText("View photo")
+      expect(thumbnails).toHaveLength(2)
+      expect(screen.queryByLabelText("Close")).not.toBeOnTheScreen()
+
+      await fireEvent.press(thumbnails[1])
+
+      expect(screen.getByLabelText("Close")).toBeOnTheScreen()
+      expect(JSON.stringify(screen.toJSON())).toContain(
+        encodeURIComponent("https://example.com/2-large.jpg")
+      )
+
+      await fireEvent.press(screen.getByLabelText("Close"))
+
+      expect(screen.queryByLabelText("Close")).not.toBeOnTheScreen()
+    })
+
+    it("closes on the hardware back button", async () => {
+      await render()
+
+      await fireEvent.press((await screen.findAllByLabelText("View photo"))[0])
+      await fireEvent(screen.getByTestId("listing-photo-viewer"), "requestClose")
+
+      expect(screen.queryByLabelText("Close")).not.toBeOnTheScreen()
+    })
   })
 
   it("leaves out Edit when the submission can’t be edited", async () => {

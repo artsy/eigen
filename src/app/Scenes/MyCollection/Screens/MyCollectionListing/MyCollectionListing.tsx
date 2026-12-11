@@ -12,6 +12,7 @@ import { useToast } from "app/Components/Toast/toastHook"
 import { ICON_HIT_SLOP } from "app/Components/constants"
 import { ListingChannelChip } from "app/Scenes/MyCollection/Components/ListingChannelChip"
 import { ListingStatus } from "app/Scenes/MyCollection/Components/ListingStatus"
+import { ListingPhotoViewer } from "app/Scenes/MyCollection/Screens/MyCollectionListing/Components/ListingPhotoViewer"
 import { ListingSubmissionRow } from "app/Scenes/MyCollection/Screens/MyCollectionListing/Components/ListingSubmissionRow"
 import { MyCollectionListingRemoveBottomSheet } from "app/Scenes/MyCollection/Screens/MyCollectionListing/Components/MyCollectionListingRemoveBottomSheet"
 import { useCancelResaleSubmission } from "app/Scenes/MyCollection/hooks/useCancelResaleSubmission"
@@ -32,11 +33,23 @@ import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 const IMAGE_WIDTH = 58
 const PHOTO_SIZE = 40
 const REMOVE_ERROR = "We couldn’t remove this listing. Please try again."
-/** The title and message at the top for a work in review or live. Other states show `statusMessage` instead. */
+/** The title and message at the top. States without one show `statusMessage` instead. */
 const HEADINGS: Partial<Record<ResaleSubmissionState, { title: string; message: string }>> = {
   AUCTION_REVIEW: {
     title: "In review with our auction specialists",
     message: "We’ll let you know if it’s selected for an upcoming sale.",
+  },
+  ACCEPTED: {
+    title: "Finish your listing",
+    message: "Add the remaining details to submit it.",
+  },
+  REJECTED: {
+    title: "Not able to sell yet",
+    message: "We can’t help with this work yet.",
+  },
+  CANCELED: {
+    title: "Listing no longer available",
+    message: "This work is no longer listed for sale.",
   },
   LISTED: {
     title: "Live on Artsy",
@@ -141,14 +154,15 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
   const cancelResaleSubmission = useCancelResaleSubmission()
   const [confirming, setConfirming] = useState(false)
   const [removing, setRemoving] = useState(false)
+  const [viewedPhotoUrl, setViewedPhotoUrl] = useState<string | null>(null)
 
   const inReview = state === "AUCTION_REVIEW"
   const heading = HEADINGS[state]
   const showProgress = IN_PROGRESS_STATES.includes(state)
   const showRejectionReasons = useDevToggle("DTShowResaleRejectionReasons")
   const payout = priceListed?.major ? getListingPayout(priceListed.major) : null
-  const photos = conditionPhotos.flatMap(({ internalID, url }) =>
-    url ? [{ key: internalID ?? url, url }] : []
+  const photos = conditionPhotos.flatMap(({ internalID, url, largeUrl }) =>
+    url ? [{ key: internalID ?? url, url, largeUrl: largeUrl ?? url }] : []
   )
   const maskedPhoneNumber = maskPhoneNumber(phoneNumber)
   const shipping =
@@ -156,9 +170,8 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
       ? SHIPPING_LABELS[courierHandoff]
       : null
   const location = formatAddress(userAddress)
-  const showAuctionPrice = channel === "AUCTION" && !priceListed?.display
   const hasSubmissionDetails =
-    !!shipping || !!location || !!condition?.displayText || showAuctionPrice || !!maskedPhoneNumber
+    !!shipping || !!location || !!condition?.displayText || !!maskedPhoneNumber
 
   const openSellFlow = () =>
     navigate("/my-collection/sell", { passProps: { resaleSubmissionID: internalID } })
@@ -294,23 +307,18 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
                       {photos.length > 0 && (
                         <Flex flexDirection="row" flexWrap="wrap" gap={0.5} mt={0.5}>
                           {photos.map((photo) => (
-                            <Image
+                            <Touchable
                               key={photo.key}
-                              src={photo.url}
-                              width={PHOTO_SIZE}
-                              height={PHOTO_SIZE}
-                            />
+                              accessibilityRole="button"
+                              accessibilityLabel="View photo"
+                              onPress={() => setViewedPhotoUrl(photo.largeUrl)}
+                            >
+                              <Image src={photo.url} width={PHOTO_SIZE} height={PHOTO_SIZE} />
+                            </Touchable>
                           ))}
                         </Flex>
                       )}
                     </ListingSubmissionRow>
-                  )}
-
-                  {!!showAuctionPrice && (
-                    <ListingSubmissionRow
-                      label="Price"
-                      value="Estimate pending. Your specialist will set this after review."
-                    />
                   )}
 
                   {channel === "AUCTION" && !!location && (
@@ -328,7 +336,7 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
             )}
 
             <Flex gap={1}>
-              {state === "ACCEPTED" && !!isEditable && (
+              {state === "ACCEPTED" && !!isEditable && missingRequirements.length > 0 && (
                 <Button block haptic variant="fillSuccess" onPress={openSellFlow}>
                   Continue listing
                 </Button>
@@ -357,6 +365,8 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
           </Flex>
         </Screen.ScrollView>
       </Screen.Body>
+
+      <ListingPhotoViewer url={viewedPhotoUrl} onClose={() => setViewedPhotoUrl(null)} />
 
       {!!isCancelable && (
         <MyCollectionListingRemoveBottomSheet
@@ -495,6 +505,7 @@ const fragment = graphql`
     conditionPhotos {
       internalID
       url(version: ["square", "medium"])
+      largeUrl: url(version: ["larger", "large", "medium"])
     }
     courierHandoff
     phoneNumber {
