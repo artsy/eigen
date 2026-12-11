@@ -1,11 +1,12 @@
-import { Flex, Image, Text } from "@artsy/palette-mobile"
+import { Flex, Text } from "@artsy/palette-mobile"
 import { ListingRow_resaleSubmission$key } from "__generated__/ListingRow_resaleSubmission.graphql"
-import { ListingChannelChip } from "app/Scenes/MyCollection/Components/ListingChannelChip"
+import { SellArtworkPreview } from "app/Components/SellArtworkPreview/SellArtworkPreview"
 import { ListingStatus } from "app/Scenes/MyCollection/Components/ListingStatus"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { graphql, useFragment } from "react-relay"
 
-const IMAGE_WIDTH = 102
+const THUMBNAIL_SIZE = 102
+
 interface ListingRowProps {
   resaleSubmission: ListingRow_resaleSubmission$key
 }
@@ -23,40 +24,29 @@ export const ListingRow: React.FC<ListingRowProps> = ({ resaleSubmission }) => {
       to={`/my-collection/resale-submissions/${internalID}`}
       testID="my-collection-listing-row"
     >
-      <Flex flexDirection="row" py={2} borderBottomWidth={1} borderBottomColor="mono10">
-        {submittedArtwork?.image?.url ? (
-          <Image
-            src={submittedArtwork.image.url}
-            width={IMAGE_WIDTH}
-            aspectRatio={submittedArtwork.image.aspectRatio}
-            blurhash={submittedArtwork.image.blurhash}
-          />
-        ) : (
-          <Flex width={IMAGE_WIDTH} height={IMAGE_WIDTH} bg="mono10" />
-        )}
+      <Flex py={2} borderBottomWidth={1} borderBottomColor="mono10">
+        <SellArtworkPreview
+          imageURL={submittedArtwork?.image?.url}
+          thumbnailSize={THUMBNAIL_SIZE}
+          aspectRatio={submittedArtwork?.image?.aspectRatio}
+          blurhash={submittedArtwork?.image?.blurhash}
+          artistNames={submittedArtwork?.artistNames}
+          title={submittedArtwork?.title}
+          date={submittedArtwork?.date}
+          titleNumberOfLines={1}
+          status={
+            <>
+              <ListingStatus state={state} statusMessage={statusMessage} />
 
-        <Flex flex={1} ml={2}>
-          <ListingChannelChip channel={channel} mb={1} />
-
-          <Flex gap={0.5}>
-            <Text variant="sm-display" weight="medium">
-              {submittedArtwork?.artistNames}
-            </Text>
-
-            <Text variant="xs" color="mono60" numberOfLines={1}>
-              {submittedArtwork?.title}
-              {submittedArtwork?.date ? `, ${submittedArtwork.date}` : ""}
-            </Text>
-
-            <ListingStatus state={state} statusMessage={statusMessage} />
-
-            {!!askingPrice && (
-              <Text variant="xs" color="mono60">
-                {askingPrice}
-              </Text>
-            )}
-          </Flex>
-        </Flex>
+              {!!askingPrice && (
+                <Text variant="xs" color="mono60">
+                  {askingPrice}
+                </Text>
+              )}
+            </>
+          }
+          channel={channel}
+        />
       </Flex>
     </RouterLink>
   )
