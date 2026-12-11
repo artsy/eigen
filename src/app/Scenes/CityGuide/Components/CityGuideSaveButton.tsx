@@ -1,4 +1,4 @@
-import { AddStrokeIcon, CheckmarkFillIcon } from "@artsy/icons/native"
+import { BookmarkFillIcon, BookmarkStrokeIcon } from "@artsy/icons/native"
 import { Button, Flex, TextProps, Touchable } from "@artsy/palette-mobile"
 import { useState } from "react"
 
@@ -12,7 +12,7 @@ interface Props {
   isSaving?: boolean
   accessibilityLabel?: string
   /**
-   * "icon" is the plus/tick used in list rows and on the map card. "button" is the
+   * "icon" is the bookmark used in list rows and on the map card. "button" is the
    * labelled form the stop preview sheet needs, sitting beside "Show on map".
    */
   variant?: "icon" | "button"
@@ -81,14 +81,14 @@ export const CityGuideSaveButton: React.FC<Props> = ({
         pointerEvents="none"
       >
         {isSaved || isPressed ? (
-          <CheckmarkFillIcon
+          <BookmarkFillIcon
             testID="city-guide-save-button-check-icon"
             fill={color}
             width={iconSize}
             height={iconSize}
           />
         ) : (
-          <AddStrokeIcon
+          <BookmarkStrokeIcon
             testID="city-guide-save-button-add-icon"
             fill={color}
             width={iconSize}
