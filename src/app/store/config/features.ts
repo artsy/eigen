@@ -257,6 +257,12 @@ export const features = {
     showInDevMenu: true,
     echoFlagKey: "AREnableArtistStory",
   },
+  AREnableCityGuideShowsSearch: {
+    description: "Search and sort the Current Shows list in the City Guide",
+    readyForRelease: true,
+    showInDevMenu: true,
+    echoFlagKey: "AREnableCityGuideShowsSearch",
+  },
 } satisfies { [key: string]: FeatureDescriptor }
 
 export interface DevToggleDescriptor {

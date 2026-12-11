@@ -424,6 +424,20 @@ describe("CityEventListScreen", () => {
       }),
     }
 
+    beforeEach(() => {
+      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableCityGuideShowsSearch: true })
+    })
+
+    it("does not render the search input or filter button when the flag is off", async () => {
+      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableCityGuideShowsSearch: false })
+
+      await renderWithRelay(resolvers, { citySlug: "london-united-kingdom", section: "shows" })
+      await waitFor(() => expect(screen.getAllByTestId("city-event-row")).toHaveLength(2))
+
+      expect(screen.queryByTestId("city-event-list-search-input")).toBeNull()
+      expect(screen.queryByTestId("city-event-list-filter-button")).toBeNull()
+    })
+
     it("filters the shows list by keyword", async () => {
       await renderWithRelay(resolvers, { citySlug: "london-united-kingdom", section: "shows" })
       await waitFor(() => expect(screen.getAllByTestId("city-event-row")).toHaveLength(2))
@@ -458,6 +472,10 @@ describe("CityEventListScreen", () => {
       const calls = (env.execute as jest.Mock).mock.calls
       return calls[calls.length - 1][0].operation.request.variables
     }
+
+    beforeEach(() => {
+      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableCityGuideShowsSearch: true })
+    })
 
     it("queries open shows, soonest first, by default when signed out", async () => {
       __globalStoreTestUtils__?.injectState({ auth: { userAccessToken: null } })

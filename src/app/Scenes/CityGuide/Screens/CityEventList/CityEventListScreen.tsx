@@ -51,12 +51,14 @@ import { showsToMapSections } from "app/Scenes/CityGuide/utils/showsToMapSection
 import { goBack } from "app/system/navigation/navigate"
 import { extractNodes } from "app/utils/extractNodes"
 import { useBackHandler } from "app/utils/hooks/useBackHandler"
+import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { SpinnerFallback, withSuspense } from "app/utils/hooks/withSuspense"
 import { ProvideScreenTrackingWithCohesionSchema, Schema } from "app/utils/track"
 import { screen } from "app/utils/track/helpers"
 import { DateTime } from "luxon"
 import { MotiView } from "moti"
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react"
+import { KeyboardController } from "react-native-keyboard-controller"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 import { useTracking } from "react-tracking"
 import type { Fair, Show } from "app/Scenes/CityGuide/utils/types"
@@ -82,7 +84,8 @@ const CityEventList: React.FC<Props> = ({ citySlug, section: rawSection }) => {
   const section = parseCityEventSection(rawSection)
   const { trackEvent } = useTracking<Schema.PageView>()
   const showsForYou = useShowsForYou()
-  const searchEnabled = section === "shows"
+  const enableShowsSearch = useFeatureFlag("AREnableCityGuideShowsSearch")
+  const searchEnabled = enableShowsSearch && section === "shows"
   const defaultFilters = useMemo(() => defaultShowsFilters(showsForYou), [showsForYou])
   // `filters` is what the sheet shows and updates immediately; `queryFilters` is what the query
   // runs with, committed in a transition so a refetch keeps the current list (and the open
@@ -297,7 +300,10 @@ const CityEventList: React.FC<Props> = ({ citySlug, section: rawSection }) => {
                     activeFiltersCount > 0 ? `Filter, ${activeFiltersCount} applied` : "Filter"
                   }
                   hitSlop={ICON_HIT_SLOP}
-                  onPress={() => setIsFilterSheetVisible(true)}
+                  onPress={() => {
+                    KeyboardController.dismiss()
+                    setIsFilterSheetVisible(true)
+                  }}
                 >
                   <FilterIcon width={22} height={22} />
                   {activeFiltersCount > 0 && (
