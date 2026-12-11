@@ -79,21 +79,15 @@ const LocationAndContactContent: React.FC<{ resaleSubmissionID: string }> = with
           />
         )}
 
-        {!!submitted &&
-          (isAuction ? (
-            <SellSubmittedBottomSheet
-              visible
-              {...auctionConfirmation()}
-              onDismiss={() => setSubmitted(false)}
-            />
-          ) : (
-            <MarketplaceConfirmation
-              artwork={artwork}
-              resaleSubmission={submission}
-              resaleSubmissionID={resaleSubmission.internalID}
-              onDismiss={() => setSubmitted(false)}
-            />
-          ))}
+        {!!submitted && (
+          <SubmittedConfirmation
+            {...(isAuction ? auctionConfirmation() : marketplaceConfirmation(artwork))}
+            artwork={artwork}
+            resaleSubmission={submission}
+            resaleSubmissionID={resaleSubmission.internalID}
+            onDismiss={() => setSubmitted(false)}
+          />
+        )}
       </SellLocationStore.Provider>
     )
   },
@@ -118,19 +112,23 @@ type Submission = NonNullable<
   NonNullable<LocationAndContactQuery["response"]["me"]>["resaleSubmission"]
 >
 
-/** Sits inside the store’s provider, since the listing card shows the picked address */
-const MarketplaceConfirmation: React.FC<{
+/** Sits inside the store’s provider, since the listing card shows the picked address and phone number */
+const SubmittedConfirmation: React.FC<{
+  title: string
+  message: string
   artwork: Artwork
   resaleSubmission: Submission
   resaleSubmissionID: string
   onDismiss: () => void
-}> = ({ artwork, resaleSubmission, resaleSubmissionID, onDismiss }) => {
+}> = ({ title, message, artwork, resaleSubmission, resaleSubmissionID, onDismiss }) => {
   const address = SellLocationStore.useStoreState((state) => state.address)
+  const phoneNumber = SellLocationStore.useStoreState((state) => state.phoneNumber)
 
   return (
     <SellSubmittedBottomSheet
       visible
-      {...marketplaceConfirmation(artwork)}
+      title={title}
+      message={message}
       action={{
         label: "View listing",
         // The Sell flow is a modal, so it closes before the listing opens behind it
@@ -139,7 +137,12 @@ const MarketplaceConfirmation: React.FC<{
       }}
       onDismiss={onDismiss}
     >
-      <SellListingCard artwork={artwork} resaleSubmission={resaleSubmission} address={address} />
+      <SellListingCard
+        artwork={artwork}
+        resaleSubmission={resaleSubmission}
+        address={address}
+        phoneNumber={phoneNumber}
+      />
     </SellSubmittedBottomSheet>
   )
 }
