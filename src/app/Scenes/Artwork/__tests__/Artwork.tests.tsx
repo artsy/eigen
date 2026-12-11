@@ -8,7 +8,6 @@ import {
 } from "app/__fixtures__/ArtworkBidAction"
 import { ArtworkFixture } from "app/__fixtures__/ArtworkFixture"
 
-import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
 import { goBack, navigate, navigationEvents } from "app/system/navigation/navigate"
 import { getMockRelayEnvironment } from "app/system/relay/defaultEnvironment"
 import { flushPromiseQueue } from "app/utils/tests/flushPromiseQueue"
@@ -64,7 +63,6 @@ describe("Artwork", () => {
 
   beforeEach(() => {
     environment = getMockRelayEnvironment()
-    __globalStoreTestUtils__?.injectFeatureFlags({ AREnableAuctionHeaderAlertCTA: false })
   })
 
   afterEach(() => {
@@ -976,8 +974,18 @@ describe("Artwork", () => {
       expect(screen.getByText(/This work was privately shared by/)).toBeOnTheScreen()
       // PartnerCard
       expect(screen.getByText("Unlisted Partner City")).toBeOnTheScreen()
-      // PrivateArtworkMetadata
-      expect(screen.getByLabelText("Condition")).toBeOnTheScreen()
+      // PrivateArtworkMetadata sits past the FlatList's initial render window, scroll to render it
+      const list = screen.getByTestId("artwork-sections-list")
+      await fireEvent(list, "layout", { nativeEvent: { layout: { width: 400, height: 800 } } })
+      await fireEvent(list, "contentSizeChange", 400, 6000)
+      await fireEvent.scroll(list, {
+        nativeEvent: {
+          contentOffset: { y: 3000 },
+          contentSize: { height: 6000, width: 400 },
+          layoutMeasurement: { height: 800, width: 400 },
+        },
+      })
+      await screen.findByLabelText("Condition")
 
       expect(screen.getByText("Read More")).toBeTruthy()
     })

@@ -70,11 +70,6 @@ export const features = {
     echoFlagKey: "AREnableAdditionalSiftAndroidTracking",
     longLived: true,
   },
-  AREnableAuctionHeaderAlertCTA: {
-    description: "Enable Auction Header Alert CTA",
-    readyForRelease: true,
-    echoFlagKey: "AREnableAuctionHeaderAlertCTA",
-  },
   ARShowCreateAlertInArtistArtworksListFooter: {
     description: "Show create alert in artist artworks list footer",
     readyForRelease: true,
