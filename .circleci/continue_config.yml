@@ -165,9 +165,9 @@ commands:
       - checkout
       - generate-checksums
       # The setup job (.circleci/config.yml) usually skips this job when the marker exists. Checking
-      # again here covers a marker saved by another pipeline since, and the nightly jobs.
+      # again here covers a marker saved by another pipeline since.
       - restore_cache:
-          key: << pipeline.parameters.native_marker_version >>-test-success-ios-{{ checksum ".manifests/native_code" }}-
+          key: << pipeline.parameters.native_marker_version >>-test-success-ios-{{ checksum ".manifests/native_code" }}-{{ checksum ".manifests/native_week" }}-
       # we can quit the macos build early if there were no native code changes
       # and we're not on the beta branch.
       - run:
@@ -202,6 +202,11 @@ commands:
           name: Build App
           command: ./scripts/ci/ci-ios << parameters.build_type >>
   prep-android-env:
+    parameters:
+      # The nightly Android unit tests always run: build-test-app-android doesn't run them.
+      skip_if_built:
+        type: boolean
+        default: true
     steps:
       - run:
           name: Quit early if Draft PR
@@ -217,16 +222,19 @@ commands:
           command: sudo apt-get install ninja-build
       - checkout
       - generate-checksums
-      # See prep-ios-env.
-      - restore_cache:
-          key: << pipeline.parameters.native_marker_version >>-test-success-android-{{ checksum ".manifests/android_native" }}-
-      - run:
-          name: Quit early if possible
-          command: |
-            if test $CIRCLE_BRANCH != beta-android && test -f /tmp/native-markers/android
-            then
-              circleci step halt
-            fi
+      - when:
+          condition: << parameters.skip_if_built >>
+          steps:
+            # See prep-ios-env.
+            - restore_cache:
+                key: << pipeline.parameters.native_marker_version >>-test-success-android-{{ checksum ".manifests/android_native" }}-{{ checksum ".manifests/native_week" }}-
+            - run:
+                name: Quit early if possible
+                command: |
+                  if test $CIRCLE_BRANCH != beta-android && test -f /tmp/native-markers/android
+                  then
+                    circleci step halt
+                  fi
       - setup-awscli
       - setup-env-file
       - install-node-modules
@@ -294,7 +302,8 @@ jobs:
       - image: << pipeline.parameters.android_docker_image >>
     resource_class: xlarge
     steps:
-      - prep-android-env
+      - prep-android-env:
+          skip_if_built: false
       - android/restore_gradle_cache
       - run:
           name: Run Android unit tests
@@ -539,7 +548,7 @@ jobs:
           name: Write the native marker
           command: mkdir -p /tmp/native-markers && echo "$CIRCLE_BUILD_URL" > /tmp/native-markers/ios
       - save_cache:
-          key: << pipeline.parameters.native_marker_version >>-test-success-ios-{{ checksum ".manifests/native_code" }}-{{ epoch }}
+          key: << pipeline.parameters.native_marker_version >>-test-success-ios-{{ checksum ".manifests/native_code" }}-{{ checksum ".manifests/native_week" }}-{{ epoch }}
           paths:
             - /tmp/native-markers/ios
       - notify-main-failure
@@ -565,7 +574,7 @@ jobs:
           name: Write the native marker
           command: mkdir -p /tmp/native-markers && echo "$CIRCLE_BUILD_URL" > /tmp/native-markers/android
       - save_cache:
-          key: << pipeline.parameters.native_marker_version >>-test-success-android-{{ checksum ".manifests/android_native" }}-{{ epoch }}
+          key: << pipeline.parameters.native_marker_version >>-test-success-android-{{ checksum ".manifests/android_native" }}-{{ checksum ".manifests/native_week" }}-{{ epoch }}
           paths:
             - /tmp/native-markers/android
       - notify-main-failure
