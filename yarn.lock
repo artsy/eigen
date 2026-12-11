@@ -35,9 +35,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@artsy/icons@npm:3.86.0":
-  version: 3.86.0
-  resolution: "@artsy/icons@npm:3.86.0"
+"@artsy/icons@npm:3.87.0":
+  version: 3.87.0
+  resolution: "@artsy/icons@npm:3.87.0"
   peerDependencies:
     react: ">=16.2.0"
     react-native: ">=0.70.15"
@@ -49,7 +49,7 @@ __metadata:
       optional: true
     react-native-svg:
       optional: true
-  checksum: 10c0/90bb342a7c0d9e7ff277cfdc540efdc94cae6362b1b818ae91dbc5b32a563334286e93cf3e7a8b30d4fb6dcf5dd004476ff09261d36116289b5c426cfe8c489f
+  checksum: 10c0/66bcb6631d71218c73fa0b2197dbfef73df3721978ad35832939db1772d9a68a1dcda5632d48979071e3f6b01103eb95901a79494d862ea77f40dd87c20259ac
   languageName: node
   linkType: hard
 
@@ -13925,7 +13925,7 @@ __metadata:
   dependencies:
     "@artsy/changelog": "npm:0.1.0"
     "@artsy/cohesion": "npm:4.429.0"
-    "@artsy/icons": "npm:3.86.0"
+    "@artsy/icons": "npm:3.87.0"
     "@artsy/palette-mobile": "npm:26.2.0"
     "@artsy/to-title-case": "npm:1.2.1"
     "@artsy/update-repo": "npm:0.8.3"
