@@ -4945,6 +4945,11 @@ type Artwork implements Node & Searchable & Sellable {
   isSavedToList(default: Boolean = false, saves: Boolean = true): Boolean!
 
   """
+  Whether the Send Offers page lists this work for the partner
+  """
+  isSendOfferListable: Boolean!
+
+  """
   Should the video be used as the cover image
   """
   isSetVideoAsCover: Boolean
