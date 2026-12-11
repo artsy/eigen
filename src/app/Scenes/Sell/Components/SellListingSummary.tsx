@@ -59,7 +59,7 @@ export const SellListingSummary: React.FC<SellListingSummaryProps> = (props) => 
         onPress={() => setExpanded(!expanded)}
       >
         <Flex flexDirection="row" justifyContent="space-between" alignItems="center" py={1}>
-          <Text variant="sm" fontWeight="bold">
+          <Text variant="sm" weight="medium">
             Your Listing Summary
           </Text>
           <Chevron fill="mono100" />
