@@ -374,7 +374,7 @@ describe("MyCollectionListing", () => {
   })
 
   describe("condition photos", () => {
-    it("opens the tapped photo full screen and closes it again", async () => {
+    it("opens the tapped photo and closes it again", async () => {
       await render()
 
       const thumbnails = await screen.findAllByLabelText("View photo")
@@ -389,6 +389,15 @@ describe("MyCollectionListing", () => {
       )
 
       await fireEvent.press(screen.getByLabelText("Close"))
+
+      expect(screen.queryByLabelText("Close")).not.toBeOnTheScreen()
+    })
+
+    it("closes when the backdrop is tapped", async () => {
+      await render()
+
+      await fireEvent.press((await screen.findAllByLabelText("View photo"))[0])
+      await fireEvent.press(screen.getByLabelText("Close photo"))
 
       expect(screen.queryByLabelText("Close")).not.toBeOnTheScreen()
     })
