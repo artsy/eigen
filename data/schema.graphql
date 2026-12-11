@@ -4945,9 +4945,9 @@ type Artwork implements Node & Searchable & Sellable {
   isSavedToList(default: Boolean = false, saves: Boolean = true): Boolean!
 
   """
-  Whether the Send Offers page lists this work for the partner
+  Whether the Send Offers page lists this work for the partner. Null when Gravity hasn't included it for this work, which clients should treat as unknown.
   """
-  isSendOfferListable: Boolean!
+  isSendOfferListable: Boolean
 
   """
   Should the video be used as the cover image
