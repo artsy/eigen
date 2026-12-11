@@ -157,7 +157,9 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
   const [viewedPhotoUrl, setViewedPhotoUrl] = useState<string | null>(null)
 
   const inReview = state === "AUCTION_REVIEW"
-  const heading = HEADINGS[state]
+  // “Finish your listing” only fits while answers are missing; a complete one shows its status
+  const heading =
+    state === "ACCEPTED" && missingRequirements.length === 0 ? undefined : HEADINGS[state]
   const showProgress = IN_PROGRESS_STATES.includes(state)
   const showRejectionReasons = useDevToggle("DTShowResaleRejectionReasons")
   const payout = priceListed?.major ? getListingPayout(priceListed.major) : null

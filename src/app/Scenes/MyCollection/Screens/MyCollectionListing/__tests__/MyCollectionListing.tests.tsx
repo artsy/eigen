@@ -142,7 +142,11 @@ describe("MyCollectionListing", () => {
     ] as const)(
       "shows the %s heading instead of the status message",
       async (state, title, message) => {
-        await render({ state, statusMessage: "Status from Metaphysics" })
+        await render({
+          state,
+          statusMessage: "Status from Metaphysics",
+          missingRequirements: ["packaging"],
+        })
 
         expect(await screen.findByText(title)).toBeOnTheScreen()
         expect(screen.getByText(message)).toBeOnTheScreen()
@@ -353,6 +357,13 @@ describe("MyCollectionListing", () => {
 
     expect(await screen.findByText("Edit")).toBeOnTheScreen()
     expect(screen.queryByText("Continue listing")).not.toBeOnTheScreen()
+  })
+
+  it("shows the status, not “Finish your listing”, once nothing is missing", async () => {
+    await render({ ...IN_PROGRESS, statusMessage: "In progress" })
+
+    expect(await screen.findByText("In progress")).toBeOnTheScreen()
+    expect(screen.queryByText("Finish your listing")).not.toBeOnTheScreen()
   })
 
   it("leaves out Continue listing when the submission can’t be edited", async () => {
