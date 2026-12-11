@@ -5,8 +5,13 @@
 #
 # Native keys skip yarn.lock/package.json so JS-only dependency bumps don't rebuild native.
 # Native npm dependency changes still show up in ios/Podfile.lock (used for Android too).
+#
+# native_week is part of every marker key, so a passing build is trusted for one ISO week at most
+# (weeks start Monday, UTC). Each platform then builds in full at least once a week, which catches
+# Xcode image, JDK, Gradle or CocoaPods drift and builds that passed by luck.
 set -euo pipefail
 
 mkdir -p .manifests
 scripts/ci/generate-manifest.js .manifests/native_code '^ios/Podfile' '^Gemfile' '^dist/' '^ios/Artsy' '^patches/react-native' '^keys\.example\.json$'
 scripts/ci/generate-manifest.js .manifests/android_native '^android/' '^ios/Podfile\.lock$' '^patches/react-native' '^keys\.example\.json$'
+date -u +%G-W%V > .manifests/native_week

@@ -51,21 +51,22 @@ jobs:
       # The marker key ends in a timestamp and is restored by prefix, so the newest one for this
       # native code wins. CircleCI deletes a cache a few days after it's created, even if it's still
       # being restored, so every pipeline re-saves the marker to keep it alive. Nothing is saved
-      # when there was no marker to restore.
+      # when there was no marker to restore. The key also holds the week (see
+      # scripts/ci/generate-native-manifests), so a marker is only trusted for one week.
       - restore_cache:
           name: Restore the iOS marker
-          key: << pipeline.parameters.native_marker_version >>-test-success-ios-{{ checksum ".manifests/native_code" }}-
+          key: << pipeline.parameters.native_marker_version >>-test-success-ios-{{ checksum ".manifests/native_code" }}-{{ checksum ".manifests/native_week" }}-
       - restore_cache:
           name: Restore the Android marker
-          key: << pipeline.parameters.native_marker_version >>-test-success-android-{{ checksum ".manifests/android_native" }}-
+          key: << pipeline.parameters.native_marker_version >>-test-success-android-{{ checksum ".manifests/android_native" }}-{{ checksum ".manifests/native_week" }}-
       - save_cache:
           name: Refresh the iOS marker
-          key: << pipeline.parameters.native_marker_version >>-test-success-ios-{{ checksum ".manifests/native_code" }}-{{ epoch }}
+          key: << pipeline.parameters.native_marker_version >>-test-success-ios-{{ checksum ".manifests/native_code" }}-{{ checksum ".manifests/native_week" }}-{{ epoch }}
           paths:
             - /tmp/native-markers/ios
       - save_cache:
           name: Refresh the Android marker
-          key: << pipeline.parameters.native_marker_version >>-test-success-android-{{ checksum ".manifests/android_native" }}-{{ epoch }}
+          key: << pipeline.parameters.native_marker_version >>-test-success-android-{{ checksum ".manifests/android_native" }}-{{ checksum ".manifests/native_week" }}-{{ epoch }}
           paths:
             - /tmp/native-markers/android
       - run:
