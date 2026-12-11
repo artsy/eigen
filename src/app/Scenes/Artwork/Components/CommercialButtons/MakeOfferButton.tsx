@@ -2,6 +2,7 @@ import { ActionType } from "@artsy/cohesion"
 import { Button, ButtonProps } from "@artsy/palette-mobile"
 import { MakeOfferButtonOrderMutation } from "__generated__/MakeOfferButtonOrderMutation.graphql"
 import { MakeOfferButton_artwork$data } from "__generated__/MakeOfferButton_artwork.graphql"
+import { OrderEndOptions } from "app/Scenes/Artwork/hooks/useOrderLock"
 import { useAnalyticsContext } from "app/system/analytics/AnalyticsContext"
 // eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
@@ -27,7 +28,7 @@ export interface MakeOfferButtonProps {
   // Called synchronously on press. Returning false cancels the press (e.g. another order is pending)
   onOrderStart?: () => boolean
   // Called once the press is over. `navigated` is true when the button opened the checkout
-  onOrderEnd?: (options?: { navigated?: boolean }) => void
+  onOrderEnd?: (options?: OrderEndOptions) => void
 }
 
 export const MakeOfferButton: React.FC<MakeOfferButtonProps> = (props) => {

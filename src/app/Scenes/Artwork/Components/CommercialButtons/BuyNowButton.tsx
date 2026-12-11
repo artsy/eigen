@@ -3,6 +3,7 @@ import { Button, ButtonProps } from "@artsy/palette-mobile"
 import { BuyNowButton_artwork$key } from "__generated__/BuyNowButton_artwork.graphql"
 import { Toast } from "app/Components/Toast/Toast"
 import { useCreateOrder } from "app/Scenes/Artwork/hooks/useCreateOrder"
+import { OrderEndOptions } from "app/Scenes/Artwork/hooks/useOrderLock"
 import { usePartnerOfferMutation } from "app/Scenes/PartnerOffer/mutations/usePartnerOfferCheckoutMutation"
 import { AnalyticsContextProps, useAnalyticsContext } from "app/system/analytics/AnalyticsContext"
 // eslint-disable-next-line no-restricted-imports
@@ -34,7 +35,7 @@ export interface BuyNowButtonProps {
   // Called synchronously on press. Returning false cancels the press (e.g. another order is pending)
   onOrderStart?: () => boolean
   // Called once the press is over. `navigated` is true when the button opened the checkout
-  onOrderEnd?: (options?: { navigated?: boolean }) => void
+  onOrderEnd?: (options?: OrderEndOptions) => void
 }
 
 export const BuyNowButton = ({

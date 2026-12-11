@@ -332,10 +332,6 @@ describe("ArtworkCommercialButtons", () => {
   })
 
   describe("commits", () => {
-    afterEach(() => {
-      jest.mocked(Alert.alert).mockRestore?.()
-    })
-
     it("the Partner Offer mutation when a partner offer is present", async () => {
       const artwork = {
         ...ArtworkFixture,
@@ -515,27 +511,31 @@ describe("ArtworkCommercialButtons", () => {
     })
 
     it("lets Purchase create an order after a Make Offer order fails", async () => {
-      jest.spyOn(Alert, "alert").mockImplementation(() => {})
-      const artwork = {
-        ...ArtworkFixture,
-        isAcquireable: true,
-        isOfferable: true,
-        isInquireable: false,
+      const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {})
+      try {
+        const artwork = {
+          ...ArtworkFixture,
+          isAcquireable: true,
+          isOfferable: true,
+          isInquireable: false,
+        }
+
+        const { env } = await renderWithRelay({
+          Artwork: () => artwork,
+          Me: () => meFixture,
+        })
+
+        await fireEvent.press(screen.getByText("Make an Offer"))
+        await act(() => env.mock.rejectMostRecentOperation(new Error("Network error")))
+
+        await fireEvent.press(screen.getByText("Purchase"))
+
+        expect(env.mock.getMostRecentOperation().request.node.operation.name).toBe(
+          "useCreateOrderMutation"
+        )
+      } finally {
+        alertSpy.mockRestore()
       }
-
-      const { env } = await renderWithRelay({
-        Artwork: () => artwork,
-        Me: () => meFixture,
-      })
-
-      await fireEvent.press(screen.getByText("Make an Offer"))
-      await act(() => env.mock.rejectMostRecentOperation(new Error("Network error")))
-
-      await fireEvent.press(screen.getByText("Purchase"))
-
-      expect(env.mock.getMostRecentOperation().request.node.operation.name).toBe(
-        "useCreateOrderMutation"
-      )
     })
 
     it("doesn't let Purchase create an order while the Make Offer checkout is opening", async () => {
