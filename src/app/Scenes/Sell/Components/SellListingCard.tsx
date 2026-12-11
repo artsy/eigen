@@ -1,6 +1,7 @@
-import { Flex, Image, Separator, Text } from "@artsy/palette-mobile"
+import { Flex, Separator } from "@artsy/palette-mobile"
 import { SellListingCard_artwork$key } from "__generated__/SellListingCard_artwork.graphql"
 import { SellListingCard_resaleSubmission$key } from "__generated__/SellListingCard_resaleSubmission.graphql"
+import { SellArtworkPreview } from "app/Components/SellArtworkPreview/SellArtworkPreview"
 import { SellListingSummary } from "app/Scenes/Sell/Components/SellListingSummary"
 import { SellSavedAddress } from "app/Scenes/Sell/State/SellLocationStore"
 import { graphql, useFragment } from "react-relay"
@@ -18,26 +19,20 @@ interface SellListingCardProps {
 export const SellListingCard: React.FC<SellListingCardProps> = (props) => {
   const { artistNames, title, date, image } = useFragment(artworkFragment, props.artwork)
   const resaleSubmission = useFragment(resaleSubmissionFragment, props.resaleSubmission)
-  const { priceListed } = resaleSubmission
+  const { channel, priceListed } = resaleSubmission
 
   return (
     <Flex p={2} pb={1} gap={1} bg="mono5">
-      <Flex flexDirection="row" gap={1}>
-        {image?.url ? (
-          <Image src={image.url} width={IMAGE_WIDTH} height={IMAGE_HEIGHT} />
-        ) : (
-          <Flex width={IMAGE_WIDTH} height={IMAGE_HEIGHT} bg="mono10" />
-        )}
-
-        <Flex flex={1}>
-          <Text variant="sm">{artistNames}</Text>
-          <Text variant="sm" color="mono60">
-            {title}
-            {date ? `, ${date}` : ""}
-          </Text>
-          {!!priceListed?.display && <Text variant="sm">{priceListed.display}</Text>}
-        </Flex>
-      </Flex>
+      <SellArtworkPreview
+        imageURL={image?.url}
+        thumbnailSize={IMAGE_WIDTH}
+        aspectRatio={IMAGE_WIDTH / IMAGE_HEIGHT}
+        artistNames={artistNames}
+        title={title}
+        date={date}
+        status={priceListed?.display}
+        channel={channel}
+      />
 
       <Separator borderColor="mono30" />
 
@@ -59,6 +54,7 @@ const artworkFragment = graphql`
 
 const resaleSubmissionFragment = graphql`
   fragment SellListingCard_resaleSubmission on ResaleSubmission {
+    channel
     priceListed {
       display
     }

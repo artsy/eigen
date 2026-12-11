@@ -2,7 +2,7 @@ import { Flex, FlexProps, Text } from "@artsy/palette-mobile"
 import { getSellChannelName } from "app/utils/sellChannels"
 
 /** The sales channel, eg “Artsy Listing”. Renders nothing for a channel the app doesn’t know. */
-export const ListingChannelChip: React.FC<{ channel: string | null | undefined } & FlexProps> = ({
+export const SellChannelChip: React.FC<{ channel: string | null | undefined } & FlexProps> = ({
   channel,
   ...flexProps
 }) => {

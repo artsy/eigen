@@ -8,9 +8,9 @@ import {
   ResaleSubmissionState,
 } from "__generated__/MyCollectionListing_resaleSubmission.graphql"
 import { LoadFailureView } from "app/Components/LoadFailureView"
+import { SellArtworkPreview } from "app/Components/SellArtworkPreview/SellArtworkPreview"
 import { useToast } from "app/Components/Toast/toastHook"
 import { ICON_HIT_SLOP } from "app/Components/constants"
-import { ListingChannelChip } from "app/Scenes/MyCollection/Components/ListingChannelChip"
 import { ListingStatus } from "app/Scenes/MyCollection/Components/ListingStatus"
 import { ListingPhotoViewer } from "app/Scenes/MyCollection/Screens/MyCollectionListing/Components/ListingPhotoViewer"
 import { ListingSubmissionRow } from "app/Scenes/MyCollection/Screens/MyCollectionListing/Components/ListingSubmissionRow"
@@ -213,30 +213,17 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
                 </Flex>
               )}
 
-              <Flex flexDirection="row" gap={1}>
-                {submittedArtwork?.image?.url ? (
-                  <Image
-                    src={submittedArtwork.image.url}
-                    width={IMAGE_WIDTH}
-                    aspectRatio={submittedArtwork.image.aspectRatio}
-                    blurhash={submittedArtwork.image.blurhash}
-                  />
-                ) : (
-                  <Flex width={IMAGE_WIDTH} height={IMAGE_WIDTH} bg="mono10" />
-                )}
-
-                <Flex flex={1} gap={0.5}>
-                  <ListingChannelChip channel={channel} />
-                  <Text variant="sm-display" weight="medium">
-                    {submittedArtwork?.artistNames}
-                  </Text>
-                  <Text variant="xs" color="mono60">
-                    {submittedArtwork?.title}
-                    {submittedArtwork?.date ? `, ${submittedArtwork.date}` : ""}
-                  </Text>
-                  {!heading && <ListingStatus state={state} statusMessage={statusMessage} />}
-                </Flex>
-              </Flex>
+              <SellArtworkPreview
+                imageURL={submittedArtwork?.image?.url}
+                thumbnailSize={IMAGE_WIDTH}
+                aspectRatio={submittedArtwork?.image?.aspectRatio}
+                blurhash={submittedArtwork?.image?.blurhash}
+                artistNames={submittedArtwork?.artistNames}
+                title={submittedArtwork?.title}
+                date={submittedArtwork?.date}
+                status={!heading && <ListingStatus state={state} statusMessage={statusMessage} />}
+                channel={channel}
+              />
 
               {channel === "MARKETPLACE" && !!priceListed?.display && (
                 <Flex bg="mono5" p={2} gap={0.5}>
