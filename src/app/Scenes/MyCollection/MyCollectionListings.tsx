@@ -129,8 +129,8 @@ export const MyCollectionListingsEmptyState: React.FC = () => {
         Thought about selling?
       </Text>
       <Text variant="xs" color="mono60" textAlign="center">
-        Tell us which works you’ve considered selling. We’ll find the best way to sell each one, and
-        you set the price.
+        Tell us which works you’ve considered selling. Our auction specialists will review each one
+        and guide you through the sale.
       </Text>
 
       <Flex mt={2}>

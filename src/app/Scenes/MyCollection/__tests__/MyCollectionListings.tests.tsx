@@ -138,6 +138,11 @@ describe("MyCollectionListingsEmptyState", () => {
 
     expect(screen.getByText("Thought about selling?")).toBeOnTheScreen()
     expect(screen.getByText("BETA")).toBeOnTheScreen()
+    expect(
+      screen.getByText(
+        "Tell us which works you’ve considered selling. Our auction specialists will review each one and guide you through the sale."
+      )
+    ).toBeOnTheScreen()
 
     await fireEvent.press(screen.getByText("Sell with us"))
 

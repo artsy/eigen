@@ -63,9 +63,8 @@ export const MyCollectionBottomSheetModalSell: React.FC<{ isVisible: boolean }> 
             </Text>
 
             <Text variant="xs" color="mono60">
-              Eligible works will be supported by our Auction team, or listed on Artsy as “available
-              soon”. We can then share data with you on demand for your works, such as how many
-              people have viewed or saved them.
+              Eligible works will be reviewed by our auction team. We can then share data with you
+              on demand for your works, such as how many people have viewed or saved them.
             </Text>
 
             <Checkbox

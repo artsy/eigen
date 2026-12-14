@@ -17,6 +17,9 @@ describe("MyCollectionBottomSheetModalSell", () => {
 
     expect(screen.getByText("This is a new feature")).toBeOnTheScreen()
     expect(screen.getByText(/This program is in beta/)).toBeOnTheScreen()
+    expect(
+      screen.getByText(/Eligible works will be reviewed by our auction team\./)
+    ).toBeOnTheScreen()
   })
 
   it("opens the sell flow only once the seller agrees to the terms", async () => {
