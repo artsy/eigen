@@ -82,7 +82,11 @@ class LiveAuctionsSalesPerson: NSObject, LiveAuctionsSalesPersonType {
     lazy var bidIncrements: [BidIncrementStrategy] = { [weak self] in
         // It's very unikely the API would fail to send us bid increments, but just in case, let's avoid a crash.
         guard let bidIncrements = self?.sale.bidIncrementStrategy else { return [] }
-        return bidIncrements.sorted()
+        // Both fields are nullable in the API. Sorting and next-bid maths force-unwrap them,
+        // so drop any increment missing either one rather than crash when the bidder taps Bid.
+        return bidIncrements
+            .filter { $0.from != nil && $0.amount != nil }
+            .sorted()
     }()
 
     func askingPriceString(_ lot: LiveAuctionLotViewModelType) -> String {
