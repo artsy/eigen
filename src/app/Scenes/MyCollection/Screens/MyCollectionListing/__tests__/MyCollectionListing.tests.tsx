@@ -49,6 +49,7 @@ const resaleSubmission = (overrides: Partial<ResaleSubmission> = {}): ResaleSubm
     },
   ],
   courierHandoff: "COURIER_PICKUP",
+  hasCertificateOfAuthenticity: null,
   phoneNumber: null,
   submittedArtwork: {
     artistNames: "Pablo Picasso",
@@ -239,6 +240,44 @@ describe("MyCollectionListing", () => {
     expect(screen.queryByText(/Edit/)).not.toBeOnTheScreen()
     expect(screen.queryByText("Your asking price")).not.toBeOnTheScreen()
     expect(screen.queryByText("View listing")).not.toBeOnTheScreen()
+  })
+
+  describe("certificate of authenticity", () => {
+    it("shows Yes when the seller has one", async () => {
+      await render({ ...IN_REVIEW, hasCertificateOfAuthenticity: true })
+
+      expect(await screen.findByText("Certificate of authenticity")).toBeOnTheScreen()
+      expect(screen.getByText("Yes")).toBeOnTheScreen()
+    })
+
+    it("shows No when the seller doesn’t have one", async () => {
+      await render({ ...IN_REVIEW, hasCertificateOfAuthenticity: false })
+
+      expect(await screen.findByText("Certificate of authenticity")).toBeOnTheScreen()
+      expect(screen.getByText("No")).toBeOnTheScreen()
+    })
+
+    it("leaves the row out until the seller answers", async () => {
+      await render(IN_REVIEW)
+
+      expect(await screen.findByText("Artnet Auction")).toBeOnTheScreen()
+      expect(screen.queryByText("Certificate of authenticity")).not.toBeOnTheScreen()
+    })
+
+    it("keeps Your submission when the certificate is the only answer", async () => {
+      await render({
+        state: "REJECTED",
+        channel: null,
+        condition: null,
+        courierHandoff: null,
+        phoneNumber: null,
+        userAddress: null,
+        hasCertificateOfAuthenticity: true,
+      })
+
+      expect(await screen.findByText("Your submission")).toBeOnTheScreen()
+      expect(screen.getByText("Certificate of authenticity")).toBeOnTheScreen()
+    })
   })
 
   it("leaves out the location until the seller gives one", async () => {
