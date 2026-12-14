@@ -1431,6 +1431,32 @@ describe("artsy.net routes", () => {
     `)
   })
 
+  it("routes /framed/:year to a web view that keeps the query string", () => {
+    expect(
+      matchRoute("/framed/2026?utm_source=artsy-app&utm_campaign=artsy-framed-2026")
+    ).toEqual({
+      module: "ReactWebView",
+      params: {
+        ignoreBottomSafeArea: true,
+        isPresentedModally: false,
+        url: "/framed/2026?utm_campaign=artsy-framed-2026&utm_source=artsy-app",
+      },
+      type: "match",
+    })
+  })
+
+  it("routes /framed/:year/stories to a web view that fills the screen", () => {
+    expect(matchRoute("/framed/2026/stories")).toEqual({
+      module: "ReactWebView",
+      params: {
+        ignoreBottomSafeArea: true,
+        isPresentedModally: false,
+        url: "/framed/2026/stories",
+      },
+      type: "match",
+    })
+  })
+
   it("routes /privacy to a web view", () => {
     expect(matchRoute("/privacy")).toMatchInlineSnapshot(`
       {

@@ -54,6 +54,12 @@ export interface ArtsyWebViewConfig {
    * Always present in a modal
    */
   safeAreaEdges?: Array<Edge>
+  /**
+   * Skip the space kept for the bottom safe area. For full-bleed pages shown
+   * above the tab bar, which already covers that area; with the space kept,
+   * an empty strip shows between the page and the tab bar.
+   */
+  ignoreBottomSafeArea?: boolean
 }
 
 type WebViewWithShareTitleUrl = WebView & { shareTitleUrl: string }
@@ -69,6 +75,7 @@ export const ArtsyWebViewPage = ({
   backProps,
   backAction,
   safeAreaEdges,
+  ignoreBottomSafeArea = false,
 }: {
   url: string
   isPresentedModally?: boolean
@@ -154,7 +161,8 @@ export const ArtsyWebViewPage = ({
         <KeyboardAvoidingView
           // Setting `behaviour` here breaks the avoidance on iOS, hence it's only set for Android
           behavior={Platform.select({ android: "padding" })}
-          style={{ flex: 1, marginBottom: bottom }}
+          style={{ flex: 1, marginBottom: ignoreBottomSafeArea ? 0 : bottom }}
+          testID="artsy-web-view-page-content"
         >
           <NavigationHeader
             useXButton={!!isPresentedModally && !canGoBack}
