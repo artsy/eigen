@@ -28791,7 +28791,7 @@ type Mutation {
   updateQuiz(input: updateQuizMutationInput!): updateQuizMutationPayload
 
   """
-  Update the condition, asking price, shipping preferences, artwork location, phone number, condition photos and notes of a resale submission. Omitted or null fields are left unchanged.
+  Update the condition, certificate of authenticity answer, asking price, shipping preferences, artwork location, phone number, condition photos and notes of a resale submission. Omitted or null fields are left unchanged.
   """
   updateResaleSubmission(input: UpdateResaleSubmissionInput!): UpdateResaleSubmissionPayload
 
@@ -37749,6 +37749,11 @@ type ResaleSubmission {
   ): String
 
   """
+  The seller’s answer to whether they have a certificate of authenticity for the work. Null until answered, unlike Artwork.hasCertificateOfAuthenticity, which is false until it is true.
+  """
+  hasCertificateOfAuthenticity: Boolean
+
+  """
   A globally unique ID.
   """
   id: ID!
@@ -44245,6 +44250,11 @@ input UpdateResaleSubmissionInput {
   S3 URLs of uploaded photos to add as condition photos, in order, at most 10. Each is added separately: if one fails, the ones before it stay saved, so reload conditionPhotos before retrying.
   """
   externalImageUrls: [String]
+
+  """
+  Whether the seller has a certificate of authenticity for the work. Once answered it can be changed but not cleared.
+  """
+  hasCertificateOfAuthenticity: Boolean
 
   """
   The internal ID of the resale submission to update.
