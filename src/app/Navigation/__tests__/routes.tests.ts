@@ -1440,6 +1440,9 @@ describe("artsy.net routes", () => {
         ignoreBottomSafeArea: true,
         isPresentedModally: false,
         url: "/framed/2026?utm_campaign=artsy-framed-2026&utm_source=artsy-app",
+        // matchRoute also passes query params through on their own
+        utm_campaign: "artsy-framed-2026",
+        utm_source: "artsy-app",
       },
       type: "match",
     })
