@@ -1525,7 +1525,7 @@ export const artsyDotNetRoutes = defineRoutes([
   }),
   webViewRoute({
     path: "/framed/:year/stories",
-    config: { ignoreBottomSafeArea: true },
+    config: { ignoreBottomSafeArea: true, alwaysPresentModally: true },
     screenOptions: { headerShown: false },
     shouldKeepQueryString: true,
   }),
