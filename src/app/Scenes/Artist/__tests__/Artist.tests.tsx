@@ -133,13 +133,20 @@ describe("Artist", () => {
   })
 
   describe("Auction Results tab", () => {
-    const renderArtist = async (props: Record<string, any> = {}, auctionLots = false) => {
+    const renderArtist = async (
+      props: Record<string, any> = {},
+      auctionLots = false,
+      hasAuctionResults = auctionLots
+    ) => {
       await renderWithHookWrappersTL(<TestWrapper {...props} />, getRelayEnvironment(), {
         includeNavigation: true,
       })
 
       await mockMostRecentOperation("ArtistAboveTheFoldQuery", {
         ArtistStatuses: () => ({ auctionLots }),
+        Artist: () => ({
+          auctionResultsConnection: { edges: hasAuctionResults ? [{ node: {} }] : [] },
+        }),
       })
     }
 
@@ -178,6 +185,13 @@ describe("Artist", () => {
 
         expect(await screen.findByText("Artworks")).toBeOnTheScreen()
         expect(screen.getByText("Overview")).toBeOnTheScreen()
+        expect(screen.queryByText("Insights")).not.toBeOnTheScreen()
+      })
+
+      it("hides the tab when the status reports auction lots but the results list is empty", async () => {
+        await renderArtist({}, true, false)
+
+        expect(await screen.findByText("Artworks")).toBeOnTheScreen()
         expect(screen.queryByText("Insights")).not.toBeOnTheScreen()
       })
 
