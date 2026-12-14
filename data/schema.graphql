@@ -21242,7 +21242,7 @@ type Framed {
   newArtists: [Artist!]!
 
   """
-  Up to three works for the “On to <next year>” rail: the user’s “We Think You’ll Love” works, back-filled from the Most Loved collection. Empty means hide the rail.
+  Up to six works for the “On to <next year>” rail: the user’s “We Think You’ll Love” works, back-filled from the Most Loved collection. Empty means hide the rail.
   """
   recommendations: [Artwork!]!
   stats: FramedStats!
