@@ -23,6 +23,14 @@ describe("SellConditionRatingPicker", () => {
     ])
   })
 
+  it("describes Very Good as minor, expected wear", async () => {
+    await renderWithWrappers(<SellConditionRatingPicker value={null} onChange={jest.fn()} />)
+
+    expect(
+      screen.getByText("Minor, expected wear consistent with age; no conservation needed.")
+    ).toBeOnTheScreen()
+  })
+
   it("checks the current rating", async () => {
     await renderWithWrappers(<SellConditionRatingPicker value="VERY_GOOD" onChange={jest.fn()} />)
 

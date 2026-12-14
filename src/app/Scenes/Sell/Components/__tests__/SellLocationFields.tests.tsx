@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/react-native"
 import { SellLocationFieldsTestQuery } from "__generated__/SellLocationFieldsTestQuery.graphql"
 import { SellLocationFields } from "app/Scenes/Sell/Components/SellLocationFields"
 import { SellLocationStore, SellSavedAddress } from "app/Scenes/Sell/State/SellLocationStore"
+import { SupportedSellChannel } from "app/utils/sellChannels"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
 import { useEffect } from "react"
 import { graphql } from "react-relay"
@@ -38,16 +39,20 @@ const AddressSpy: React.FC = () => {
   return null
 }
 
-const TestLocationFields: React.FC<{ me: SellLocationFieldsTestQuery["response"]["me"] }> = ({
-  me,
-}) => (
+const TestLocationFields: React.FC<{
+  me: SellLocationFieldsTestQuery["response"]["me"]
+  channelKind?: SupportedSellChannel
+}> = ({ me, channelKind }) => (
   <SellLocationStore.Provider>
-    <SellLocationFields me={me!} />
+    <SellLocationFields me={me!} channelKind={channelKind} />
     <AddressSpy />
   </SellLocationStore.Provider>
 )
 
-const { renderWithRelay } = setupTestWrapper<SellLocationFieldsTestQuery>({
+const { renderWithRelay } = setupTestWrapper<
+  SellLocationFieldsTestQuery,
+  { channelKind?: SupportedSellChannel }
+>({
   Component: TestLocationFields,
   query: graphql`
     query SellLocationFieldsTestQuery @relay_test_operation {
@@ -61,6 +66,30 @@ const { renderWithRelay } = setupTestWrapper<SellLocationFieldsTestQuery>({
 describe("SellLocationFields", () => {
   afterEach(() => {
     jest.clearAllMocks()
+  })
+
+  it("tells an auction seller the specialist plans collection and shipping", async () => {
+    await renderWithRelay(
+      { Me: () => ({ addressConnection: addressConnection([]) }) },
+      {
+        channelKind: "AUCTION",
+      }
+    )
+
+    expect(
+      screen.getByText("Your specialist uses this to plan collection and shipping.")
+    ).toBeOnTheScreen()
+    expect(
+      screen.queryByText("We use this to estimate shipping and arrange pickup.")
+    ).not.toBeOnTheScreen()
+  })
+
+  it("tells a listing seller the address helps estimate shipping", async () => {
+    await renderWithRelay({ Me: () => ({ addressConnection: addressConnection([]) }) })
+
+    expect(
+      screen.getByText("We use this to estimate shipping and arrange pickup.")
+    ).toBeOnTheScreen()
   })
 
   it("shows the default US address as the chosen one", async () => {

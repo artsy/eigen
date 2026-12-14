@@ -106,6 +106,7 @@ const resaleSubmissionFor = (artworkID: string) => ({
   conditionPhotos: [],
   notes: null,
   condition: null,
+  hasCertificateOfAuthenticity: null,
   priceListed: null,
   phoneNumber: null,
   packaging: null,
@@ -527,6 +528,28 @@ describe("Sell", () => {
     await waitFor(() => expect(screen.getByText("List Artwork")).toBeEnabled())
   })
 
+  it("fills in the certificate of authenticity answer saved on an auction submission", async () => {
+    const artwork = { internalID: "id-b4", artistNames: "Artist C" }
+    const view = await renderWithRelay(
+      activeWorkResolvers(artwork, {
+        condition: { value: "GOOD" },
+        hasCertificateOfAuthenticity: false,
+      }),
+      { resaleSubmissionID: "resaleSubmission-id-b4" }
+    )
+
+    expect(await screen.findByRole("radio", { name: /^No\./ })).toBeChecked()
+    expect(screen.getByRole("radio", { name: /^Yes\./ })).not.toBeChecked()
+
+    await fireEvent.press(screen.getByText("Continue"))
+    expect(await resolveSave(view)).toEqual({
+      id: "resaleSubmission-id-b4",
+      condition: "GOOD",
+      notes: "",
+      hasCertificateOfAuthenticity: false,
+    })
+  })
+
   it("asks for confirmation before closing a flow opened on the second step", async () => {
     const alertSpy = jest.spyOn(Alert, "alert")
     await renderWithRelay(activeWorkResolvers({ internalID: "id-a2", artistNames: "Artist A" }), {
@@ -719,6 +742,7 @@ describe("Sell", () => {
     expect(screen.getByText("Estimated Value: US$2,800–3,600")).toBeOnTheScreen()
     expect(screen.getByText("US$2,800–3,600")).toBeOnTheScreen()
     expect(screen.getByText("Confirm Listing Price")).toBeDisabled()
+    expect(screen.queryByText(/Certificate of Authenticity/)).not.toBeOnTheScreen()
 
     await fireEvent.press(screen.getByRole("radio", { name: /^Excellent\./ }))
     await waitFor(() => expect(screen.getByRole("radio", { name: /^Excellent\./ })).toBeChecked())
@@ -850,7 +874,7 @@ describe("Sell", () => {
     })
 
     expect(await screen.findByText("We couldn’t load this work.")).toBeOnTheScreen()
-    expect(screen.queryByText("Submit for Review")).not.toBeOnTheScreen()
+    expect(screen.queryByText("Submit for review")).not.toBeOnTheScreen()
   })
 
   describe("saving step 2", () => {
@@ -919,6 +943,29 @@ describe("Sell", () => {
       })
       await resolveLocationStep(view, { internalID: "id-b4", artistNames: "Artist C" })
       expect(await screen.findByText("Step 3 · Location & Contact")).toBeOnTheScreen()
+    })
+
+    it("sends the certificate of authenticity answer for an auction work", async () => {
+      const view = await renderSell()
+      await openAuctionConditionStep(view)
+
+      expect(
+        screen.getByText("Do you have a Certificate of Authenticity for the work?")
+      ).toBeOnTheScreen()
+      await fireEvent.press(screen.getByRole("radio", { name: /^Fair\./ }))
+      await fireEvent.press(screen.getByRole("radio", { name: /^No\./ }))
+      await waitFor(() => expect(screen.getByRole("radio", { name: /^No\./ })).toBeChecked())
+      await fireEvent.press(screen.getByRole("radio", { name: /^Yes\./ }))
+      await waitFor(() => expect(screen.getByRole("radio", { name: /^Yes\./ })).toBeChecked())
+      expect(screen.getByRole("radio", { name: /^No\./ })).not.toBeChecked()
+      await fireEvent.press(screen.getByText("Continue"))
+
+      expect(await resolveSave(view)).toEqual({
+        id: "resaleSubmission-id-b4",
+        condition: "FAIR",
+        notes: "",
+        hasCertificateOfAuthenticity: true,
+      })
     })
 
     it("sends empty notes when the field is blank", async () => {
@@ -1494,8 +1541,16 @@ describe("Sell", () => {
     await resolveSave(view)
     await resolveLocationStep(
       view,
-      { internalID: "id-b4", artistNames: "Artist C" },
-      { condition: { value: "FAIR" } }
+      { internalID: "id-b4", artistNames: "Artist C", title: "Auction Work" },
+      {
+        condition: { value: "VERY_GOOD" },
+        hasCertificateOfAuthenticity: true,
+        conditionPhotos: [
+          { internalID: "photo-1" },
+          { internalID: "photo-2" },
+          { internalID: "photo-3" },
+        ],
+      }
     )
     expect(await screen.findByText("Step 3 · Location & Contact")).toBeOnTheScreen()
     expect(screen.queryByText("How will this be packed?")).not.toBeOnTheScreen()
@@ -1507,36 +1562,44 @@ describe("Sell", () => {
     expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("")
 
     await fireEvent(screen.getByLabelText("Mobile number"), "blur")
-    expect(screen.getByText("Submit for Review")).toBeDisabled()
+    expect(screen.getByText("Submit for review")).toBeDisabled()
     expect(await screen.findByText("Phone number is required")).toBeOnTheScreen()
 
     await fireEvent.changeText(screen.getByLabelText("Mobile number"), "212 55")
     expect(await screen.findByText("Please enter a valid phone number.")).toBeOnTheScreen()
-    expect(screen.getByText("Submit for Review")).toBeDisabled()
+    expect(screen.getByText("Submit for review")).toBeDisabled()
 
     await fireEvent.changeText(screen.getByLabelText("Mobile number"), "212 555 0199")
-    await waitFor(() => expect(screen.getByText("Submit for Review")).toBeEnabled())
-    await fireEvent.press(screen.getByText("Submit for Review"))
+    await waitFor(() => expect(screen.getByText("Submit for review")).toBeEnabled())
+    await fireEvent.press(screen.getByText("Submit for review"))
     expect(await resolveSave(view)).toEqual({
       id: "resaleSubmission-id-b4",
       userAddressID: "address-1",
       phoneNumber: "+1 (212) 555-0199",
     })
     expect(await screen.findByText("Submitted!")).toBeOnTheScreen()
-    expect(screen.getByText(/One of our specialists will reach out/)).toBeOnTheScreen()
+    expect(
+      screen.getByText(
+        "One of our specialists will review Auction Work and reach out to you directly to discuss next steps."
+      )
+    ).toBeOnTheScreen()
 
     // The work stays in view, without the price the specialist sets later
     expect(screen.getAllByText("Artist C")).toHaveLength(2)
     expect(screen.queryByText("US$3,200")).not.toBeOnTheScreen()
     expect(screen.queryByText("Artsy Listing")).not.toBeOnTheScreen()
 
-    expect(screen.queryByText("Phone number")).not.toBeOnTheScreen()
-    await fireEvent.press(screen.getByRole("button", { name: "Your Listing Summary" }))
+    expect(screen.queryByText("Reserve")).not.toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole("button", { name: "Your submission" }))
     const summaryRows = {
       Channel: "Artnet Auction",
-      Condition: "Fair",
+      Condition: "Very Good · 3 photos",
+      "Certificate of authenticity": "Yes",
       Location: "401 Broadway, New York, NY",
-      "Phone number": "+1 (212) 555-0199",
+      Contact: "+1 (212) 555-0199",
+      Estimate: "Awaiting specialist review",
+      Reserve: "To be agreed with your specialist",
+      "Sale date": "To be confirmed",
     }
     Object.entries(summaryRows).forEach(([label, value]) => {
       expect(screen.getByLabelText(`${label}: ${value}`)).toBeOnTheScreen()
@@ -1547,7 +1610,7 @@ describe("Sell", () => {
     await fireEvent.press(screen.getByText("Return to My Collection"))
     expect(goBack).toHaveBeenCalledTimes(1)
 
-    await fireEvent.press(screen.getByText("View listing"))
+    await fireEvent.press(screen.getByText("View submission"))
     expect(navigate).not.toHaveBeenCalled()
     jest.mocked(dismissModal).mock.calls.at(-1)?.[0]?.()
     expect(navigate).toHaveBeenCalledWith(
@@ -1573,7 +1636,7 @@ describe("Sell", () => {
     )
 
     expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0123")
-    await fireEvent.press(screen.getByText("Submit for Review"))
+    await fireEvent.press(screen.getByText("Submit for review"))
     expect(await resolveSave(view)).toEqual({
       id: "resaleSubmission-id-b4",
       userAddressID: "address-1",
@@ -1600,7 +1663,7 @@ describe("Sell", () => {
     expect(card.getByText("1 Main St")).toBeOnTheScreen()
     expect(card.queryByText(/Default address/i)).not.toBeOnTheScreen()
 
-    await fireEvent.press(screen.getByText("Submit for Review"))
+    await fireEvent.press(screen.getByText("Submit for review"))
     expect(await resolveSave(view)).toMatchObject({ userAddressID: "address-2" })
   })
 

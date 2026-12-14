@@ -20,13 +20,17 @@ const known = <T extends string>(value: T | null | undefined): KnownValue<T> | n
 export const toSavedConditionAnswers = (
   key: savedAnswers_conditionStep$key
 ): SellConditionSavedAnswers => {
-  const { condition, priceListed, notes } = readInlineData(conditionStepFragment, key)
+  const { condition, priceListed, notes, hasCertificateOfAuthenticity } = readInlineData(
+    conditionStepFragment,
+    key
+  )
   const dollars = Math.round(priceListed?.major ?? 0)
 
   return {
     rating: isSellConditionRating(condition?.value) ? condition.value : null,
     askingPrice: dollars > 0 ? String(dollars) : "",
     notes: notes ?? "",
+    hasCertificate: hasCertificateOfAuthenticity ?? null,
   }
 }
 
@@ -64,6 +68,7 @@ const conditionStepFragment = graphql`
       major
     }
     notes
+    hasCertificateOfAuthenticity
   }
 `
 

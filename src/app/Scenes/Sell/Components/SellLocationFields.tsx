@@ -8,15 +8,25 @@ import {
 import { SellChooseAddressBottomSheet } from "app/Scenes/Sell/Components/SellChooseAddressBottomSheet"
 import { SellLocationStore, isSellableAddress } from "app/Scenes/Sell/State/SellLocationStore"
 import { extractNodes } from "app/utils/extractNodes"
+import { SupportedSellChannel } from "app/utils/sellChannels"
 import { sortBy } from "lodash"
 import { useEffect, useMemo, useState } from "react"
 import { graphql, useFragment } from "react-relay"
 
-interface SellLocationFieldsProps {
-  me: SellLocationFields_me$key
+const LOCATION_HINTS: Record<SupportedSellChannel, string> = {
+  AUCTION: "Your specialist uses this to plan collection and shipping.",
+  MARKETPLACE: "We use this to estimate shipping and arrange pickup.",
 }
 
-export const SellLocationFields: React.FC<SellLocationFieldsProps> = ({ me }) => {
+interface SellLocationFieldsProps {
+  me: SellLocationFields_me$key
+  channelKind?: SupportedSellChannel
+}
+
+export const SellLocationFields: React.FC<SellLocationFieldsProps> = ({
+  me,
+  channelKind = "MARKETPLACE",
+}) => {
   const data = useFragment(sellLocationFieldsFragment, me)
   const value = SellLocationStore.useStoreState((state) => state.address)
   const { setAddress, pickAddress } = SellLocationStore.useStoreActions((actions) => actions)
@@ -50,7 +60,7 @@ export const SellLocationFields: React.FC<SellLocationFieldsProps> = ({ me }) =>
     <Flex gap={1}>
       <Text variant="xs">Where is the work located?</Text>
       <Text variant="xs" color="mono60">
-        We use this to estimate shipping and arrange pickup.
+        {LOCATION_HINTS[channelKind]}
       </Text>
 
       <Flex mt={1} testID="sell-address-field">
