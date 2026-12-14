@@ -1,7 +1,8 @@
 import { Flex } from "@artsy/palette-mobile"
 import { unsafe__getEnvironment } from "app/store/GlobalStore"
 import { replaceParams } from "app/system/navigation/utils/replaceParams"
-import { compact } from "lodash"
+import { compact, omit } from "lodash"
+import { stringify } from "query-string"
 import { Platform } from "react-native"
 import type { NativeStackNavigationOptions } from "@react-navigation/native-stack"
 import type { ArtsyWebViewConfig } from "app/Components/ArtsyWebView"
@@ -32,10 +33,16 @@ const webViewRoute = ({
   path,
   config,
   screenOptions,
+  shouldKeepQueryString = false,
 }: {
   path: string
   config?: ArtsyWebViewConfig
   screenOptions?: NativeStackNavigationOptions
+  /**
+   * Load the page with the query string it was opened with, e.g. UTM tags.
+   * Otherwise the web view loads the bare path.
+   */
+  shouldKeepQueryString?: boolean
 }) => {
   return {
     path,
@@ -49,11 +56,28 @@ const webViewRoute = ({
       },
     },
     injectParams: (params: any) => ({
-      url: replaceParams(path, params),
+      url: shouldKeepQueryString
+        ? withQueryString({ path, params })
+        : replaceParams(path, params),
       isPresentedModally: !!config?.alwaysPresentModally,
       ...config,
     }),
   } as const
+}
+
+/**
+ * Route params hold the path's own params and the query string's, merged.
+ * This fills in the path and puts everything else back as the query string.
+ */
+const withQueryString = ({ path, params }: { path: string; params: Record<string, any> }) => {
+  const pathKeys = path
+    .split("/")
+    .filter((part) => part.startsWith(":"))
+    .map((part) => part.slice(1))
+  const query = stringify(omit(params, [...pathKeys, "*"]))
+  const url = replaceParams(path, params)
+
+  return query ? `${url}?${query}` : url
 }
 
 export type ModuleDescriptor<T = string> = {
@@ -1491,6 +1515,19 @@ export const artsyDotNetRoutes = defineRoutes([
     config: {
       alwaysPresentModally: true,
     },
+  }),
+  // “Your Year, Framed”: keeps its UTM tags, and fills the screen down to the tab bar
+  webViewRoute({
+    path: "/framed/:year",
+    config: { ignoreBottomSafeArea: true },
+    screenOptions: { headerShown: false },
+    shouldKeepQueryString: true,
+  }),
+  webViewRoute({
+    path: "/framed/:year/stories",
+    config: { ignoreBottomSafeArea: true },
+    screenOptions: { headerShown: false },
+    shouldKeepQueryString: true,
   }),
   webViewRoute({ path: "/identity-verification-faq" }),
   webViewRoute({ path: "/meet-the-specialists" }),
