@@ -42,6 +42,7 @@ import { SearchCriteriaQueryRenderer } from "app/Scenes/Artist/SearchCriteria"
 import { goBack } from "app/system/navigation/navigate"
 import { getRelayEnvironment } from "app/system/relay/defaultEnvironment"
 import { AboveTheFoldQueryRenderer } from "app/utils/AboveTheFoldQueryRenderer"
+import { extractNodes } from "app/utils/extractNodes"
 import { useEnableArtistStory } from "app/utils/hooks/useEnableArtistStory"
 import { KeyboardAvoidingContainer } from "app/utils/keyboard/KeyboardAvoidingContainer"
 import { prefetchQuery } from "app/utils/queryPrefetching"
@@ -85,7 +86,10 @@ export const Artist: React.FC<ArtistProps> = ({
   const popoverMessage = usePopoverMessage()
   const { enableArtistStory, trackExperiment } = useEnableArtistStory()
 
-  const showAuctionResultsTab = !enableArtistStory || !!artistAboveTheFold.statuses?.auctionLots
+  const showAuctionResultsTab =
+    !enableArtistStory ||
+    (!!artistAboveTheFold.statuses?.auctionLots &&
+      extractNodes(artistAboveTheFold.auctionResultsConnection).length > 0)
   // A link to a hidden tab would leave the tab view without a valid index
   const initialTabName =
     initialTab === AUCTION_RESULTS_TAB && !showAuctionResultsTab ? INITIAL_TAB : initialTab
@@ -216,6 +220,13 @@ export const ArtistScreenQuery = graphql`
       name
       statuses {
         auctionLots
+      }
+      auctionResultsConnection(first: 1) @include(if: $enableArtistStory) {
+        edges {
+          node {
+            internalID
+          }
+        }
       }
     }
   }
