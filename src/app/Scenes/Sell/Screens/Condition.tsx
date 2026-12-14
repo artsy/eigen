@@ -1,6 +1,7 @@
 import { Flex, Text } from "@artsy/palette-mobile"
 import { useNavigation } from "@react-navigation/native"
 import { ConditionQuery } from "__generated__/ConditionQuery.graphql"
+import { SellCertificateQuestion } from "app/Scenes/Sell/Components/SellCertificateQuestion"
 import { SellConditionSection } from "app/Scenes/Sell/Components/SellConditionSection"
 import { SellFormLayout } from "app/Scenes/Sell/Components/SellFormLayout"
 import { SellPriceSection } from "app/Scenes/Sell/Components/SellPriceSection"
@@ -104,18 +105,21 @@ const ConditionForm: React.FC<{
 
   const channelKind = resaleSubmission.channel
   const isMarketplace = channelKind === "MARKETPLACE"
+  const isAuction = channelKind === "AUCTION"
   const canContinue = sellConditionSchema(channelKind).isValidSync(answers)
 
   const saveAndContinue = () => {
-    const { rating, askingPrice } = answers
+    const { rating, askingPrice, hasCertificate } = answers
     const notes = answers.notes.trim()
-    sentAnswers.current = { rating, askingPrice, notes }
+    sentAnswers.current = { rating, askingPrice, notes, hasCertificate }
     save(
       {
         id: resaleSubmission.internalID,
         condition: rating,
         notes,
         ...(isMarketplace && { priceListed: askingPrice }),
+        ...(isAuction &&
+          hasCertificate !== null && { hasCertificateOfAuthenticity: hasCertificate }),
       },
       store.getState
     )
@@ -136,6 +140,8 @@ const ConditionForm: React.FC<{
       </Flex>
 
       <SellConditionSection photosDisabled={saving} />
+
+      {!!isAuction && <SellCertificateQuestion />}
 
       {!!isMarketplace && (
         <Flex px={2} pt={4}>

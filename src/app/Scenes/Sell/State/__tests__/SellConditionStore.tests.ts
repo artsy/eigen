@@ -48,6 +48,7 @@ describe("SellConditionStore saved answers", () => {
     rating: "GOOD" as const,
     askingPrice: "3200",
     notes: "Signed on the back",
+    hasCertificate: true,
   }
 
   const storeWithSavedAnswers = () =>
@@ -72,13 +73,18 @@ describe("SellConditionStore saved answers", () => {
       (store: ReturnType<typeof storeWithSavedAnswers>) =>
         store.getActions().setNotes("Small tear"),
     ],
+    [
+      "certificate answer",
+      (store: ReturnType<typeof storeWithSavedAnswers>) =>
+        store.getActions().setHasCertificate(false),
+    ],
   ])("counts a changed %s as new until it’s saved", (_, change) => {
     const store = storeWithSavedAnswers()
     change(store)
     expect(store.getState().hasAnswers).toBe(true)
 
-    const { rating, askingPrice, notes } = store.getState()
-    store.getActions().setSaved({ rating, askingPrice, notes })
+    const { rating, askingPrice, notes, hasCertificate } = store.getState()
+    store.getActions().setSaved({ rating, askingPrice, notes, hasCertificate })
     expect(store.getState().hasAnswers).toBe(false)
   })
 
@@ -86,7 +92,7 @@ describe("SellConditionStore saved answers", () => {
     const store = createStore({
       ...sellConditionStoreModel,
       notes: "Signed on the back\n",
-      saved: { rating: null, askingPrice: "", notes: "Signed on the back\n" },
+      saved: { rating: null, askingPrice: "", notes: "Signed on the back\n", hasCertificate: null },
     })
     expect(store.getState().hasAnswers).toBe(false)
   })

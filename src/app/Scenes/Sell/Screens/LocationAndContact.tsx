@@ -81,7 +81,7 @@ const LocationAndContactContent: React.FC<{ resaleSubmissionID: string }> = with
 
         {!!submitted && (
           <SubmittedConfirmation
-            {...(isAuction ? auctionConfirmation() : marketplaceConfirmation(artwork))}
+            {...(isAuction ? auctionConfirmation(artwork) : marketplaceConfirmation(artwork))}
             artwork={artwork}
             resaleSubmission={submission}
             resaleSubmissionID={resaleSubmission.internalID}
@@ -95,9 +95,12 @@ const LocationAndContactContent: React.FC<{ resaleSubmissionID: string }> = with
   ErrorFallback: () => <LocationAndContactError />,
 })
 
-const auctionConfirmation = () => ({
+const auctionConfirmation = ({ title }: Artwork) => ({
   title: "Submitted!",
-  message: "One of our specialists will reach out to you directly to discuss next steps.",
+  message: title
+    ? `One of our specialists will review ${title} and reach out to you directly to discuss next steps.`
+    : "One of our specialists will reach out to you directly to discuss next steps.",
+  actionLabel: "View submission",
 })
 
 const marketplaceConfirmation = ({ artistNames, title }: Artwork) => ({
@@ -106,6 +109,7 @@ const marketplaceConfirmation = ({ artistNames, title }: Artwork) => ({
     artistNames && title
       ? `${artistNames}’s ${title} has been submitted for sale.`
       : "Your work has been submitted for sale.",
+  actionLabel: "View listing",
 })
 
 type Submission = NonNullable<
@@ -116,11 +120,20 @@ type Submission = NonNullable<
 const SubmittedConfirmation: React.FC<{
   title: string
   message: string
+  actionLabel: string
   artwork: Artwork
   resaleSubmission: Submission
   resaleSubmissionID: string
   onDismiss: () => void
-}> = ({ title, message, artwork, resaleSubmission, resaleSubmissionID, onDismiss }) => {
+}> = ({
+  title,
+  message,
+  actionLabel,
+  artwork,
+  resaleSubmission,
+  resaleSubmissionID,
+  onDismiss,
+}) => {
   const address = SellLocationStore.useStoreState((state) => state.address)
   const phoneNumber = SellLocationStore.useStoreState((state) => state.phoneNumber)
 
@@ -130,7 +143,7 @@ const SubmittedConfirmation: React.FC<{
       title={title}
       message={message}
       action={{
-        label: "View listing",
+        label: actionLabel,
         // The Sell flow is a modal, so it closes before the listing opens behind it
         onPress: () =>
           dismissModal(() => navigate(`/my-collection/resale-submissions/${resaleSubmissionID}`)),
@@ -171,7 +184,7 @@ const AuctionLocationForm: React.FC<FormProps> = ({ artwork, me, resaleSubmissio
 
   return (
     <SellFormLayout
-      buttonLabel="Submit for Review"
+      buttonLabel="Submit for review"
       buttonDisabled={!sellAuctionLocationSchema.isValidSync(answers)}
       buttonLoading={saving}
       onButtonPress={saveAndSubmit}
@@ -185,7 +198,7 @@ const AuctionLocationForm: React.FC<FormProps> = ({ artwork, me, resaleSubmissio
           <Text variant="md" weight="medium">
             Location
           </Text>
-          <SellLocationFields me={me} />
+          <SellLocationFields me={me} channelKind="AUCTION" />
         </Flex>
 
         <SellContactFields />

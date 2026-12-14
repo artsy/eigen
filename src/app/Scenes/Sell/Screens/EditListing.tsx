@@ -169,7 +169,7 @@ const EditListingForm: React.FC<{
         <Text variant="md" weight="medium">
           {isMarketplace ? "Shipping" : "Location"}
         </Text>
-        <SellLocationFields me={me} />
+        <SellLocationFields me={me} channelKind={channelKind} />
       </Flex>
       {!!isMarketplace && <SellShippingQuestions />}
 

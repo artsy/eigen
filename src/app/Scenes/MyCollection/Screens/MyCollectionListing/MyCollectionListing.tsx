@@ -146,6 +146,7 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
     condition,
     conditionPhotos,
     courierHandoff,
+    hasCertificateOfAuthenticity,
     phoneNumber,
     submittedArtwork,
     userAddress,
@@ -172,8 +173,10 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
       ? SHIPPING_LABELS[courierHandoff]
       : null
   const location = formatAddress(userAddress)
+  const certificate =
+    hasCertificateOfAuthenticity == null ? null : hasCertificateOfAuthenticity ? "Yes" : "No"
   const hasSubmissionDetails =
-    !!shipping || !!location || !!condition?.displayText || !!maskedPhoneNumber
+    !!shipping || !!location || !!condition?.displayText || !!certificate || !!maskedPhoneNumber
 
   const openSellFlow = () =>
     navigate("/my-collection/sell", { passProps: { resaleSubmissionID: internalID } })
@@ -308,6 +311,10 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
                         </Flex>
                       )}
                     </ListingSubmissionRow>
+                  )}
+
+                  {!!certificate && (
+                    <ListingSubmissionRow label="Certificate of authenticity" value={certificate} />
                   )}
 
                   {channel === "AUCTION" && !!location && (
@@ -497,6 +504,7 @@ const fragment = graphql`
       largeUrl: url(version: ["larger", "large", "medium"])
     }
     courierHandoff
+    hasCertificateOfAuthenticity
     phoneNumber {
       countryCode
       display(format: INTERNATIONAL)

@@ -16,7 +16,7 @@ export const CONDITION_RATINGS: SellOption<SellConditionRating>[] = [
   {
     value: "VERY_GOOD",
     title: "Very Good",
-    description: "Minor wear consistent with age; no conservation needed.",
+    description: "Minor, expected wear consistent with age; no conservation needed.",
   },
   {
     value: "EXCELLENT",

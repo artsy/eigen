@@ -22,34 +22,60 @@ interface SellListingSummaryProps {
 
 /** The listing’s answers, collapsed until the seller opens them. An auction work has no price yet. */
 export const SellListingSummary: React.FC<SellListingSummaryProps> = (props) => {
-  const { channel, condition, priceListed, packaging, packer, courierHandoff } = useFragment(
-    fragment,
-    props.resaleSubmission
-  )
+  const {
+    channel,
+    condition,
+    conditionPhotos,
+    hasCertificateOfAuthenticity,
+    priceListed,
+    packaging,
+    packer,
+    courierHandoff,
+  } = useFragment(fragment, props.resaleSubmission)
   const [expanded, setExpanded] = useState(false)
   const Chevron = expanded ? ChevronSmallUpIcon : ChevronSmallDownIcon
+  const isAuction = channel === "AUCTION"
   const askingPrice = priceListed?.major
 
   const channelRow: [string, string | undefined] = ["Channel", getSellChannelName(channel)]
   const conditionRow: [string, string | undefined] = [
     "Condition",
-    titleOf(CONDITION_RATINGS, condition?.value),
+    formatCondition(
+      titleOf(CONDITION_RATINGS, condition?.value),
+      conditionPhotos.length,
+      isAuction
+    ),
   ]
   const addressText = props.address && formatAddress(props.address)
 
-  const rows: [label: string, value: string | null | undefined][] =
-    channel === "AUCTION"
-      ? [channelRow, conditionRow, ["Location", addressText], ["Phone number", props.phoneNumber]]
-      : [
-          channelRow,
-          conditionRow,
-          ["Asking price", priceListed?.display],
-          ["You’ll receive", askingPrice ? formatUSD(getListingPayout(askingPrice).payout) : null],
-          ["Shipping", titleOf(COURIER_HANDOFF_OPTIONS, courierHandoff)],
-          ["Packing", titleOf(PACKER_OPTIONS, packer)],
-          ["Framing", titleOf(PACKAGING_OPTIONS, packaging)],
-          ["Pickup location", addressText],
-        ]
+  const rows: [label: string, value: string | null | undefined][] = isAuction
+    ? [
+        channelRow,
+        conditionRow,
+        [
+          "Certificate of authenticity",
+          hasCertificateOfAuthenticity == null
+            ? undefined
+            : hasCertificateOfAuthenticity
+              ? "Yes"
+              : "No",
+        ],
+        ["Location", addressText],
+        ["Contact", props.phoneNumber],
+        ["Estimate", "Awaiting specialist review"],
+        ["Reserve", "To be agreed with your specialist"],
+        ["Sale date", "To be confirmed"],
+      ]
+    : [
+        channelRow,
+        conditionRow,
+        ["Asking price", priceListed?.display],
+        ["You’ll receive", askingPrice ? formatUSD(getListingPayout(askingPrice).payout) : null],
+        ["Shipping", titleOf(COURIER_HANDOFF_OPTIONS, courierHandoff)],
+        ["Packing", titleOf(PACKER_OPTIONS, packer)],
+        ["Framing", titleOf(PACKAGING_OPTIONS, packaging)],
+        ["Pickup location", addressText],
+      ]
 
   return (
     <Flex>
@@ -60,7 +86,7 @@ export const SellListingSummary: React.FC<SellListingSummaryProps> = (props) => 
       >
         <Flex flexDirection="row" justifyContent="space-between" alignItems="center" py={1}>
           <Text variant="sm" weight="medium">
-            Your Listing Summary
+            {isAuction ? "Your submission" : "Your Listing Summary"}
           </Text>
           <Chevron fill="mono100" />
         </Flex>
@@ -96,6 +122,17 @@ export const SellListingSummary: React.FC<SellListingSummaryProps> = (props) => 
 const titleOf = <T extends string>(options: SellOption<T>[], value: string | null | undefined) =>
   options.find((option) => option.value === value)?.title
 
+const formatCondition = (
+  rating: string | undefined,
+  photoCount: number,
+  withPhotoCount: boolean
+) => {
+  if (!rating || !withPhotoCount || photoCount === 0) {
+    return rating
+  }
+  return `${rating} · ${photoCount} ${photoCount === 1 ? "photo" : "photos"}`
+}
+
 const formatAddress = ({ addressLine1, city, region }: SellSavedAddress) =>
   [addressLine1, city, region].filter(Boolean).join(", ")
 
@@ -105,6 +142,10 @@ const fragment = graphql`
     condition {
       value
     }
+    conditionPhotos {
+      internalID
+    }
+    hasCertificateOfAuthenticity
     priceListed {
       major
       display

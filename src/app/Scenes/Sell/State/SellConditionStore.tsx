@@ -7,6 +7,8 @@ export interface SellConditionSavedAnswers {
   rating: SellConditionRating | null
   askingPrice: string
   notes: string
+  /** Null until the seller answers */
+  hasCertificate: boolean | null
 }
 
 /** Step 2's answers. The provider lives on the Condition screen, so going back to step 1 drops them. */
@@ -20,6 +22,8 @@ export interface SellConditionStoreModel {
   saved: SellConditionSavedAnswers
   /** Whole US dollars as digits, or "" when nothing is entered */
   askingPrice: string
+  /** Whether the seller has a certificate of authenticity. Null until answered. */
+  hasCertificate: boolean | null
   /** Saved photos the user removed, which the next save deletes */
   removedPhotoIDs: Computed<this, string[]>
   /** Local photos not saved yet, which the next save uploads */
@@ -35,6 +39,7 @@ export interface SellConditionStoreModel {
   /** Takes the answers just saved, so they no longer count as new */
   setSaved: Action<this, SellConditionSavedAnswers>
   setAskingPrice: Action<this, string>
+  setHasCertificate: Action<this, boolean>
 }
 
 export const toSavedPhotoIDs = (photos: SellConditionPhoto[]) =>
@@ -46,7 +51,8 @@ export const sellConditionStoreModel: SellConditionStoreModel = {
   savedPhotoIDs: [],
   notes: "",
   askingPrice: "",
-  saved: { rating: null, askingPrice: "", notes: "" },
+  hasCertificate: null,
+  saved: { rating: null, askingPrice: "", notes: "", hasCertificate: null },
   removedPhotoIDs: computed((state) =>
     state.savedPhotoIDs.filter((id) => !state.photos.some((photo) => photo.imageID === id))
   ),
@@ -59,7 +65,8 @@ export const sellConditionStoreModel: SellConditionStoreModel = {
       state.newPhotoPaths.length > 0 ||
       state.removedPhotoIDs.length > 0 ||
       state.notes.trim() !== state.saved.notes.trim() ||
-      state.askingPrice !== state.saved.askingPrice
+      state.askingPrice !== state.saved.askingPrice ||
+      state.hasCertificate !== state.saved.hasCertificate
   ),
   setRating: action((state, rating) => {
     state.rating = rating
@@ -93,6 +100,9 @@ export const sellConditionStoreModel: SellConditionStoreModel = {
   }),
   setAskingPrice: action((state, askingPrice) => {
     state.askingPrice = askingPrice
+  }),
+  setHasCertificate: action((state, hasCertificate) => {
+    state.hasCertificate = hasCertificate
   }),
 }
 
