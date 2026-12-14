@@ -100,6 +100,28 @@ describe("ArtsyWebViewPage", () => {
     expect((webViewProps().source as any).uri).toEqual("https://staging.artsy.net/hello")
   })
 
+  describe("bottom safe area", () => {
+    beforeEach(() => {
+      jest
+        .spyOn(require("react-native-safe-area-context"), "useSafeAreaInsets")
+        .mockReturnValue({ top: 0, right: 0, bottom: 34, left: 0 })
+    })
+
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
+
+    it("keeps room for it by default", async () => {
+      await render()
+      expect(screen.getByTestId("artsy-web-view-page-content")).toHaveStyle({ marginBottom: 34 })
+    })
+
+    it("skips it for pages that fill the screen down to the tab bar", async () => {
+      await render({ ignoreBottomSafeArea: true })
+      expect(screen.getByTestId("artsy-web-view-page-content")).toHaveStyle({ marginBottom: 0 })
+    })
+  })
+
   it(`renders a back button normally`, async () => {
     await render()
     expect(
