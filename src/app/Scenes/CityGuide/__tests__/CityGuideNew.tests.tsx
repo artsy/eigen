@@ -1,7 +1,7 @@
 import { ActionType, OwnerType } from "@artsy/cohesion"
 import { act, fireEvent, screen, within } from "@testing-library/react-native"
 import { CityGuideNew } from "app/Scenes/CityGuide/CityGuideNew"
-import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
+import { GlobalStore, __globalStoreTestUtils__ } from "app/store/GlobalStore"
 import { getMockRelayEnvironment } from "app/system/relay/defaultEnvironment"
 import { flushPromiseQueue } from "app/utils/tests/flushPromiseQueue"
 import { mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
@@ -156,6 +156,42 @@ describe("CityGuideNew", () => {
 
     await renderWithWrappers(<CityGuideNew citySlug="not-a-real-city" />)
     await resolveCityGuideCities()
+
+    expect(
+      within(screen.getByTestId("city-guide-city-switcher")).getByText("Berlin")
+    ).toBeOnTheScreen()
+  })
+
+  // The map's city picker saves to the store while this screen stays mounted underneath it.
+  it("switches to a city chosen on the map while it waited underneath", async () => {
+    __globalStoreTestUtils__?.injectState({
+      userPrefs: { previouslySelectedCitySlug: "new-york-ny-usa" },
+    })
+
+    await renderWithWrappers(<CityGuideNew />)
+    await resolveCityGuideCities()
+
+    await act(() => {
+      GlobalStore.actions.userPrefs.setPreviouslySelectedCitySlug("london-united-kingdom")
+    })
+
+    expect(
+      within(screen.getByTestId("city-guide-city-switcher")).getByText("London")
+    ).toBeOnTheScreen()
+    expect(screen.getByText("London Map")).toBeOnTheScreen()
+  })
+
+  it("keeps its city when the stored city is not in the list", async () => {
+    __globalStoreTestUtils__?.injectState({
+      userPrefs: { previouslySelectedCitySlug: "berlin-germany" },
+    })
+
+    await renderWithWrappers(<CityGuideNew />)
+    await resolveCityGuideCities()
+
+    await act(() => {
+      GlobalStore.actions.userPrefs.setPreviouslySelectedCitySlug("atlantis")
+    })
 
     expect(
       within(screen.getByTestId("city-guide-city-switcher")).getByText("Berlin")
