@@ -96,6 +96,57 @@ describe("BidButton", () => {
     })
   })
 
+  describe("for a lot that has ended while its sale is still open", () => {
+    it("does not display the Bid button", async () => {
+      const { toJSON } = await renderWithWrappers(
+        <TestWrapper auctionState={AuctionTimerState.CLOSED} />
+      )
+
+      await resolveMostRecentRelayOperation(mockEnvironment, {
+        Artwork: () => ArtworkFromTimedAuctionRegistrationOpen,
+        Me: () => meFixture,
+      })
+
+      expect(screen.queryByText("Bid")).not.toBeOnTheScreen()
+      expect(toJSON()).toBeNull()
+    })
+
+    it("does not display the Bid button when the lot has ended but the timer has not caught up", async () => {
+      const artwork = merge({}, ArtworkFromTimedAuctionRegistrationOpen, {
+        saleArtwork: { endedAt: "2019-08-14T12:00:00+00:00" },
+      })
+
+      const { toJSON } = await renderWithWrappers(
+        <TestWrapper auctionState={AuctionTimerState.CLOSING} />
+      )
+
+      await resolveMostRecentRelayOperation(mockEnvironment, {
+        Artwork: () => artwork,
+        Me: () => meFixture,
+      })
+
+      expect(screen.queryByText("Bid")).not.toBeOnTheScreen()
+      expect(toJSON()).toBeNull()
+    })
+  })
+
+  describe("for a lot without a sale artwork", () => {
+    it("does not display the Bid button", async () => {
+      const artwork = { ...ArtworkFromTimedAuctionRegistrationOpen, saleArtwork: null }
+
+      const { toJSON } = await renderWithWrappers(
+        <TestWrapper auctionState={AuctionTimerState.CLOSING} />
+      )
+
+      await resolveMostRecentRelayOperation(mockEnvironment, {
+        Artwork: () => artwork,
+        Me: () => meFixture,
+      })
+
+      expect(toJSON()).toBeNull()
+    })
+  })
+
   describe("for auction preview", () => {
     it("and not registered bidder", async () => {
       await renderWithWrappers(<TestWrapper auctionState={AuctionTimerState.PREVIEW} />)
