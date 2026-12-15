@@ -213,7 +213,6 @@ import { SalesActiveBidsScreenQuery } from "app/Scenes/Sales/Components/SalesAct
 import { SalesAuctionsOverviewScreenQuery } from "app/Scenes/Sales/Components/SalesAuctionsOverview"
 import { SalesLatestAuctionResultsScreenQuery } from "app/Scenes/Sales/Components/SalesLatestAuctionResults"
 import { SalesScreen } from "app/Scenes/Sales/Sales"
-import { SavedArtworks } from "app/Scenes/SavedArtworks/SavedArtworks"
 import { AlertArtworks } from "app/Scenes/SavedSearchAlert/AlertArtworks"
 import {
   EditSavedSearchAlertDetailsScreenQuery,
@@ -678,12 +677,10 @@ export const routeScreens: RouteScreens = {
     Component: AlertArtworks,
   },
   FollowedArtists: {
-    Component: SavedArtworks,
-    queries: [artworkListsQuery],
-    prepareVariables: [() => artworkListVariables],
+    Component: Favorites,
   },
   SavedArtworks: {
-    Component: SavedArtworks,
+    Component: Favorites,
     queries: [artworkListsQuery],
     prepareVariables: [() => artworkListVariables],
   },
