@@ -3965,11 +3965,6 @@ type ArtnetArtwork {
   description: String
 
   """
-  Where Artnet probably does not hold what this record says it does, judged per field by the latest push that asserted it. Null once every field's latest push has come back cleanly.
-  """
-  drift: ArtnetDrift
-
-  """
   Artnet's Exclude Artwork? setting: true keeps the artwork off the artists and artworks tabs of the member site. It still shows under any exhibition or art fair it is assigned to.
   """
   excludeFromAllArtworks: Boolean
@@ -4021,6 +4016,11 @@ type ArtnetArtwork {
   Whether the artwork is published on Artnet.
   """
   published: Boolean
+
+  """
+  What went wrong, or may have, with changes pushed to Artnet for this artwork and is still open, oldest first. Empty when every push landed.
+  """
+  pushIssues: [ArtnetPushIssue]
   updatedAt(
     format: String
 
@@ -4029,63 +4029,6 @@ type ArtnetArtwork {
     """
     timezone: String
   ): String
-}
-
-"""
-An artwork Artnet probably does not hold what Gravity says it does, and every push still unaccounted for. Gravity records a push the moment Artnet accepts it, before Artnet has done the work, so a push Artnet rejected, never answered for, or that Gravity gave up on leaves the two disagreeing with nothing on the artwork to say so.
-"""
-type ArtnetArtworkDrift {
-  """
-  Gravity's mirror of what Artnet holds for this artwork.
-  """
-  artnetArtworkID: String!
-
-  """
-  Artnet's own id for the artwork. Null when the Create that would have linked it never came back.
-  """
-  artnetID: String
-
-  """
-  The Gravity artwork the drifted record belongs to.
-  """
-  artwork: Artwork
-
-  """
-  One entry per push still unaccounted for, most recent first. Artnet attaches its messages to a push rather than to a field, so every field that push carried is listed together.
-  """
-  issues: [ArtnetDriftIssue]
-}
-
-"""
-A connection to a list of items.
-"""
-type ArtnetArtworkDriftConnection {
-  """
-  A list of edges.
-  """
-  edges: [ArtnetArtworkDriftEdge]
-  pageCursors: PageCursors!
-
-  """
-  Information to aid in pagination.
-  """
-  pageInfo: PageInfo!
-  totalCount: Int
-}
-
-"""
-An edge in a connection.
-"""
-type ArtnetArtworkDriftEdge {
-  """
-  A cursor for use in pagination
-  """
-  cursor: String!
-
-  """
-  The item at the end of the edge
-  """
-  node: ArtnetArtworkDrift
 }
 
 """
@@ -4145,56 +4088,60 @@ enum ArtnetArtworkImageStatus {
 }
 
 """
-Where Artnet probably does not hold what this record says it does. Gravity records a push the moment Artnet accepts it, before Artnet has done the work, so a push Artnet rejected, never answered for, or that Gravity gave up on leaves the two disagreeing. Null once every field's latest push has come back cleanly; nothing else acknowledges these.
+An artwork with open Artnet push issues.
 """
-type ArtnetDrift {
+type ArtnetArtworkPushIssues {
   """
-  One entry per push still unaccounted for, most recent first. Artnet attaches its messages to a push rather than to a field, so every field that push carried is listed together.
+  Gravity's mirror of what Artnet holds for this artwork.
   """
-  issues: [ArtnetDriftIssue]
+  artnetArtworkID: String!
+
+  """
+  Artnet's own id for the artwork. Null when the Create that would have linked it did not go through.
+  """
+  artnetID: String
+
+  """
+  The Gravity artwork the issues belong to.
+  """
+  artwork: Artwork
+
+  """
+  The artwork's open issues, oldest first.
+  """
+  issues: [ArtnetPushIssue]
 }
 
 """
-One push to Artnet that is still unaccounted for, and the fields it asserted. Artnet reports no severity and no failure state — work that went wrong comes back complete, carrying messages — so an issue says the push has not been shown to have landed, not that it failed.
+A connection to a list of items.
 """
-type ArtnetDriftIssue {
+type ArtnetArtworkPushIssuesConnection {
   """
-  The operation sent: Create, Edit, Delete, Publish or Unpublish.
+  A list of edges.
   """
-  actionType: String
+  edges: [ArtnetArtworkPushIssuesEdge]
+  pageCursors: PageCursors!
 
   """
-  What this push asserted that Artnet is not known to hold: `title`, `mediums`, `price`, `images`, `published` and so on. A later push carrying the same field is what clears it, so a clean edit of one field never speaks for another.
+  Information to aid in pagination.
   """
-  fields: [String]
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+An edge in a connection.
+"""
+type ArtnetArtworkPushIssuesEdge {
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
 
   """
-  True when Gravity stopped asking how the push turned out, so the outcome is unknown rather than bad.
+  The item at the end of the edge
   """
-  gaveUp: Boolean
-
-  """
-  What Artnet said about the push, verbatim, plus Gravity's own reason when it gave up. A message can be a warning about work that still succeeded, such as an image Artnet could not add to an artwork it did create. Empty when Artnet never answered at all.
-  """
-  messages: [String]
-  occurredAt(
-    format: String
-
-    """
-    A tz database time zone, otherwise falls back to "X-TIMEZONE" header. See http://www.iana.org/time-zones, https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
-    """
-    timezone: String
-  ): String
-
-  """
-  Gravity's ledger row for this push.
-  """
-  pushTaskID: String
-
-  """
-  True when Artnet never reported an outcome and nothing is left to ask it, so what it did with the push is unknown.
-  """
-  unconfirmed: Boolean
+  node: ArtnetArtworkPushIssues
 }
 
 """
@@ -4410,6 +4357,99 @@ enum ArtnetImportState {
   FINALIZING
   PENDING
   PROCESSING
+}
+
+"""
+Something that went wrong, or may have, when a change was pushed to Artnet. An issue stays open until a later push of the same field lands, it is retried, or it is dismissed.
+"""
+type ArtnetPushIssue {
+  """
+  The operation that raised the issue: Create, Edit, Delete, Publish or Unpublish.
+  """
+  actionType: String!
+
+  """
+  The ArtnetArtworkImage the issue is about, when Artnet's message named one.
+  """
+  artnetArtworkImageID: String
+
+  """
+  What the push sent to Artnet for this field, in Artnet's own shape. Null for an issue about images or the whole record.
+  """
+  attemptedValue: JSON
+
+  """
+  Gravity's classification of what Artnet said, such as `image_too_small`, `invalid_year`, `publish_requires_image`, `create_failed` or `outcome_unknown`. `unrecognized` when Artnet said something Gravity has no classification for.
+  """
+  code: String!
+
+  """
+  What the issue is about. Null when it is about the whole record, such as a Create or a Delete that did not go through.
+  """
+  field: ArtnetPushIssueField
+
+  """
+  A globally unique ID.
+  """
+  id: ID!
+
+  """
+  A type-specific ID likely used as a database ID.
+  """
+  internalID: ID!
+
+  """
+  Whether `retryArtnetPushIssue` can push what this issue is about again.
+  """
+  isRetryable: Boolean!
+
+  """
+  Artnet's own message with any image URL removed, or Gravity's reason for giving up.
+  """
+  message: String!
+  occurredAt(
+    format: String
+
+    """
+    A tz database time zone, otherwise falls back to "X-TIMEZONE" header. See http://www.iana.org/time-zones, https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+    """
+    timezone: String
+  ): String
+  severity: ArtnetPushIssueSeverity!
+}
+
+enum ArtnetPushIssueField {
+  ARTIST
+  AVAILABILITY
+  DESCRIPTION
+  DIMENSIONS
+  EDITIONS
+  EDITION_LABEL
+  EXCLUDE_FROM_ALL_ARTWORKS
+  IMAGES
+  MATERIALS
+  MEDIUMS
+  PRICE
+  PUBLISHED
+  TITLE
+  YEAR
+}
+
+enum ArtnetPushIssueSeverity {
+  """
+  Artnet did not apply what was pushed.
+  """
+  ERROR
+
+  """
+  Gravity stopped asking how the push turned out, so whether Artnet applied it is not known.
+  """
+  UNKNOWN
+
+  """
+  Artnet applied the push but left something out, such as an image it could not download or a medium it does not know.
+  """
+  WARNING
 }
 
 """
@@ -18421,6 +18461,38 @@ type DislikeArtworkPayload {
   me: Me!
 }
 
+type DismissArtnetPushIssueFailure {
+  mutationError: GravityMutationError
+}
+
+input DismissArtnetPushIssueMutationInput {
+  clientMutationId: String
+
+  """
+  The ID of the ArtnetPushIssue.
+  """
+  id: String!
+}
+
+type DismissArtnetPushIssueMutationPayload {
+  """
+  On success: the ArtnetArtwork with its remaining open issues. On error: the error that occurred.
+  """
+  artnetArtworkOrError: DismissArtnetPushIssueResponseOrError
+  clientMutationId: String
+}
+
+union DismissArtnetPushIssueResponseOrError =
+    DismissArtnetPushIssueFailure
+  | DismissArtnetPushIssueSuccess
+
+type DismissArtnetPushIssueSuccess {
+  """
+  The ArtnetArtwork the issue belonged to, without it among its `pushIssues`.
+  """
+  artnetArtwork: ArtnetArtwork
+}
+
 type DismissArtworkDuplicatePairFailure {
   mutationError: GravityMutationError
 }
@@ -28151,6 +28223,13 @@ type Mutation {
   dislikeArtwork(input: DislikeArtworkInput!): DislikeArtworkPayload
 
   """
+  Dismisses an Artnet push issue so it is no longer listed as open. Nothing is pushed to Artnet. Dismissing an issue that is already closed does nothing.
+  """
+  dismissArtnetPushIssue(
+    input: DismissArtnetPushIssueMutationInput!
+  ): DismissArtnetPushIssueMutationPayload
+
+  """
   Dismiss an artwork duplicate pair
   """
   dismissArtworkDuplicatePair(
@@ -28465,6 +28544,13 @@ type Mutation {
   Request price estimate of an artwork
   """
   requestPriceEstimate(input: RequestPriceEstimateInput!): RequestPriceEstimatePayload
+
+  """
+  Pushes again what an Artnet push issue is about: the field from inventory, the image, the publish state, the Delete, or the Create for an artwork Artnet never made. The issue is closed as retried, and the new push raises its own issue if it fails too. Fails when the issue is closed, is not `isRetryable`, or there turned out to be nothing to send. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
+  """
+  retryArtnetPushIssue(
+    input: RetryArtnetPushIssueMutationInput!
+  ): RetryArtnetPushIssueMutationPayload
 
   """
   Save (or remove) an artwork to (from) a users default collection.
@@ -30564,14 +30650,14 @@ type Partner implements Node {
   ): ArtistsWithAlertCountsConnection
 
   """
-  The partner's artworks whose pushes to Artnet did not land. Computed from Gravity's push ledger on every request rather than stored, so an entry drops off as soon as a later push carrying the same field comes back cleanly — there is no flag to acknowledge. `totalCount` is the number of artworks outstanding, not the number of issues.
+  The partner's artworks with open Artnet push issues, most recently affected first. `totalCount` is the number of artworks, not the number of issues.
   """
-  artnetArtworkDriftsConnection(
+  artnetPushIssuesConnection(
     after: String
     before: String
     first: Int
     last: Int
-  ): ArtnetArtworkDriftConnection
+  ): ArtnetArtworkPushIssuesConnection
 
   """
   Whether ArtOS uses this partner’s grants. Only for a single partner: null anywhere under a list, such as artworks { partner }. Requires access to the partner’s grants; null with an error when that’s refused.
@@ -38117,6 +38203,38 @@ type ResizedImageUrl {
   srcSet: String!
   url: String!
   width: Int
+}
+
+type RetryArtnetPushIssueFailure {
+  mutationError: GravityMutationError
+}
+
+input RetryArtnetPushIssueMutationInput {
+  clientMutationId: String
+
+  """
+  The ID of the ArtnetPushIssue.
+  """
+  id: String!
+}
+
+type RetryArtnetPushIssueMutationPayload {
+  """
+  On success: the ArtnetArtwork with its remaining open issues. On error: the error that occurred.
+  """
+  artnetArtworkOrError: RetryArtnetPushIssueResponseOrError
+  clientMutationId: String
+}
+
+union RetryArtnetPushIssueResponseOrError =
+    RetryArtnetPushIssueFailure
+  | RetryArtnetPushIssueSuccess
+
+type RetryArtnetPushIssueSuccess {
+  """
+  The ArtnetArtwork the retry was pushed for. After a failed Create this is a new ArtnetArtwork replacing the old one.
+  """
+  artnetArtwork: ArtnetArtwork
 }
 
 input S3LocationInput {
