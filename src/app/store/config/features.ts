@@ -81,11 +81,6 @@ export const features = {
     showInDevMenu: true,
     echoFlagKey: "AREnabledDiscoverDailyNegativeSignals",
   },
-  AREnablePartnerOffer: {
-    description: "Enable partner offer content in the app",
-    readyForRelease: true,
-    echoFlagKey: "AREnablePartnerOffer",
-  },
   AREnableExpiredPartnerOffers: {
     description: "Enable expired partner offers handling",
     readyForRelease: true,

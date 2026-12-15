@@ -13,13 +13,12 @@ export const ProgressiveOnboardingSignalInterest: React.FC<React.PropsWithChildr
     sessionState: { isReady },
   } = GlobalStore.useAppState((state) => state.progressiveOnboarding)
   const isFocused = useIsFocused()
-  const isPartnerOfferEnabled = useFeatureFlag("AREnablePartnerOffer")
   const progressiveOnboardingAlerts = useFeatureFlag("AREnableProgressiveOnboardingAlerts")
 
   return (
     <OnboardingPopover
       id={PROGRESSIVE_ONBOARDING_SIGNAL_INTEREST}
-      when={!!isPartnerOfferEnabled && !!progressiveOnboardingAlerts && !!isReady && isFocused}
+      when={!!progressiveOnboardingAlerts && !!isReady && isFocused}
       delay={200}
       placement="top"
       title={

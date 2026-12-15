@@ -1,11 +1,4 @@
-import {
-  Flex,
-  Screen,
-  Spacer,
-  Spinner,
-  Tabs,
-  useSpace,
-} from "@artsy/palette-mobile"
+import { Flex, Screen, Spacer, Spinner, Tabs, useSpace } from "@artsy/palette-mobile"
 import { ArtworkListsQuery, ArtworkListsQuery$data } from "__generated__/ArtworkListsQuery.graphql"
 import { ArtworkLists_collectionsConnection$key } from "__generated__/ArtworkLists_collectionsConnection.graphql"
 import { ArtworkLists_savedArtworksList$key } from "__generated__/ArtworkLists_savedArtworksList.graphql"
@@ -15,7 +8,6 @@ import { SavesTabHeader } from "app/Scenes/ArtworkLists/SavesTabHeader"
 import { useArtworkListsColCount } from "app/Scenes/ArtworkLists/useArtworkListsColCount"
 import { SavesHeader } from "app/Scenes/Favorites/Components/SavesHeader"
 import { extractNodes } from "app/utils/extractNodes"
-import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { withSuspense } from "app/utils/hooks/withSuspense"
 import { compact } from "lodash"
 import { useState } from "react"
@@ -75,8 +67,6 @@ const ArtworkListsContent: React.FC<ArtworkListsContentProps & ArtworkListsProps
 
   const artworksList = [savedArtworksArtworkList, ...customArtworkLists]
 
-  const isPartnerOfferEnabled = useFeatureFlag("AREnablePartnerOffer")
-
   const handleLoadMore = () => {
     if (!hasNext || isLoadingNext) {
       return
@@ -127,7 +117,7 @@ const ArtworkListsContent: React.FC<ArtworkListsContentProps & ArtworkListsProps
         keyExtractor={(item) => item.key}
         onEndReached={handleLoadMore}
         ListFooterComponent={() => (!!hasNext ? <LoadingIndicator /> : <Spacer x={2} />)}
-        ListHeaderComponent={isPartnerOfferEnabled ? <SavesTabHeader /> : undefined}
+        ListHeaderComponent={<SavesTabHeader />}
         refreshControl={
           <RefreshControl
             onRefresh={handleRefresh}
@@ -156,9 +146,7 @@ const ArtworkListsContent: React.FC<ArtworkListsContentProps & ArtworkListsProps
           <Spacer y={2} />
         )
       }
-      ListHeaderComponent={
-        isPartnerOfferEnabled ? isFavorites ? <SavesHeader /> : <SavesTabHeader /> : undefined
-      }
+      ListHeaderComponent={isFavorites ? <SavesHeader /> : <SavesTabHeader />}
       refreshControl={
         <RefreshControl
           onRefresh={handleRefresh}
