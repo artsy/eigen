@@ -24,9 +24,6 @@ jest.mock("app/system/notifications/getNotificationsPermissions", () => ({
 }))
 
 jest.mock("lodash/debounce", () => jest.fn())
-jest.mock("app/utils/hooks/useFeatureFlag", () => ({
-  useFeatureFlag: () => false,
-}))
 
 describe(SwitchMenu, () => {
   it("title is set to mono100 when enabled", async () => {

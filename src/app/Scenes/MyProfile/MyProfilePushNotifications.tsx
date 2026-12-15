@@ -16,7 +16,6 @@ import {
   getNotificationPermissionsStatus,
   PushAuthorizationStatus,
 } from "app/system/notifications/getNotificationsPermissions"
-import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { withSuspense } from "app/utils/hooks/withSuspense"
 import { requestSystemPermissions } from "app/utils/requestPushNotificationsPermission"
 import { ProvideScreenTrackingWithCohesionSchema } from "app/utils/track"
@@ -290,10 +289,6 @@ const Content: React.FC<ContentProps> = (props) => {
     notificationAuthorizationStatus,
   } = props
 
-  const enablePartnerOffersNotificationSwitch = useFeatureFlag(
-    "AREnablePartnerOffersNotificationSwitch"
-  )
-
   return (
     <Flex
       opacity={notificationAuthorizationStatus === PushAuthorizationStatus.Authorized ? 1 : 0.5}
@@ -302,22 +297,20 @@ const Content: React.FC<ContentProps> = (props) => {
       }
     >
       <Join separator={<Separator my={1} />}>
-        {!!enablePartnerOffersNotificationSwitch && (
-          <NotificationPermissionsBox title="Gallery Offers" isLoading={isLoading}>
-            <SwitchMenu
-              title={NOTIFICATION_SETTINGS.receivePartnerOfferNotification.title}
-              description={NOTIFICATION_SETTINGS.receivePartnerOfferNotification.description}
-              value={!!userNotificationSettings.receivePartnerOfferNotification}
-              disabled={isLoading}
-              onChange={(value) => {
-                handleUpdateUserNotificationSettings(
-                  NOTIFICATION_SETTINGS.receivePartnerOfferNotification.key,
-                  value
-                )
-              }}
-            />
-          </NotificationPermissionsBox>
-        )}
+        <NotificationPermissionsBox title="Gallery Offers" isLoading={isLoading}>
+          <SwitchMenu
+            title={NOTIFICATION_SETTINGS.receivePartnerOfferNotification.title}
+            description={NOTIFICATION_SETTINGS.receivePartnerOfferNotification.description}
+            value={!!userNotificationSettings.receivePartnerOfferNotification}
+            disabled={isLoading}
+            onChange={(value) => {
+              handleUpdateUserNotificationSettings(
+                NOTIFICATION_SETTINGS.receivePartnerOfferNotification.key,
+                value
+              )
+            }}
+          />
+        </NotificationPermissionsBox>
         <NotificationPermissionsBox title="Purchase Updates" isLoading={isLoading}>
           <SwitchMenu
             title={NOTIFICATION_SETTINGS.receivePurchaseNotification.title}
