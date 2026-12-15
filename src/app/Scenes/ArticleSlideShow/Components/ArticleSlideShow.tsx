@@ -11,6 +11,7 @@ import { goBack } from "app/system/navigation/navigate"
 import { compact } from "lodash"
 import { MotiView } from "moti"
 import { useMemo, useState } from "react"
+import { LayoutChangeEvent } from "react-native"
 import { graphql, useFragment } from "react-relay"
 
 const TITLE_MIN_HEIGHT = 140
@@ -22,6 +23,7 @@ interface ArticleSlideShowProps {
 
 export const ArticleSlideShow: React.FC<ArticleSlideShowProps> = ({ article, coverId }) => {
   const [currentSlide, setCurrentSlide] = useState<null | number>(null)
+  const [listHeight, setListHeight] = useState(0)
   const { width } = useScreenDimensions()
   const data = useFragment(fragment, article)
 
@@ -38,7 +40,8 @@ export const ArticleSlideShow: React.FC<ArticleSlideShowProps> = ({ article, cov
     }
   })
 
-  const currentIndex = currentSlide ?? initialCursor
+  // Start at the first slide when the cover isn't in the list (e.g. opened without a coverId)
+  const currentIndex = currentSlide ?? Math.max(initialCursor, 0)
   const currentFigure = figures[currentIndex]
 
   if (!data) {
@@ -51,6 +54,12 @@ export const ArticleSlideShow: React.FC<ArticleSlideShowProps> = ({ article, cov
       if (!!index && currentSlide !== index) {
         setCurrentSlide(index)
       }
+    }
+  }
+
+  const handleListLayout = ({ nativeEvent }: LayoutChangeEvent) => {
+    if (nativeEvent.layout.height !== listHeight) {
+      setListHeight(nativeEvent.layout.height)
     }
   }
 
@@ -78,33 +87,42 @@ export const ArticleSlideShow: React.FC<ArticleSlideShowProps> = ({ article, cov
         </Touchable>
       </Flex>
 
-      <Flex flexDirection="row" flex={1}>
-        <FlashList
-          accessibilityLabel="Image and description rail"
-          data={figures}
-          horizontal
-          keyExtractor={({ id }) => `ArticleSlideShowItem-${id}`}
-          snapToInterval={width}
-          pagingEnabled
-          initialScrollIndex={currentIndex}
-          viewabilityConfig={{
-            waitForInteraction: true,
-            itemVisiblePercentThreshold: 55,
-          }}
-          onViewableItemsChanged={onViewableItemsChanged}
-          renderItem={({ item, index }) => {
-            return (
-              <Flex flex={1} width={width}>
-                <ArticleSlideShowImage figure={item} />
+      <Flex
+        flexDirection="row"
+        flex={1}
+        onLayout={handleListLayout}
+        testID="slideshow-list-container"
+      >
+        {listHeight > 0 && (
+          <FlashList
+            accessibilityLabel="Image and description rail"
+            data={figures}
+            horizontal
+            keyExtractor={({ id }) => `ArticleSlideShowItem-${id}`}
+            snapToInterval={width}
+            pagingEnabled
+            initialScrollIndex={currentIndex}
+            viewabilityConfig={{
+              waitForInteraction: true,
+              itemVisiblePercentThreshold: 55,
+            }}
+            onViewableItemsChanged={onViewableItemsChanged}
+            renderItem={({ item, index }) => {
+              // Horizontal FlashList cells don't stretch to the list's size, so a `flex={1}` slide
+              // measures 0 wide: every slide (and its full-size image) then renders at once.
+              return (
+                <Flex width={width} height={listHeight} testID="slideshow-slide">
+                  <ArticleSlideShowImage figure={item} />
 
-                <Flex p={4} flexDirection="row" alignItems="center" justifyContent="space-between">
-                  <ArticleSlideShowCaption figure={item} />
-                  <Text>{`${index + 1} of ${figures.length}`}</Text>
+                  <Flex p={4} flexDirection="row" alignItems="center" justifyContent="space-between">
+                    <ArticleSlideShowCaption figure={item} />
+                    <Text>{`${index + 1} of ${figures.length}`}</Text>
+                  </Flex>
                 </Flex>
-              </Flex>
-            )
-          }}
-        />
+              )
+            }}
+          />
+        )}
       </Flex>
     </Flex>
   )

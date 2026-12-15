@@ -21,8 +21,7 @@ export const ArticleSlideShowImage: React.FC<ArticleSlideShowImageProps> = ({ fi
       return null
     }
 
-    const image = data.image
-    return sizeToFit({ width: image.width ?? 0, height: image.height ?? 0 }, viewSize)
+    return getSlideImageSize(data.image, viewSize)
   }, [data, viewSize])
 
   if (
@@ -55,7 +54,7 @@ export const ArticleSlideShowImage: React.FC<ArticleSlideShowImageProps> = ({ fi
       onLayout={handleLayout}
       testID="image-container"
     >
-      {viewSize.height === 0 ? (
+      {viewSize.height === 0 || viewSize.width === 0 ? (
         <Spinner />
       ) : (
         <Image
@@ -99,3 +98,33 @@ const fragment = graphql`
     }
   }
 `
+
+interface Size {
+  width: number
+  height: number
+}
+
+const isValidLength = (value?: number | null): value is number =>
+  typeof value === "number" && Number.isFinite(value) && value > 0
+
+/**
+ * Some article images come without `width`/`height`. Fall back to their aspect ratio, and failing
+ * that fill the slide (the image is drawn with `resizeMode="contain"`), so the image never gets a
+ * zero, negative or NaN size.
+ */
+export const getSlideImageSize = (
+  image: { width?: number | null; height?: number | null; aspectRatio?: number | null },
+  container: Size
+): Size => {
+  let imageSize: Size = container
+
+  if (isValidLength(image.width) && isValidLength(image.height)) {
+    imageSize = { width: image.width, height: image.height }
+  } else if (isValidLength(image.aspectRatio)) {
+    imageSize = { width: container.width, height: container.width / image.aspectRatio }
+  }
+
+  const size = sizeToFit(imageSize, container)
+
+  return isValidLength(size.width) && isValidLength(size.height) ? size : container
+}
