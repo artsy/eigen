@@ -1,11 +1,4 @@
-import {
-  Flex,
-  Screen,
-  Spacer,
-  Spinner,
-  Tabs,
-  useSpace,
-} from "@artsy/palette-mobile"
+import { Flex, Screen, Spacer, Spinner, Tabs, useSpace } from "@artsy/palette-mobile"
 import { ArtworkListsQuery, ArtworkListsQuery$data } from "__generated__/ArtworkListsQuery.graphql"
 import { ArtworkLists_collectionsConnection$key } from "__generated__/ArtworkLists_collectionsConnection.graphql"
 import { ArtworkLists_savedArtworksList$key } from "__generated__/ArtworkLists_savedArtworksList.graphql"
@@ -73,7 +66,6 @@ const ArtworkListsContent: React.FC<ArtworkListsContentProps & ArtworkListsProps
   const customArtworkLists = extractNodes(data.me?.customArtworkLists)
 
   const artworksList = [savedArtworksArtworkList, ...customArtworkLists]
-
 
   const handleLoadMore = () => {
     if (!hasNext || isLoadingNext) {
