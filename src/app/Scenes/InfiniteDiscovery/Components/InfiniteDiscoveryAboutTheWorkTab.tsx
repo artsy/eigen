@@ -11,7 +11,7 @@ import {
   Tabs,
   Text,
 } from "@artsy/palette-mobile"
-import { useBottomSheet } from "@gorhom/bottom-sheet"
+import { BottomSheetScrollView, useBottomSheet } from "@gorhom/bottom-sheet"
 import { InfiniteDiscoveryAboutTheWorkTabQuery } from "__generated__/InfiniteDiscoveryAboutTheWorkTabQuery.graphql"
 import { InfiniteDiscoveryAboutTheWorkTab_artwork$key } from "__generated__/InfiniteDiscoveryAboutTheWorkTab_artwork.graphql"
 import { MyProfileEditModal_me$key } from "__generated__/MyProfileEditModal_me.graphql"
@@ -28,6 +28,7 @@ import { RouterLink } from "app/system/navigation/RouterLink"
 import { Sentinel } from "app/utils/Sentinel"
 import { useCollectorSignal } from "app/utils/artwork/useCollectorSignal"
 import { withSuspense } from "app/utils/hooks/withSuspense"
+import { Platform } from "react-native"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 
 interface AboutTheWorkTabProps {
@@ -60,7 +61,7 @@ export const AboutTheWorkTab: React.FC<AboutTheWorkTabProps> = ({ artwork, me })
     collapse()
   }
 
-  return (
+  const content = (
     <Tabs.ScrollView contentContainerStyle={{ marginHorizontal: 0 }}>
       <AnalyticsContextProvider
         contextModule={ContextModule.infiniteDiscoveryDrawer}
@@ -175,10 +176,30 @@ export const AboutTheWorkTab: React.FC<AboutTheWorkTabProps> = ({ artwork, me })
           </Flex>
         </Flex>
 
-        <Spacer y={12} />
-        <Spacer y={6} />
+        {Platform.OS === "ios" ? (
+          <>
+            <Spacer y={12} />
+            <Spacer y={6} />
+          </>
+        ) : (
+          // On Android the footer inset comes from BottomSheetScrollView below
+          <Spacer y={2} />
+        )}
       </AnalyticsContextProvider>
     </Tabs.ScrollView>
+  )
+
+  if (Platform.OS === "ios") {
+    return content
+  }
+
+  // Android: the sheet's pan gesture swallows scrolls on a plain ScrollView inside it, so wrap it
+  // in BottomSheetScrollView (same as MoreWorksTab), and pad the content by the measured height of
+  // the sticky price/CTA footer so the Gallery section can scroll clear of it.
+  return (
+    <BottomSheetScrollView testID="about-the-work-scroll-view" enableFooterMarginAdjustment>
+      {content}
+    </BottomSheetScrollView>
   )
 }
 
