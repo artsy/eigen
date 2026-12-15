@@ -1448,12 +1448,13 @@ describe("artsy.net routes", () => {
     })
   })
 
-  it("routes /framed/:year/stories to a web view that fills the screen", () => {
+  it("routes /framed/:year/stories to a modal web view, without the tab bar", () => {
     expect(matchRoute("/framed/2026/stories")).toEqual({
-      module: "ReactWebView",
+      module: "ModalWebView",
       params: {
+        alwaysPresentModally: true,
         ignoreBottomSafeArea: true,
-        isPresentedModally: false,
+        isPresentedModally: true,
         url: "/framed/2026/stories",
       },
       type: "match",
