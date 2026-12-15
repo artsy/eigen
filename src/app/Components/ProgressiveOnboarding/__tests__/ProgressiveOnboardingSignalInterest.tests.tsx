@@ -42,7 +42,6 @@ describe("ProgressiveOnboardingSignalInterest", () => {
 
   beforeEach(() => {
     mockUseIsFocusedMock.mockReturnValue(true)
-    __globalStoreTestUtils__?.injectFeatureFlags({ AREnablePartnerOffer: true })
     __globalStoreTestUtils__?.injectState({
       progressiveOnboarding: { sessionState: { isReady: false } },
     })
