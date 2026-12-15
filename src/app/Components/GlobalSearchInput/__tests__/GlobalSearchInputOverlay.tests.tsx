@@ -1,13 +1,16 @@
 import { OwnerType } from "@artsy/cohesion"
 import { PortalHost } from "@gorhom/portal"
-import { fireEvent, screen } from "@testing-library/react-native"
+import { fireEvent, screen, waitFor, within } from "@testing-library/react-native"
 import { GlobalSearchInputOverlay } from "app/Components/GlobalSearchInput/GlobalSearchInputOverlay"
 import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
 import { useExperimentFlag } from "app/system/flags/hooks/useExperimentFlag"
 import { navigate } from "app/system/navigation/navigate"
+import { getMockRelayEnvironment } from "app/system/relay/defaultEnvironment"
 import { useEnableArtAssistant } from "app/utils/hooks/useEnableArtAssistant"
+import { useEnableAskArtAssistantFloatingButton } from "app/utils/hooks/useEnableAskArtAssistantFloatingButton"
 import { mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
+import { resolveMostRecentRelayOperation } from "app/utils/tests/resolveMostRecentRelayOperation"
 
 jest.mock("app/system/flags/hooks/useExperimentFlag", () => ({
   useExperimentFlag: jest.fn(),
@@ -17,12 +20,22 @@ jest.mock("app/utils/hooks/useEnableArtAssistant", () => ({
   useEnableArtAssistant: jest.fn(),
 }))
 
+jest.mock("app/utils/hooks/useEnableAskArtAssistantFloatingButton", () => ({
+  useEnableAskArtAssistantFloatingButton: jest.fn(),
+}))
+
 jest.mock("app/utils/hooks/useSelectedTab", () => ({
   useSelectedTab: jest.fn().mockReturnValue("home"),
 }))
 
 jest.mock("app/system/navigation/navigate", () => ({
   navigate: jest.fn(),
+}))
+
+// Reanimated's test mock doesn't run the button's animations, so assert on the hook's inputs
+const mockHideOnScroll = { onScroll: jest.fn(), reset: jest.fn() }
+jest.mock("app/utils/hooks/useHideOnScroll", () => ({
+  useHideOnScroll: () => ({ isVisible: { get: () => true }, ...mockHideOnScroll }),
 }))
 
 const renderOverlay = (props: { hideModal?: () => void } = {}) =>
@@ -38,11 +51,19 @@ const renderOverlay = (props: { hideModal?: () => void } = {}) =>
     { includeNavigation: true }
   )
 
+const mockAskArtAssistantButton = (enabled: boolean) => {
+  jest.mocked(useEnableAskArtAssistantFloatingButton).mockReturnValue(enabled)
+}
+
+const typeQuery = (query: string) =>
+  fireEvent.changeText(screen.getByLabelText("Search artists, artworks, galleries etc."), query)
+
 describe("GlobalSearchInputOverlay", () => {
   const mockUseExperimentFlag = useExperimentFlag as jest.Mock
 
   beforeEach(() => {
     jest.clearAllMocks()
+    mockAskArtAssistantButton(false)
     jest.mocked(useEnableArtAssistant).mockReturnValue(false)
     __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtsyLens: true })
   })
@@ -146,6 +167,7 @@ describe("GlobalSearchInputOverlay", () => {
 describe("GlobalSearchInputOverlay — Art Assistant entry point", () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockAskArtAssistantButton(false)
     jest.mocked(useExperimentFlag).mockReturnValue(false)
     jest.mocked(useEnableArtAssistant).mockReturnValue(true)
   })
@@ -186,6 +208,122 @@ describe("GlobalSearchInputOverlay — Art Assistant entry point", () => {
       context_screen_owner_type: "home",
       destination_screen_owner_type: "artAssistant",
       type: "icon",
+    })
+  })
+})
+
+describe("GlobalSearchInputOverlay — Ask Art Assistant floating button", () => {
+  const BUTTON_TEST_ID = "ask-art-assistant-floating-button"
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    jest.mocked(useExperimentFlag).mockReturnValue(false)
+    jest.mocked(useEnableArtAssistant).mockReturnValue(true)
+  })
+
+  describe("when the flag is off", () => {
+    beforeEach(() => {
+      mockAskArtAssistantButton(false)
+    })
+
+    it("doesn't show the button while the user types", async () => {
+      await renderOverlay()
+
+      await typeQuery("banksy")
+
+      expect(screen.queryByTestId(BUTTON_TEST_ID)).not.toBeOnTheScreen()
+    })
+  })
+
+  describe("when the flag is on", () => {
+    beforeEach(() => {
+      mockAskArtAssistantButton(true)
+    })
+
+    it("doesn't show the button before the query is long enough to search", async () => {
+      await renderOverlay()
+
+      expect(screen.queryByTestId(BUTTON_TEST_ID)).not.toBeOnTheScreen()
+
+      await typeQuery(" b ")
+
+      expect(screen.queryByTestId(BUTTON_TEST_ID)).not.toBeOnTheScreen()
+    })
+
+    it("shows the button with the trimmed query once the user starts searching", async () => {
+      await renderOverlay()
+
+      await typeQuery(" Blue paintings with a dog ")
+
+      expect(screen.getByTestId(BUTTON_TEST_ID)).toBeOnTheScreen()
+      expect(screen.getByText("“Blue paintings with a dog”")).toBeOnTheScreen()
+    })
+
+    it("hides the Art Assistant icon next to the input while the button shows", async () => {
+      await renderOverlay()
+
+      expect(screen.getByTestId("art-assistant-search-overlay-button")).toBeOnTheScreen()
+
+      await typeQuery("banksy")
+
+      expect(screen.queryByTestId("art-assistant-search-overlay-button")).not.toBeOnTheScreen()
+    })
+
+    it("keeps the overlay open, so closing Art Assistant comes back to the search", async () => {
+      const hideModal = jest.fn()
+
+      await renderOverlay({ hideModal })
+
+      await typeQuery("Blue paintings with a dog")
+      await fireEvent.press(screen.getByTestId(BUTTON_TEST_ID))
+
+      expect(navigate).toHaveBeenCalledWith("/art-assistant", expect.anything())
+      expect(hideModal).not.toHaveBeenCalled()
+      expect(screen.getByTestId(BUTTON_TEST_ID)).toBeOnTheScreen()
+    })
+
+    it("brings the button back when the user changes the query", async () => {
+      await renderOverlay()
+      mockHideOnScroll.reset.mockClear()
+
+      await typeQuery("banksy")
+
+      expect(mockHideOnScroll.reset).toHaveBeenCalled()
+    })
+
+    describe("with results on screen", () => {
+      const renderResults = async () => {
+        await renderOverlay()
+        await typeQuery("banksy")
+
+        // The overlay, its pills and the results each load their own query
+        await waitFor(async () => {
+          await resolveMostRecentRelayOperation(getMockRelayEnvironment(), {
+            // Pills stay disabled unless the search found results of their type
+            SearchAggregationResults: () => ({ counts: [{ name: "artist", count: 3 }] }),
+          })
+          expect(screen.getByTestId("autosuggest-results-list")).toBeOnTheScreen()
+        })
+      }
+
+      it("hides the button as the user scrolls the results", async () => {
+        await renderResults()
+        await fireEvent.scroll(screen.getByTestId("autosuggest-results-list"), {
+          nativeEvent: { contentOffset: { y: 100 } },
+        })
+
+        expect(mockHideOnScroll.onScroll).toHaveBeenCalled()
+      })
+
+      it("brings the button back when the user picks another pill", async () => {
+        await renderResults()
+        mockHideOnScroll.reset.mockClear()
+
+        const pills = screen.getByLabelText("Scroll view for result type filter options")
+        await fireEvent.press(within(pills).getByText("Artist"))
+
+        expect(mockHideOnScroll.reset).toHaveBeenCalled()
+      })
     })
   })
 })

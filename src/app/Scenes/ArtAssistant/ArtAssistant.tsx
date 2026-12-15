@@ -48,16 +48,20 @@ const ATTACHMENT_PREVIEW_SIZE = 80
 interface ArtAssistantProps {
   initialPrompt?: string
   sendInitialPrompt?: boolean
+  /** Opens the keyboard on the composer, so the user can edit the initial prompt before sending */
+  focusComposer?: boolean
   onClose?: () => void
 }
 
 const ArtAssistantContent: React.FC<ArtAssistantProps> = ({
   initialPrompt,
   sendInitialPrompt,
+  focusComposer,
   onClose = goBack,
 }) => {
   const initialText = typeof initialPrompt === "string" ? initialPrompt : ""
   const shouldSendInitialPrompt = sendInitialPrompt === true
+  const shouldFocusComposer = focusComposer === true && !shouldSendInitialPrompt
   const color = useColor()
   const space = useSpace()
   const { bottom } = useSafeAreaInsets()
@@ -240,6 +244,13 @@ const ArtAssistantContent: React.FC<ArtAssistantProps> = ({
 
     didSendInitialPrompt.current = true
     sendPrompt(initialText, "typed")
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    if (shouldFocusComposer) {
+      composerInputRef.current?.focus()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

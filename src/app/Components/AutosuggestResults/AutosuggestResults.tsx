@@ -67,7 +67,7 @@ const AutosuggestResultsFlatList: React.FC<{
 }) => {
   const [shouldShowLoadingPlaceholder, setShouldShowLoadingPlaceholder] = useState(true)
   const loadMore = useCallback(() => relay.loadMore(SUBSEQUENT_BATCH_SIZE), [])
-  const { inputRef } = useContext(SearchContext)
+  const { inputRef, onResultsScroll } = useContext(SearchContext)
   // We only want to load more results after the user has started scrolling, and unfortunately
   // FlatList calls onEndReached right after mounting because the default threshold is quite
   // generous. We want that generosity during a scroll but most of the time a user will not
@@ -228,6 +228,8 @@ const AutosuggestResultsFlatList: React.FC<{
         ListEmptyComponent={noResults ? () => <ListEmptyComponent query={query} /> : null}
         renderItem={renderItem}
         onScrollBeginDrag={onScrollBeginDrag}
+        onScroll={onResultsScroll}
+        scrollEventThrottle={16}
         onEndReached={onEndReached}
       />
     </Flex>

@@ -19,6 +19,7 @@ import {
 import ArtworkGridItem from "app/Components/ArtworkGrids/ArtworkGridItem"
 import { ArtworksFilterHeader } from "app/Components/ArtworkGrids/ArtworksFilterHeader"
 import { SCROLLVIEW_SEARCH_RESULTS_PADDING_BOTTOM_OFFSET } from "app/Components/constants"
+import { SearchContext } from "app/Scenes/Search/SearchContext"
 import { SearchEmptyResultsArtAssistantCTA } from "app/Scenes/Search/components/SearchEmptyResultsArtAssistantCTA"
 import { extractNodes } from "app/utils/extractNodes"
 import { useEnableArtAssistant } from "app/utils/hooks/useEnableArtAssistant"
@@ -27,7 +28,7 @@ import { AnimatedMasonryListFooter } from "app/utils/masonryHelpers/AnimatedMaso
 
 import { Schema } from "app/utils/track"
 import { OwnerEntityTypes, PageNames } from "app/utils/track/schema"
-import React, { useCallback, useEffect, useState } from "react"
+import React, { useCallback, useContext, useEffect, useState } from "react"
 
 import { createPaginationContainer, graphql, RelayPaginationProp } from "react-relay"
 import { useTracking } from "react-tracking"
@@ -49,6 +50,8 @@ const SearchArtworksGrid: React.FC<SearchArtworksGridProps> = ({ viewer, relay, 
   const artworksCount = viewer.artworks?.counts?.total ?? 0
   const { width } = useScreenDimensions()
   const showArtAssistant = useEnableArtAssistant()
+  // Unlike the other results lists, the grid doesn't otherwise need a SearchContext
+  const onResultsScroll = useContext(SearchContext)?.onResultsScroll
 
   const shouldDisplaySpinner = !!artworks.length && !!relay.isLoading() && !!relay.hasMore()
 
@@ -115,6 +118,8 @@ const SearchArtworksGrid: React.FC<SearchArtworksGridProps> = ({ viewer, relay, 
           numColumns={NUM_COLUMNS_MASONRY}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
+          onScroll={onResultsScroll}
+          scrollEventThrottle={16}
           ListEmptyComponent={
             <Box mb="80px" pt={6}>
               {showArtAssistant ? (

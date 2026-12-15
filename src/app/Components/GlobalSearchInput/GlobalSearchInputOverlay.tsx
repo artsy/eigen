@@ -10,6 +10,7 @@ import {
 import { Portal } from "@gorhom/portal"
 import { useNavigation } from "@react-navigation/native"
 import { ArtAssistantSearchButton } from "app/Components/GlobalSearchInput/ArtAssistantSearchButton"
+import { AskArtAssistantFloatingButton } from "app/Components/GlobalSearchInput/AskArtAssistantFloatingButton"
 import { GlobalSearchInputOverlayEmptyState } from "app/Components/GlobalSearchInput/GlobalSearchInputOverlayEmptyState"
 import { tappedArtAssistant } from "app/Components/GlobalSearchInput/artAssistantTracks"
 import { useSearch } from "app/Components/GlobalSearchInput/useSearch"
@@ -32,9 +33,11 @@ import { navigate } from "app/system/navigation/navigate"
 import { useBackHandler } from "app/utils/hooks/useBackHandler"
 import { useEnableArtAssistant } from "app/utils/hooks/useEnableArtAssistant"
 import { useEnableArtsyLens } from "app/utils/hooks/useEnableArtsyLens"
+import { useEnableAskArtAssistantFloatingButton } from "app/utils/hooks/useEnableAskArtAssistantFloatingButton"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
-import { Suspense, useEffect, useState } from "react"
-import { ScrollView, StyleSheet } from "react-native"
+import { useHideOnScroll } from "app/utils/hooks/useHideOnScroll"
+import { Suspense, useEffect, useMemo, useState } from "react"
+import { NativeScrollEvent, NativeSyntheticEvent, ScrollView, StyleSheet } from "react-native"
 import { KeyboardController } from "react-native-keyboard-controller"
 import Animated, {
   runOnJS,
@@ -54,7 +57,11 @@ export const globalSearchInputOverlayQuery = graphql`
   }
 `
 
-const GlobalSearchInputOverlayContent: React.FC<{ query: string }> = ({ query }) => {
+const GlobalSearchInputOverlayContent: React.FC<{
+  query: string
+  onPillPress?: () => void
+  onResultsScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void
+}> = ({ query, onPillPress, onResultsScroll }) => {
   const space = useSpace()
   const {
     data,
@@ -69,6 +76,11 @@ const GlobalSearchInputOverlayContent: React.FC<{ query: string }> = ({ query })
 
   const recentSearches = useRecentSearches()
   const showTrendingSearches = useFeatureFlag("AREnableTrendingSearchesInSearchModal")
+
+  const searchContextValue = useMemo(
+    () => ({ ...searchProviderValues, onResultsScroll }),
+    [searchProviderValues, onResultsScroll]
+  )
 
   const renderIdleState = () => {
     if (showTrendingSearches) {
@@ -90,7 +102,7 @@ const GlobalSearchInputOverlayContent: React.FC<{ query: string }> = ({ query })
   }
 
   return (
-    <SearchContext.Provider value={searchProviderValues}>
+    <SearchContext.Provider value={searchContextValue}>
       {shouldStartSearching(query) && !!data.viewer ? (
         <>
           <Box mb={1}>
@@ -98,7 +110,10 @@ const GlobalSearchInputOverlayContent: React.FC<{ query: string }> = ({ query })
               viewer={data.viewer}
               ref={searchPillsRef}
               pills={SEARCH_PILLS}
-              onPillPress={handlePillPress}
+              onPillPress={(pill) => {
+                handlePillPress(pill)
+                onPillPress?.()
+              }}
               isSelected={isSelected}
               isLoading={isLoading}
             />
@@ -130,7 +145,13 @@ export const GlobalSearchInputOverlay: React.FC<{
   const opacity = useSharedValue(0)
   const enableArtsyLens = useEnableArtsyLens()
   const showArtAssistant = useEnableArtAssistant()
+  const enableAskArtAssistantButton = useEnableAskArtAssistantFloatingButton()
+  const askArtAssistantButton = useHideOnScroll()
   const tracking = useTracking()
+
+  const trimmedQuery = query.trim()
+  const showAskArtAssistantButton =
+    enableAskArtAssistantButton && shouldStartSearching(trimmedQuery)
 
   useBackHandler(() => {
     if (!!canGoBack()) {
@@ -194,7 +215,11 @@ export const GlobalSearchInputOverlay: React.FC<{
                   accessibilityLabel="Search artists, artworks, galleries etc."
                   maxLength={55}
                   numberOfLines={1}
-                  onChangeText={setQuery}
+                  onChangeText={(text) => {
+                    setQuery(text)
+                    // Bring the button back for every new set of results
+                    askArtAssistantButton.reset()
+                  }}
                   autoFocus
                   multiline={false}
                   onLeftIconPress={() => {
@@ -228,7 +253,8 @@ export const GlobalSearchInputOverlay: React.FC<{
               )}
             </Flex>
 
-            {!!showArtAssistant && (
+            {/* The floating button takes over as the way into Art Assistant */}
+            {!!showArtAssistant && !showAskArtAssistantButton && (
               <ArtAssistantSearchButton
                 testID="art-assistant-search-overlay-button"
                 onPress={() => {
@@ -241,10 +267,8 @@ export const GlobalSearchInputOverlay: React.FC<{
                   )
                   hideModal()
 
-                  const initialPrompt = query.trim()
-
-                  if (initialPrompt) {
-                    navigate("/art-assistant", { passProps: { initialPrompt } })
+                  if (trimmedQuery) {
+                    navigate("/art-assistant", { passProps: { initialPrompt: trimmedQuery } })
                   } else {
                     navigate("/art-assistant")
                   }
@@ -256,8 +280,22 @@ export const GlobalSearchInputOverlay: React.FC<{
           <Spacer y={2} />
 
           <Suspense fallback={null}>
-            <GlobalSearchInputOverlayContent query={query} />
+            <GlobalSearchInputOverlayContent
+              query={query}
+              onPillPress={askArtAssistantButton.reset}
+              onResultsScroll={
+                showAskArtAssistantButton ? askArtAssistantButton.onScroll : undefined
+              }
+            />
           </Suspense>
+
+          {!!showAskArtAssistantButton && (
+            <AskArtAssistantFloatingButton
+              contextScreenOwnerType={ownerType}
+              isVisible={askArtAssistantButton.isVisible}
+              query={trimmedQuery}
+            />
+          )}
         </Flex>
       </Animated.View>
     </Portal>
