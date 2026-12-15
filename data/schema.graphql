@@ -25434,6 +25434,17 @@ type MatchEdge {
 }
 
 type Me implements Node {
+  """
+  When the user accepted the terms of the collector-to-collector resale program. Null if they have not.
+  """
+  acceptedResaleTermsAt(
+    format: String
+
+    """
+    A tz database time zone, otherwise falls back to "X-TIMEZONE" header. See http://www.iana.org/time-zones, https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+    """
+    timezone: String
+  ): String
   addressConnection(after: String, before: String, first: Int, last: Int): UserAddressConnection
   alert(id: String!): Alert
   alertsConnection(
@@ -25730,6 +25741,11 @@ type Me implements Node {
   The logged-in user's guided tour state for a given context.
   """
   guidedTour(context: GuidedTourContext!): GuidedTourStateView
+
+  """
+  Whether the user has accepted the terms of the collector-to-collector resale program
+  """
+  hasAcceptedResaleTerms: Boolean!
   hasCreditCards: Boolean
   hasPassword: Boolean!
   hasPriceRange: Boolean!
@@ -42842,6 +42858,11 @@ type UpdateMyPasswordMutationPayload {
 }
 
 input UpdateMyProfileInput {
+  """
+  Whether the user accepts the terms of the collector-to-collector resale program. Sets accepted_resale_terms_at in Gravity (idempotent; never cleared).
+  """
+  acceptedResaleTerms: Boolean
+
   """
   Whether the user consents to receiving marketing emails from Artsy. Sets agreed_to_receive_emails_at in Gravity (idempotent; never cleared).
   """
