@@ -678,6 +678,8 @@ export const routeScreens: RouteScreens = {
   },
   FollowedArtists: {
     Component: Favorites,
+    queries: [artworkListsQuery],
+    prepareVariables: [() => artworkListVariables],
   },
   SavedArtworks: {
     Component: Favorites,
