@@ -6,7 +6,6 @@ import { CreateArtworkAlertModal } from "app/Components/Artist/ArtistArtworks/Cr
 import { lotIsClosed } from "app/Scenes/Artwork/utils/lotIsClosed"
 import { useCreateAlertTracking } from "app/Scenes/SavedSearchAlert/useCreateAlertTracking"
 import { getTimer } from "app/utils/getTimer"
-import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { useState } from "react"
 import { graphql, useFragment } from "react-relay"
 
@@ -25,13 +24,12 @@ export const ArtworkScreenHeaderCreateAlert: React.FC<ArtworkScreenHeaderCreateA
   const { isForSale, sale, saleArtwork, isInAuction, isEligibleToCreateAlert, internalID, slug } =
     artwork
 
-  const enableAuctionHeaderAlertCTA = useFeatureFlag("AREnableAuctionHeaderAlertCTA")
   const biddingEndAt = saleArtwork?.extendedBiddingEndAt ?? saleArtwork?.endAt
   const { hasEnded } = getTimer(biddingEndAt as string, sale?.startAt as string)
 
   const isLotClosed = hasEnded || lotIsClosed(sale, saleArtwork)
 
-  const displayCreateAlertHeader = isInAuction && isLotClosed && enableAuctionHeaderAlertCTA
+  const displayCreateAlertHeader = isInAuction && isLotClosed
 
   const { trackCreateAlertTap } = useCreateAlertTracking({
     contextScreenOwnerType: OwnerType.artwork,
