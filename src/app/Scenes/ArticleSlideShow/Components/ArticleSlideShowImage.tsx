@@ -35,8 +35,10 @@ export const ArticleSlideShowImage: React.FC<ArticleSlideShowImageProps> = ({ fi
 
   const image = data.image?.url
 
+  // Some artworks have no image: show the same gray block as an image that's still loading, so the
+  // slide doesn't look empty and the caption stays at the bottom
   if (!image || !size) {
-    return null
+    return <Flex flex={1} bg="mono10" testID="image-placeholder" />
   }
 
   const handleLayout = ({ nativeEvent }: LayoutChangeEvent) => {

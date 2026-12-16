@@ -90,6 +90,19 @@ describe("ArticleSlideShowImage", () => {
 
     expect(screen.getByTestId("slide-image")).toHaveStyle({ width: 10, height: 10 })
   })
+
+  it("shows a placeholder when the artwork has no image", async () => {
+    await renderWithRelay({
+      Article: () => article,
+      ArticleSectionImageCollectionFigure: () => ({
+        __typename: "Artwork",
+      }),
+      Artwork: () => ({ image: null }),
+    })
+
+    expect(screen.getByTestId("image-placeholder")).toHaveStyle({ flexGrow: 1 })
+    expect(screen.queryByTestId("slide-image")).not.toBeOnTheScreen()
+  })
 })
 
 describe(getSlideImageSize, () => {
