@@ -113,9 +113,6 @@ const EditListingForm: React.FC<{
 
   const channelKind = resaleSubmission.channel
   const isMarketplace = channelKind === "MARKETPLACE"
-  const canSave =
-    sellConditionSchema(channelKind).isValidSync(conditionAnswers) &&
-    sellLocationSchema(channelKind).isValidSync(locationAnswers)
   const hasChanges =
     conditionAnswers.hasAnswers ||
     locationAnswers.addressPicked ||
@@ -123,6 +120,10 @@ const EditListingForm: React.FC<{
     locationAnswers.packaging !== savedShipping.packaging ||
     locationAnswers.packer !== savedShipping.packer ||
     locationAnswers.courierHandoff !== savedShipping.courierHandoff
+  const canSave =
+    hasChanges &&
+    sellConditionSchema(channelKind).isValidSync(conditionAnswers) &&
+    sellLocationSchema(channelKind).isValidSync(locationAnswers)
 
   useEffect(() => {
     setEditChannel(channelKind)

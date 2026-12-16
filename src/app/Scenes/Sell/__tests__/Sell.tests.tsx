@@ -347,6 +347,26 @@ describe("Sell", () => {
       expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0123")
     })
 
+    it("keeps Save changes disabled until something changes", async () => {
+      await renderEditListing()
+
+      expect(await screen.findByText("Edit listing")).toBeOnTheScreen()
+      expect(screen.getByText("Save changes")).toBeDisabled()
+
+      await fireEvent.press(screen.getByRole("radio", { name: /^Rolled\./ }))
+      await waitFor(() => expect(screen.getByText("Save changes")).toBeEnabled())
+    })
+
+    it("disables Save changes again when the change is undone", async () => {
+      await renderEditListing()
+
+      await fireEvent.press(await screen.findByRole("radio", { name: /^Rolled\./ }))
+      await waitFor(() => expect(screen.getByText("Save changes")).toBeEnabled())
+      await fireEvent.press(screen.getByRole("radio", { name: /^Framed\./ }))
+
+      await waitFor(() => expect(screen.getByText("Save changes")).toBeDisabled())
+    })
+
     it("shows the address saved on the listing, not the default", async () => {
       await renderEditListing()
 
@@ -462,6 +482,7 @@ describe("Sell", () => {
           within(screen.getByTestId("sell-selected-address")).getByText(/^401 Broadway/)
         ).toBeOnTheScreen()
       )
+      await fireEvent.changeText(screen.getByLabelText("Notes"), "Signed and dated")
       await saveChanges()
 
       expect(await resolveSave(view)).toMatchObject({ userAddressID: "address-1" })
