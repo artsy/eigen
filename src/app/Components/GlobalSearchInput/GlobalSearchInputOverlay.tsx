@@ -307,11 +307,12 @@ export const GlobalSearchInputOverlay: React.FC<{
             />
           </Suspense>
 
-          {!!showAskArtAssistantButton && (
+          {/* Mounted before there's a query, so it's already in place when it shows */}
+          {!!enableAskArtAssistantButton && (
             <AskArtAssistantFloatingButton
               contextScreenOwnerType={ownerType}
               isVisible={askArtAssistantButton.isVisible}
-              query={trimmedQuery}
+              query={showAskArtAssistantButton ? trimmedQuery : ""}
             />
           )}
         </Flex>
