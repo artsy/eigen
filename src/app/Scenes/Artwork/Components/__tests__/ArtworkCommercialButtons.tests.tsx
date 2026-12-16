@@ -183,6 +183,7 @@ describe("ArtworkCommercialButtons", () => {
         requireIdentityVerification: false,
       },
       saleArtwork: {
+        endedAt: null,
         increments: [
           {
             cents: 1600000,
@@ -223,6 +224,7 @@ describe("ArtworkCommercialButtons", () => {
         requireIdentityVerification: false,
       },
       saleArtwork: {
+        endedAt: null,
         increments: [{ cents: 320000, display: "€3,200" }],
       },
     }

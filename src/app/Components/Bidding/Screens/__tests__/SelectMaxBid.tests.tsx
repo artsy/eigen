@@ -1,7 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react-native"
 import { SelectMaxBidTestsQuery } from "__generated__/SelectMaxBidTestsQuery.graphql"
 import { BidFlowContextProvider } from "app/Components/Bidding/Context/BidFlowContextProvider"
-import { SelectMaxBid } from "app/Components/Bidding/Screens/SelectMaxBid"
+import { SelectMaxBid, SelectMaxBidQueryRenderer } from "app/Components/Bidding/Screens/SelectMaxBid"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
 import { graphql } from "react-relay"
 
@@ -94,5 +94,27 @@ describe("SelectMaxBid", () => {
 
     const container = screen.getByTestId("select-max-bid-container")
     expect(container).toHaveStyle({ paddingBottom: MOCK_BOTTOM_INSET })
+  })
+})
+
+describe("SelectMaxBidQueryRenderer", () => {
+  const { renderWithRelay } = setupTestWrapper({
+    Component: () => (
+      <BidFlowContextProvider>
+        <SelectMaxBidQueryRenderer
+          navigation={{ navigate: jest.fn() } as any}
+          route={{ params: { artworkID: "artwork", saleID: "sale" } } as any}
+        />
+      </BidFlowContextProvider>
+    ),
+  })
+
+  it("shows a dismissable message instead of a blank screen when the lot has no sale artwork", async () => {
+    await renderWithRelay({
+      Artwork: () => ({ saleArtwork: null }),
+    })
+
+    expect(await screen.findByText("Place a max bid")).toBeOnTheScreen()
+    expect(screen.getByText("Bidding on this lot isn’t available right now.")).toBeOnTheScreen()
   })
 })
