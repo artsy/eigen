@@ -21,6 +21,8 @@ type ResaleSubmissionNode = Omit<ListingRow_resaleSubmission$data, " $fragmentTy
 const resaleSubmission = (overrides: {
   id: string
   channel?: ResaleSubmissionNode["channel"]
+  isEditable?: boolean
+  missingRequirements?: string[]
   artistNames?: string
   priceListed?: string
   state?: ResaleSubmissionNode["state"]
@@ -28,6 +30,8 @@ const resaleSubmission = (overrides: {
 }): { node: ResaleSubmissionNode } => ({
   node: {
     internalID: overrides.id,
+    isEditable: overrides.isEditable ?? false,
+    missingRequirements: overrides.missingRequirements ?? [],
     priceListed: overrides.priceListed ? { display: overrides.priceListed } : null,
     channel: overrides.channel ?? "MARKETPLACE",
     state: overrides.state ?? "LISTED",
@@ -106,6 +110,74 @@ describe("MyCollectionListings", () => {
     expect(screen.getByText("Previously rejected")).toBeOnTheScreen()
     expect(screen.getByText("In progress")).toBeOnTheScreen()
     expect(screen.getByText("Submitted")).toBeOnTheScreen()
+  })
+
+  it("shows the channel above the artist", async () => {
+    await renderWithRelay({
+      Me: () => ({
+        resaleSubmissionsConnection: {
+          edges: [
+            resaleSubmission({
+              id: "1",
+              artistNames: "Andy Warhol",
+              channel: "AUCTION",
+              statusMessage: "In review",
+            }),
+          ],
+        },
+      }),
+    })
+
+    expect(screen.getAllByText(/./)[0]).toBe(screen.getByText("Artnet Auction"))
+  })
+
+  it("opens the Sell flow from Continue submission on an in-progress submission", async () => {
+    await renderWithRelay({
+      Me: () => ({
+        resaleSubmissionsConnection: {
+          edges: [
+            resaleSubmission({
+              id: "submission-3",
+              channel: "AUCTION",
+              state: "ACCEPTED",
+              statusMessage: "In progress",
+              isEditable: true,
+              missingRequirements: ["packaging"],
+            }),
+          ],
+        },
+      }),
+    })
+
+    await fireEvent.press(screen.getByText("Continue submission"))
+
+    expect(navigate).toHaveBeenCalledWith("/my-collection/sell", {
+      passProps: { resaleSubmissionID: "submission-3" },
+    })
+    expect(navigate).not.toHaveBeenCalledWith("/my-collection/resale-submissions/submission-3")
+  })
+
+  it.each<[string, Partial<Parameters<typeof resaleSubmission>[0]>]>([
+    ["a complete accepted submission", { state: "ACCEPTED", isEditable: true }],
+    [
+      "a submission that can’t be edited",
+      { state: "ACCEPTED", missingRequirements: ["packaging"] },
+    ],
+    [
+      "a submission in review",
+      { state: "AUCTION_REVIEW", isEditable: true, missingRequirements: ["packaging"] },
+    ],
+  ])("leaves out Continue submission for %s", async (_, overrides) => {
+    await renderWithRelay({
+      Me: () => ({
+        resaleSubmissionsConnection: {
+          edges: [resaleSubmission({ id: "1", channel: "AUCTION", ...overrides })],
+        },
+      }),
+    })
+
+    expect(screen.getByTestId("my-collection-listing-row")).toBeOnTheScreen()
+    expect(screen.queryByText("Continue submission")).not.toBeOnTheScreen()
   })
 
   it("opens the listing when a row is tapped", async () => {

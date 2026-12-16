@@ -16,6 +16,8 @@ interface SellArtworkPreviewProps {
   /** A line under the title. A string is shown as plain text. */
   status?: ReactNode
   channel: string | null | undefined
+  /** Shows the channel above the artist instead of under the status */
+  channelAbove?: boolean
 }
 
 /** A work as shown across the sell flow and My Collection listings: thumbnail, artist, title, status and channel */
@@ -30,6 +32,7 @@ export const SellArtworkPreview: React.FC<SellArtworkPreviewProps> = ({
   titleNumberOfLines,
   status,
   channel,
+  channelAbove,
 }) => {
   const ratio = aspectRatio || 1
 
@@ -42,6 +45,8 @@ export const SellArtworkPreview: React.FC<SellArtworkPreviewProps> = ({
       )}
 
       <Flex flex={1} gap={0.5}>
+        {!!channelAbove && <SellChannelChip channel={channel} />}
+
         <Text variant="sm-display">{artistNames}</Text>
 
         <Text variant="sm" color="mono60" numberOfLines={titleNumberOfLines}>
@@ -51,7 +56,7 @@ export const SellArtworkPreview: React.FC<SellArtworkPreviewProps> = ({
 
         {typeof status === "string" ? !!status && <Text variant="xs">{status}</Text> : status}
 
-        <SellChannelChip channel={channel} />
+        {!channelAbove && <SellChannelChip channel={channel} />}
       </Flex>
     </Flex>
   )
