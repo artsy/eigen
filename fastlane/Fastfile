@@ -7,8 +7,6 @@ require 'json'
 require 'shellwords'
 require 'dotenv'
 
-require_relative 'monkey_patches/supply_custom_promote_config'
-require_relative 'monkey_patches/supply_custom_promote'
 require_relative 'monkey_patches/badge_colorspace_fix'
 
 Dotenv.load('../.env.releases')
@@ -452,8 +450,9 @@ lane :promote_beta_android do
 
   supply(
     track: 'alpha',
-    skip_release_verification: true,
+    track_promote_force: true,
     version_code: selected_version_code,
+    version_name: $APP_JSON['version'],
     track_promote_to: 'production',
     rollout: '0.1',
     skip_upload_images: true,
