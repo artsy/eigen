@@ -180,13 +180,6 @@ export const features = {
     showInDevMenu: true,
     echoFlagKey: "AREnableArtAssistant",
   },
-  // TODO: Remove once design picks whether the button sends the query or opens it for editing
-  AREnableAskArtAssistantEditablePrompt: {
-    description:
-      "Open Art Assistant from the search overlay's Ask Art Assistant button with the query ready to edit instead of sending it",
-    readyForRelease: false,
-    showInDevMenu: true,
-  },
   AREnableArtAssistantImageSearch: {
     description: "Enable searching by image in Art Assistant",
     readyForRelease: true,

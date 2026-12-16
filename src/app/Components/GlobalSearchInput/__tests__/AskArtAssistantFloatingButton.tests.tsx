@@ -1,7 +1,6 @@
 import { OwnerType } from "@artsy/cohesion"
 import { fireEvent, screen } from "@testing-library/react-native"
 import { AskArtAssistantFloatingButton } from "app/Components/GlobalSearchInput/AskArtAssistantFloatingButton"
-import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
 import { navigate } from "app/system/navigation/navigate"
 import { mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
@@ -51,18 +50,6 @@ describe("AskArtAssistantFloatingButton", () => {
     expect(KeyboardController.dismiss).toHaveBeenCalled()
     expect(navigate).toHaveBeenCalledExactlyOnceWith("/art-assistant", {
       passProps: { initialPrompt: "Blue paintings", sendInitialPrompt: true },
-    })
-  })
-
-  it("opens Art Assistant with the query ready to edit when AREnableAskArtAssistantEditablePrompt is on", async () => {
-    __globalStoreTestUtils__?.injectFeatureFlags({ AREnableAskArtAssistantEditablePrompt: true })
-
-    await renderWithWrappers(<TestButton />)
-
-    await pressButton()
-
-    expect(navigate).toHaveBeenCalledExactlyOnceWith("/art-assistant", {
-      passProps: { initialPrompt: "Blue paintings", focusComposer: true },
     })
   })
 
