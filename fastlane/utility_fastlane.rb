@@ -572,7 +572,13 @@ def google_play_track_rollout_percentages(track: 'production')
     path: "/androidpublisher/v3/applications/net.artsy.app/edits/{edit}/tracks/#{track}",
     edit: true
   )
-  (result[:json]['releases'] || []).map do |release|
+  json = result[:json]
+  releases = json['releases'] if json.is_a?(Hash)
+  if releases.nil?
+    UI.user_error!("Unexpected Play API response for track '#{track}' (no 'releases' key): #{json.inspect}")
+  end
+
+  releases.map do |release|
     {
       name: release['name'],
       version_codes: (release['versionCodes'] || []).join(', '),
