@@ -25,6 +25,10 @@ export const SaleActiveBidItem: React.FC<SaleActiveBidItemProps> = ({ lotStandin
 
   const sellingPrice = lotStanding.mostRecentBid?.maxBid?.display
   const bidCount = saleArtwork.counts?.bidderPositions
+  // `activeBid` is null while the reserve isn't met, so use `isLeadingBidder` (which ignores the
+  // reserve) to tell “Reserve not met” apart from “Outbid”.
+  const isLeadingBidder = !!lotStanding.isLeadingBidder
+  const isReserveNotMet = saleArtwork.reserveStatus === "reserve_not_met"
 
   return (
     <TouchableOpacity
@@ -48,10 +52,9 @@ export const SaleActiveBidItem: React.FC<SaleActiveBidItemProps> = ({ lotStandin
               <BiddingLiveNow />
             ) : saleArtwork.sale?.isLiveOpenHappened ? (
               <LiveAuction />
-            ) : lotStanding?.activeBid?.isWinning &&
-              saleArtwork.reserveStatus === "ReserveNotMet" ? (
+            ) : isLeadingBidder && isReserveNotMet ? (
               <ReserveNotMet />
-            ) : lotStanding?.activeBid?.isWinning ? (
+            ) : isLeadingBidder ? (
               <HighestBid />
             ) : (
               <Outbid />
@@ -66,9 +69,7 @@ export const SaleActiveBidItem: React.FC<SaleActiveBidItemProps> = ({ lotStandin
 export const SaleActiveBidItemContainer = createFragmentContainer(SaleActiveBidItem, {
   lotStanding: graphql`
     fragment SaleActiveBidItem_lotStanding on LotStanding {
-      activeBid {
-        isWinning
-      }
+      isLeadingBidder
       mostRecentBid {
         maxBid {
           display
