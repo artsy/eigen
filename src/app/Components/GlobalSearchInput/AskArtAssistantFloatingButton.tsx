@@ -141,22 +141,19 @@ export const AskArtAssistantFloatingButton: React.FC<AskArtAssistantFloatingButt
               >
                 <SparklesMessageIcon fill="blue100" width={24} height={24} />
 
-                <Flex flex={1}>
-                  {isLongQuery ? (
-                    <>
-                      <Text variant="xs">Ask Art Assistant about</Text>
-                      <Text variant="xs" color="mono60" numberOfLines={1}>
-                        {quotedQuery}
-                      </Text>
-                    </>
-                  ) : (
-                    <Text variant="xs" numberOfLines={1}>
-                      Ask Art Assistant about{" "}
-                      <Text variant="xs" color="mono60">
-                        {quotedQuery}
-                      </Text>
+                <Flex flex={1} flexDirection={isLongQuery ? "column" : "row"}>
+                  <Text variant="xs">Ask Art Assistant about{isLongQuery ? "" : " "}</Text>
+
+                  {/* Cuts the query short, but keeps the closing quote */}
+                  <Flex flexDirection="row" flexShrink={1}>
+                    <Text variant="xs" color="mono60" numberOfLines={1} style={styles.shrink}>
+                      {quoteLeft}
+                      {query}
                     </Text>
-                  )}
+                    <Text variant="xs" color="mono60">
+                      {quoteRight}
+                    </Text>
+                  </Flex>
                 </Flex>
 
                 <ChevronRightIcon fill="mono100" width={18} height={18} />
@@ -175,6 +172,9 @@ const styles = StyleSheet.create({
     left: 0,
     position: "absolute",
     right: 0,
+  },
+  shrink: {
+    flexShrink: 1,
   },
   shadow: {
     borderRadius: BORDER_RADIUS,

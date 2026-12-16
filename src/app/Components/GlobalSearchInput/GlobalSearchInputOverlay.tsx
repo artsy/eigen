@@ -36,7 +36,7 @@ import { useEnableArtsyLens } from "app/utils/hooks/useEnableArtsyLens"
 import { useEnableAskArtAssistantFloatingButton } from "app/utils/hooks/useEnableAskArtAssistantFloatingButton"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { useHideOnScroll } from "app/utils/hooks/useHideOnScroll"
-import { Suspense, useEffect, useMemo, useState } from "react"
+import { Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { NativeScrollEvent, NativeSyntheticEvent, ScrollView, StyleSheet } from "react-native"
 import { KeyboardController } from "react-native-keyboard-controller"
 import Animated, {
@@ -145,7 +145,12 @@ export const GlobalSearchInputOverlay: React.FC<{
   const opacity = useSharedValue(0)
   const enableArtsyLens = useEnableArtsyLens()
   const showArtAssistant = useEnableArtAssistant()
-  const enableAskArtAssistantButton = useEnableAskArtAssistantFloatingButton()
+  const {
+    enableAskArtAssistantFloatingButton: enableAskArtAssistantButton,
+    trackExperiment: trackAskArtAssistantExperiment,
+  } = useEnableAskArtAssistantFloatingButton()
+  // The A/B test counts a user once they type a query that shows the button in the experiment arm
+  const hasTrackedAskArtAssistantExperiment = useRef(false)
   const askArtAssistantButton = useHideOnScroll()
   const tracking = useTracking()
 
@@ -179,6 +184,7 @@ export const GlobalSearchInputOverlay: React.FC<{
         }
       })
       setQuery("")
+      hasTrackedAskArtAssistantExperiment.current = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible])
@@ -217,6 +223,18 @@ export const GlobalSearchInputOverlay: React.FC<{
                   numberOfLines={1}
                   onChangeText={(text) => {
                     setQuery(text)
+
+                    if (
+                      !hasTrackedAskArtAssistantExperiment.current &&
+                      shouldStartSearching(text.trim())
+                    ) {
+                      hasTrackedAskArtAssistantExperiment.current = true
+                      trackAskArtAssistantExperiment({
+                        context_module: ContextModule.searchOverlay,
+                        context_owner_type: ownerType,
+                      })
+                    }
+
                     // Bring the button back for every new set of results
                     askArtAssistantButton.reset()
                   }}
@@ -253,8 +271,8 @@ export const GlobalSearchInputOverlay: React.FC<{
               )}
             </Flex>
 
-            {/* The floating button takes over as the way into Art Assistant */}
-            {!!showArtAssistant && !showAskArtAssistantButton && (
+            {/* In the experiment arm the floating button is the way into Art Assistant */}
+            {!!showArtAssistant && !enableAskArtAssistantButton && (
               <ArtAssistantSearchButton
                 testID="art-assistant-search-overlay-button"
                 onPress={() => {

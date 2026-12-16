@@ -51,8 +51,13 @@ const renderOverlay = (props: { hideModal?: () => void } = {}) =>
     { includeNavigation: true }
   )
 
+const mockTrackAskArtAssistantExperiment = jest.fn()
+
 const mockAskArtAssistantButton = (enabled: boolean) => {
-  jest.mocked(useEnableAskArtAssistantFloatingButton).mockReturnValue(enabled)
+  jest.mocked(useEnableAskArtAssistantFloatingButton).mockReturnValue({
+    enableAskArtAssistantFloatingButton: enabled,
+    trackExperiment: mockTrackAskArtAssistantExperiment,
+  })
 }
 
 const typeQuery = (query: string) =>
@@ -221,7 +226,7 @@ describe("GlobalSearchInputOverlay — Ask Art Assistant floating button", () =>
     jest.mocked(useEnableArtAssistant).mockReturnValue(true)
   })
 
-  describe("when the flag is off", () => {
+  describe("in the control arm", () => {
     beforeEach(() => {
       mockAskArtAssistantButton(false)
     })
@@ -233,9 +238,28 @@ describe("GlobalSearchInputOverlay — Ask Art Assistant floating button", () =>
 
       expect(screen.queryByTestId(BUTTON_TEST_ID)).not.toBeOnTheScreen()
     })
+
+    it("keeps the Art Assistant icon next to the input while the user types", async () => {
+      await renderOverlay()
+
+      await typeQuery("banksy")
+
+      expect(screen.getByTestId("art-assistant-search-overlay-button")).toBeOnTheScreen()
+    })
+
+    it("still counts the user for the A/B test", async () => {
+      await renderOverlay()
+
+      await typeQuery("banksy")
+
+      expect(mockTrackAskArtAssistantExperiment).toHaveBeenCalledExactlyOnceWith({
+        context_module: "searchOverlay",
+        context_owner_type: "home",
+      })
+    })
   })
 
-  describe("when the flag is on", () => {
+  describe("in the experiment arm", () => {
     beforeEach(() => {
       mockAskArtAssistantButton(true)
     })
@@ -256,13 +280,13 @@ describe("GlobalSearchInputOverlay — Ask Art Assistant floating button", () =>
       await typeQuery(" Blue paintings with a dog ")
 
       expect(screen.getByTestId(BUTTON_TEST_ID)).toBeOnTheScreen()
-      expect(screen.getByText("“Blue paintings with a dog”")).toBeOnTheScreen()
+      expect(screen.getByText("“Blue paintings with a dog")).toBeOnTheScreen()
     })
 
-    it("hides the Art Assistant icon next to the input while the button shows", async () => {
+    it("replaces the Art Assistant icon next to the input for the whole search", async () => {
       await renderOverlay()
 
-      expect(screen.getByTestId("art-assistant-search-overlay-button")).toBeOnTheScreen()
+      expect(screen.queryByTestId("art-assistant-search-overlay-button")).not.toBeOnTheScreen()
 
       await typeQuery("banksy")
 
@@ -289,6 +313,23 @@ describe("GlobalSearchInputOverlay — Ask Art Assistant floating button", () =>
       await typeQuery("banksy")
 
       expect(mockHideOnScroll.reset).toHaveBeenCalled()
+    })
+
+    describe("A/B test exposure", () => {
+      it("counts the user once their query is long enough to search", async () => {
+        await renderOverlay()
+
+        await typeQuery("b")
+        expect(mockTrackAskArtAssistantExperiment).not.toHaveBeenCalled()
+
+        await typeQuery("ba")
+        await typeQuery("banksy")
+
+        expect(mockTrackAskArtAssistantExperiment).toHaveBeenCalledExactlyOnceWith({
+          context_module: "searchOverlay",
+          context_owner_type: "home",
+        })
+      })
     })
 
     describe("with results on screen", () => {

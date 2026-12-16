@@ -32,18 +32,16 @@ describe("AskArtAssistantFloatingButton", () => {
     jest.clearAllMocks()
   })
 
-  it("shows a short query on the same line as the label", async () => {
-    await renderWithWrappers(<TestButton />)
+  it.each(["Blue paintings", "Blue paintings with a dog"])(
+    "shows %p in quotes, with the closing quote outside the text that gets cut short",
+    async (query) => {
+      await renderWithWrappers(<TestButton query={query} />)
 
-    expect(screen.getByText("Ask Art Assistant about “Blue paintings”")).toBeOnTheScreen()
-  })
-
-  it("moves a query of three or more words to its own line", async () => {
-    await renderWithWrappers(<TestButton query="Blue paintings with a dog" />)
-
-    expect(screen.getByText("Ask Art Assistant about")).toBeOnTheScreen()
-    expect(screen.getByText("“Blue paintings with a dog”")).toBeOnTheScreen()
-  })
+      expect(screen.getByText(/Ask Art Assistant about/)).toBeOnTheScreen()
+      expect(screen.getByText(`“${query}`)).toHaveProp("numberOfLines", 1)
+      expect(screen.getByText("”")).toBeOnTheScreen()
+    }
+  )
 
   it("sends the query to Art Assistant on press", async () => {
     await renderWithWrappers(<TestButton />)
