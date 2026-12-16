@@ -1,12 +1,16 @@
 import { Button, Checkbox, Flex, Text, useColor, useSpace } from "@artsy/palette-mobile"
 import { BOTTOM_TABS_HEIGHT } from "@artsy/palette-mobile/dist/elements/Screen/StickySubHeader"
 import { BottomSheetView } from "@gorhom/bottom-sheet"
+import { MyCollectionBottomSheetModalSellAcceptTermsMutation } from "__generated__/MyCollectionBottomSheetModalSellAcceptTermsMutation.graphql"
+import { MyCollectionBottomSheetModalSellQuery } from "__generated__/MyCollectionBottomSheetModalSellQuery.graphql"
 import { AutomountedBottomSheetModal } from "app/Components/BottomSheet/AutomountedBottomSheetModal"
 import { MyCollectionTabsStore } from "app/Scenes/MyCollection/State/MyCollectionTabsStore"
 // eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
-import { useState } from "react"
+import { useClientQuery } from "app/utils/useClientQuery"
+import { useEffect, useState } from "react"
 import { Alert } from "react-native"
+import { graphql, useMutation } from "react-relay"
 
 /**
  * Shown when tapping "Sell" in My Collection, before continuing to the sell flow.
@@ -19,10 +23,50 @@ export const MyCollectionBottomSheetModalSell: React.FC<{ isVisible: boolean }> 
   const space = useSpace()
   const color = useColor()
   const [agreed, setAgreed] = useState(false)
+  const [saveFailed, setSaveFailed] = useState(false)
+
+  const { data } = useClientQuery<MyCollectionBottomSheetModalSellQuery>({
+    query,
+    cacheConfig: { fetchPolicy: "network-only" },
+  })
+  const hasAcceptedTerms = !!data?.me?.hasAcceptedResaleTerms
+
+  const [commitAcceptTerms, isSaving] =
+    useMutation<MyCollectionBottomSheetModalSellAcceptTermsMutation>(acceptTermsMutation)
+
+  useEffect(() => {
+    if (hasAcceptedTerms) setAgreed(true)
+  }, [hasAcceptedTerms])
 
   const dismiss = () => {
     setAgreed(false)
+    setSaveFailed(false)
     setViewKind({ viewKind: null })
+  }
+
+  const openSellFlow = () => {
+    dismiss()
+    navigate("/my-collection/sell")
+  }
+
+  const handleContinue = () => {
+    if (hasAcceptedTerms) {
+      openSellFlow()
+      return
+    }
+
+    setSaveFailed(false)
+    commitAcceptTerms({
+      variables: { input: { acceptedResaleTerms: true } },
+      onCompleted: (response) => {
+        if (response.updateMyUserProfile?.me?.hasAcceptedResaleTerms) {
+          openSellFlow()
+        } else {
+          setSaveFailed(true)
+        }
+      },
+      onError: () => setSaveFailed(true),
+    })
   }
 
   return (
@@ -84,15 +128,19 @@ export const MyCollectionBottomSheetModalSell: React.FC<{ isVisible: boolean }> 
             />
           </Flex>
 
+          {!!saveFailed && (
+            <Text variant="xs" color="red100">
+              We couldn’t save your agreement. Please try again.
+            </Text>
+          )}
+
           <Button
             block
             haptic
             variant="fillDark"
             disabled={!agreed}
-            onPress={() => {
-              dismiss()
-              navigate("/my-collection/sell")
-            }}
+            loading={isSaving}
+            onPress={handleContinue}
           >
             Continue
           </Button>
@@ -101,3 +149,21 @@ export const MyCollectionBottomSheetModalSell: React.FC<{ isVisible: boolean }> 
     </AutomountedBottomSheetModal>
   )
 }
+
+const query = graphql`
+  query MyCollectionBottomSheetModalSellQuery {
+    me {
+      hasAcceptedResaleTerms
+    }
+  }
+`
+
+const acceptTermsMutation = graphql`
+  mutation MyCollectionBottomSheetModalSellAcceptTermsMutation($input: UpdateMyProfileInput!) {
+    updateMyUserProfile(input: $input) {
+      me {
+        hasAcceptedResaleTerms
+      }
+    }
+  }
+`
