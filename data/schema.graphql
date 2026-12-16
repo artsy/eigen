@@ -3942,7 +3942,7 @@ type ArtnetArtwork {
   artnetId: String
 
   """
-  Artnet availability vocabulary, e.g. For Sale or Price on Request.
+  Inventory availability (for sale, on hold, not for sale or sold), converted from Artnet's status. Null when Artnet sent none, or one Gravity does not recognize.
   """
   availability: String
   createdAt(
@@ -4004,6 +4004,11 @@ type ArtnetArtwork {
   """
   mediums: [String] @deprecated(reason: "Use primaryMedium and additionalMediums")
   priceCurrency: String
+
+  """
+  Whether Artnet shows the price: `exact` or `hidden`. Hidden is sent as Price on Request, and only a work for sale can show its price. Null when Artnet sent no status.
+  """
+  priceDisplay: String
   priceFrom: Money
   priceTo: Money
 
@@ -4151,7 +4156,7 @@ type ArtnetEditionSet {
   artnetId: String
 
   """
-  Artnet availability vocabulary, e.g. For Sale or Price on Request.
+  Inventory availability (for sale, on hold, not for sale or sold), converted from Artnet's status. Null when Artnet sent none, or one Gravity does not recognize.
   """
   availability: String
 
@@ -4179,6 +4184,11 @@ type ArtnetEditionSet {
   internalID: ID!
   label: String
   priceCurrency: String
+
+  """
+  Whether Artnet shows this edition's price: `exact` or `hidden`. Hidden is sent as Price on Request, and only an edition for sale can show its price. Null when Artnet sent no status.
+  """
+  priceDisplay: String
   priceFrom: Money
   priceTo: Money
   updatedAt(
@@ -13805,6 +13815,11 @@ input CreateArtnetArtworkMutationInput {
   Artnet's Exclude Artwork? setting: true keeps the artwork off the artists and artworks tabs of the member site. Omit for the default (not excluded).
   """
   excludeFromAllArtworks: Boolean
+
+  """
+  Whether Artnet shows the price: `exact` or `hidden`. Applies to the artwork and all its editions, and only a work for sale can show a price. Omit for hidden, which Artnet receives as Price on Request.
+  """
+  priceDisplay: String
 
   """
   Whether Artnet should publish the artwork once created.
@@ -28647,12 +28662,12 @@ type Mutation {
   updateArtistStoryVideo(input: updateArtistStoryVideoInput!): updateArtistStoryVideoPayload
 
   """
-  Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `primaryMedium`, `additionalMediums`, `materials`, `description`, `excludeFromAllArtworks`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations` or `copyImageIDs` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
+  Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `priceDisplay`, `primaryMedium`, `additionalMediums`, `materials`, `description`, `excludeFromAllArtworks`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations` or `copyImageIDs` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
   """
   updateArtnetArtwork(input: UpdateArtnetArtworkMutationInput!): UpdateArtnetArtworkMutationPayload
 
   """
-  Sets an Artnet edition's own price or sale status and pushes the artwork's whole edition set to Artnet, since Artnet replaces the set rather than patching one edition of it. At least one of `priceMinor`, `priceCurrency` or `saleStatus` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
+  Sets an Artnet edition's own price, availability or price display and pushes the artwork's whole edition set to Artnet, since Artnet replaces the set rather than patching one edition of it. At least one of `priceMinor`, `priceCurrency`, `availability`, `priceDisplay` or `saleStatus` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
   """
   updateArtnetEditionSet(
     input: UpdateArtnetEditionSetMutationInput!
@@ -41557,7 +41572,7 @@ input UpdateArtnetArtworkMutationInput {
   additionalMediums: [String!]
 
   """
-  Gravity availability (e.g. `for sale`, `sold`), normalized to an Artnet sale status.
+  Gravity availability (e.g. `for sale`, `sold`), normalized to an Artnet sale status. Anything but for sale hides the price.
   """
   availability: String
   clientMutationId: String
@@ -41591,6 +41606,11 @@ input UpdateArtnetArtworkMutationInput {
   Free-text materials ("oil on canvas"). Omit to leave it unchanged; cannot be cleared, since Gravity clears on an empty string, which is indistinguishable from null by the time a request reaches it from here.
   """
   materials: String
+
+  """
+  Whether Artnet shows the price: `exact` or `hidden`. Hidden is sent as Price on Request, and only a work for sale can show a price.
+  """
+  priceDisplay: String
 
   """
   Artnet's own price, in minor units and the artwork's currency, replacing the catalog price there until the next sync. A single price: any ceiling is cleared. Can't be combined with priceToMinor.
@@ -41667,6 +41687,10 @@ type UpdateArtnetEditionSetFailure {
 }
 
 input UpdateArtnetEditionSetMutationInput {
+  """
+  Gravity availability (e.g. `for sale`, `sold`), normalized to an Artnet sale status. Anything but for sale hides the price.
+  """
+  availability: String
   clientMutationId: String
 
   """
@@ -41680,6 +41704,11 @@ input UpdateArtnetEditionSetMutationInput {
   priceCurrency: String
 
   """
+  Whether Artnet shows this edition's price: `exact` or `hidden`. Hidden is sent as Price on Request, and only an edition for sale can show a price.
+  """
+  priceDisplay: String
+
+  """
   Floor of this edition's price on Artnet, in minor units. A price and its currency travel together: pass both to set one, and both as null to hand the field back, after which the edition takes the inventory row's price again. Omit to leave it unchanged.
   """
   priceMinor: Long
@@ -41687,7 +41716,7 @@ input UpdateArtnetEditionSetMutationInput {
   """
   Artnet's own sale status for this edition.
   """
-  saleStatus: ArtnetSaleStatus
+  saleStatus: ArtnetSaleStatus @deprecated(reason: "Use `availability` and `priceDisplay`.")
 }
 
 type UpdateArtnetEditionSetMutationPayload {
