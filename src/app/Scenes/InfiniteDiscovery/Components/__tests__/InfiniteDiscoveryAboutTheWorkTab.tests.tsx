@@ -5,7 +5,7 @@ import { mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
 import { Schema } from "app/utils/track"
 import { Suspense } from "react"
-import { Text } from "react-native"
+import { Platform, Text } from "react-native"
 import { graphql } from "react-relay"
 
 describe("AboutTheWorkTab", () => {
@@ -162,6 +162,36 @@ describe("AboutTheWorkTab", () => {
         context_screen_owner_id: "artwork-internal-id",
         context_screen_owner_slug: "artwork-slug",
       })
+    })
+  })
+
+  describe("scrolling inside the bottom sheet", () => {
+    const originalPlatform = Platform.OS
+
+    afterEach(() => {
+      Platform.OS = originalPlatform
+    })
+
+    it("on Android, renders the details in a BottomSheetScrollView padded for the sticky footer", async () => {
+      Platform.OS = "android"
+      const { mockResolveLastOperation } = await renderWithRelay()
+
+      await mockResolveLastOperation({ Artwork: () => artwork })
+
+      const scrollView = screen.getByTestId("about-the-work-scroll-view")
+      expect(scrollView).toHaveProp("enableFooterMarginAdjustment", true)
+      expect(within(scrollView).getByText("Gallery")).toBeOnTheScreen()
+      expect(within(scrollView).getByText("Questions about this piece?")).toBeOnTheScreen()
+    })
+
+    it("on iOS, keeps the tab's own scroll view", async () => {
+      Platform.OS = "ios"
+      const { mockResolveLastOperation } = await renderWithRelay()
+
+      await mockResolveLastOperation({ Artwork: () => artwork })
+
+      expect(screen.getByText("Gallery")).toBeOnTheScreen()
+      expect(screen.queryByTestId("about-the-work-scroll-view")).not.toBeOnTheScreen()
     })
   })
 })
