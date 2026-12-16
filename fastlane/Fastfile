@@ -618,7 +618,7 @@ lane :update_rollout_if_necessary do
 
   if latest_release && latest_release[:user_fraction]
     current_fraction = latest_release[:user_fraction]
-    next_index = rollout_strategy.find_index(current_fraction) + 1
+    next_index = rollout_strategy.find_index(current_fraction)&.succ
 
     if next_index && next_index < rollout_strategy.length
       next_fraction = rollout_strategy[next_index]
