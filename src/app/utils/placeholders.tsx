@@ -1,20 +1,12 @@
 import { useColor } from "@artsy/palette-mobile"
 import { useSkeletonAnimation } from "app/utils/animations/useSkeletonAnimation"
-import { createContext, useContext, useMemo } from "react"
+import { createContext, useMemo } from "react"
 import { View, ViewStyle } from "react-native"
 import Animated from "react-native-reanimated"
 
 type PlaceholderContextValue = {}
 
 const PlaceholderContext = createContext<PlaceholderContextValue>(null as any)
-
-export function usePlaceholderContext() {
-  const context = useContext(PlaceholderContext)
-  if (!context) {
-    throw new Error("You're using a Placeholder outside of a PlaceholderContext")
-  }
-  return context
-}
 
 export const ProvidePlaceholderContext: React.FC<React.PropsWithChildren> = ({ children }) => (
   <PlaceholderContext.Provider value={{}}>{children}</PlaceholderContext.Provider>

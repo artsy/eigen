@@ -73,9 +73,10 @@ export const Versions = {
   AddInitialsToFollowedOnboardingArtists: 60,
   RemoveOnboardingArtQuizState: 61,
   AddLastSavedListModel: 62,
+  AddSavedAtToLastSavedList: 63,
 }
 
-export const CURRENT_APP_VERSION = Versions.AddLastSavedListModel
+export const CURRENT_APP_VERSION = Versions.AddSavedAtToLastSavedList
 
 export type Migrations = Record<number, (oldState: any) => any>
 export const artsyAppMigrations: Migrations = {
@@ -405,6 +406,12 @@ export const artsyAppMigrations: Migrations = {
   },
   [Versions.AddLastSavedListModel]: (state) => {
     state.lastSavedList = { lastSavedList: null }
+  },
+  [Versions.AddSavedAtToLastSavedList]: (state) => {
+    // Mark any list remembered before this shipped as expired, so it doesn't silently auto-save.
+    if (state.lastSavedList.lastSavedList && !state.lastSavedList.lastSavedList.savedAt) {
+      state.lastSavedList.lastSavedList.savedAt = 0
+    }
   },
 }
 

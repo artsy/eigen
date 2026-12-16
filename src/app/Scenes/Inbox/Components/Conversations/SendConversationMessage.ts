@@ -30,12 +30,16 @@ export function sendConversationMessage(
     const mutationPayload = store.getRootField("sendConversationMessage")
     const newMessageEdge = mutationPayload.getLinkedRecord("messageEdge")
     const conversationStore = store.get(conversation.id)
+    if (!conversationStore) {
+      return
+    }
     const connection = ConnectionHandler.getConnection(
-      // @ts-expect-error STRICTNESS_MIGRATION --- 🚨 Unsafe legacy code 🚨 Please delete this and fix any type errors if you have time 🙏
       conversationStore,
       "Messages_messagesConnection"
     )
-    // @ts-expect-error STRICTNESS_MIGRATION --- 🚨 Unsafe legacy code 🚨 Please delete this and fix any type errors if you have time 🙏
+    if (!connection || !newMessageEdge) {
+      return
+    }
     ConnectionHandler.insertEdgeBefore(connection, newMessageEdge)
   }
   return commitMutation<SendConversationMessageMutation>(environment, {
@@ -97,7 +101,7 @@ export function sendConversationMessage(
         ],
       },
     ],
-    // @ts-ignore RELAY 12 MIGRATION
+    // @ts-expect-error RELAY 12 MIGRATION
     optimisticResponse: {
       sendConversationMessage: {
         messageEdge: {

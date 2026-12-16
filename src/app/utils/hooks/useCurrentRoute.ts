@@ -1,4 +1,4 @@
-import { internal_navigationRef } from "app/Navigation/Navigation"
+import { internal_navigationRef } from "app/Navigation/navigationRef"
 import { useEffect, useState } from "react"
 
 export interface CurrentRoute {

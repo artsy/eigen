@@ -25,7 +25,6 @@ import {
 } from "app/Scenes/HomeView/Components/CityGuides/cityGuidesCarousel"
 import { findNearestCityGuide } from "app/Scenes/HomeView/Components/CityGuides/findNearestCityGuide"
 import { HomeViewSectionSentinel } from "app/Scenes/HomeView/Components/HomeViewSectionSentinel"
-import { SectionSharedProps } from "app/Scenes/HomeView/Sections/Section"
 import { useHomeViewTracking } from "app/Scenes/HomeView/hooks/useHomeViewTracking"
 import { RouterLink } from "app/system/navigation/RouterLink"
 // eslint-disable-next-line no-restricted-imports
@@ -42,6 +41,7 @@ import Animated, {
   useSharedValue,
 } from "react-native-reanimated"
 import { graphql, useFragment, useLazyLoadQuery, useRelayEnvironment } from "react-relay"
+import type { SectionSharedProps } from "app/Scenes/HomeView/Sections/Section"
 
 /**
  * Cards size to their content; this approximates a city card (padding, title, image, chips) for

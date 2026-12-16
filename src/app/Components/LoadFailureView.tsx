@@ -10,7 +10,7 @@ import {
   useColor,
 } from "@artsy/palette-mobile"
 import * as Sentry from "@sentry/react-native"
-import { internal_navigationRef } from "app/Navigation/Navigation"
+import { internal_navigationRef } from "app/Navigation/navigationRef"
 import { GlobalStore } from "app/store/GlobalStore"
 import { goBack } from "app/system/navigation/navigate"
 import { useDevToggle } from "app/utils/hooks/useDevToggle"

@@ -1,47 +1,64 @@
 import { SellLocationFields_me$data } from "__generated__/SellLocationFields_me.graphql"
-import { ExtractNodeType } from "app/utils/relayHelpers"
-import { Action, Computed, action, computed, createContextStore } from "easy-peasy"
+import {
+  ResaleSubmissionCourierHandoff,
+  ResaleSubmissionPackaging,
+  ResaleSubmissionPacker,
+} from "__generated__/useUpdateResaleSubmissionMutation.graphql"
+import { Action, action, createContextStore } from "easy-peasy"
+import type { ExtractNodeType } from "app/utils/relayHelpers"
 
 export type SellSavedAddress = ExtractNodeType<SellLocationFields_me$data["addressConnection"]>
 
 /** The Sell flow is US only, so other addresses show but can't be picked */
 export const isSellableAddress = (address: SellSavedAddress) => address.country === "US"
 
-export type SellPackaging = "FRAMED" | "ROLLED" | "EITHER"
-export type SellPacker = "SELLER" | "COURIER" | "EITHER"
-export type SellDelivery = "DROP_OFF" | "COLLECTION" | "EITHER"
+// The shipping answers use the resale submission's own values, so they save as they are
+export type SellPackaging = Exclude<ResaleSubmissionPackaging, "%future added value">
+export type SellPacker = Exclude<ResaleSubmissionPacker, "%future added value">
+export type SellCourierHandoff = Exclude<ResaleSubmissionCourierHandoff, "%future added value">
 
 /** Step 3's answers. The provider lives on the LocationAndContact screen. */
 export interface SellLocationStoreModel {
   address: SellSavedAddress | null
   phoneNumber: string
+  /** Whether PhoneInput found the phone number valid, or null until it has checked it */
+  phoneNumberValid: boolean | null
   packaging: SellPackaging | null
   packer: SellPacker | null
-  delivery: SellDelivery | null
-  locationComplete: Computed<this, boolean>
-  shippingComplete: Computed<this, boolean>
-  /** Also fills an empty phone number from the address */
+  courierHandoff: SellCourierHandoff | null
+  /** Whether the seller chose the address, rather than the form picking their default */
+  addressPicked: boolean
   setAddress: Action<this, SellSavedAddress>
+  /** Like `setAddress`, for an address the seller chose */
+  pickAddress: Action<this, SellSavedAddress>
   setPhoneNumber: Action<this, string>
+  setPhoneNumberValid: Action<this, boolean>
   setPackaging: Action<this, SellPackaging>
   setPacker: Action<this, SellPacker>
-  setDelivery: Action<this, SellDelivery>
+  setCourierHandoff: Action<this, SellCourierHandoff>
 }
 
 export const sellLocationStoreModel: SellLocationStoreModel = {
   address: null,
   phoneNumber: "",
+  phoneNumberValid: null,
   packaging: null,
   packer: null,
-  delivery: null,
-  locationComplete: computed((state) => !!state.address),
-  shippingComplete: computed((state) => !!state.packaging && !!state.packer && !!state.delivery),
+  courierHandoff: null,
+  addressPicked: false,
   setAddress: action((state, address) => {
     state.address = address
-    state.phoneNumber ||= address.phoneNumber ?? ""
+  }),
+  pickAddress: action((state, address) => {
+    state.address = address
+    state.addressPicked = true
   }),
   setPhoneNumber: action((state, phoneNumber) => {
     state.phoneNumber = phoneNumber
+    state.phoneNumberValid = null
+  }),
+  setPhoneNumberValid: action((state, phoneNumberValid) => {
+    state.phoneNumberValid = phoneNumberValid
   }),
   setPackaging: action((state, packaging) => {
     state.packaging = packaging
@@ -49,12 +66,16 @@ export const sellLocationStoreModel: SellLocationStoreModel = {
   setPacker: action((state, packer) => {
     state.packer = packer
   }),
-  setDelivery: action((state, delivery) => {
-    state.delivery = delivery
+  setCourierHandoff: action((state, courierHandoff) => {
+    state.courierHandoff = courierHandoff
   }),
 }
 
-export const SellLocationStore = createContextStore<SellLocationStoreModel>((runtimeModel) => ({
+export const SellLocationStore = createContextStore<
+  SellLocationStoreModel,
+  {},
+  Partial<SellLocationStoreModel>
+>((runtimeModel) => ({
   ...sellLocationStoreModel,
   ...runtimeModel,
 }))

@@ -25,7 +25,7 @@ describe("rateLimitMiddleware", () => {
 
   const request: RelayNetworkLayerRequest = {
     id: "xxx",
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     operation: {
       name: "ExampleQuery",
     },

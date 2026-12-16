@@ -4,7 +4,6 @@ import {
   ArtistAbout,
   ArtistAboutQueryRenderer,
 } from "app/Components/Artist/ArtistAbout/ArtistAbout"
-import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
 import { getMockRelayEnvironment } from "app/system/relay/defaultEnvironment"
 import { mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
@@ -18,7 +17,20 @@ jest.mock("react-native-collapsible-tab-view", () => ({
   useFocusedTab: () => mockFocusedTab,
 }))
 
+let mockEnableArtistStory = false
+
+jest.mock("app/utils/hooks/useEnableArtistStory", () => ({
+  useEnableArtistStory: () => ({
+    enableArtistStory: mockEnableArtistStory,
+    trackExperiment: jest.fn(),
+  }),
+}))
+
 describe("ArtistAbout", () => {
+  beforeEach(() => {
+    mockEnableArtistStory = false
+  })
+
   const { renderWithRelay } = setupTestWrapper<ArtistAboutTestsQuery>({
     Component: ({ artist }) => <ArtistAbout artist={artist!} />,
     query: graphql`
@@ -77,9 +89,9 @@ describe("ArtistAbout", () => {
     })
   })
 
-  describe("with AREnableArtistStory off", () => {
+  describe("with the artist story off", () => {
     beforeEach(() => {
-      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtistStory: false })
+      mockEnableArtistStory = false
     })
 
     it("shows the career highlights and none of the Story pieces", async () => {
@@ -93,7 +105,6 @@ describe("ArtistAbout", () => {
       expect(screen.getByText("Prize One")).toBeOnTheScreen()
       expect(screen.queryByText("“A quote”")).not.toBeOnTheScreen()
       expect(screen.queryByText("View CV")).not.toBeOnTheScreen()
-      expect(screen.queryByText("Recognition")).not.toBeOnTheScreen()
     })
 
     it("hides the career highlights when there are no insights", async () => {
@@ -105,9 +116,9 @@ describe("ArtistAbout", () => {
     })
   })
 
-  describe("with AREnableArtistStory on", () => {
+  describe("with the artist story on", () => {
     beforeEach(() => {
-      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtistStory: true })
+      mockEnableArtistStory = true
     })
 
     it("opens with the pull quote and the bio, without the Biography title", async () => {
@@ -148,7 +159,7 @@ describe("ArtistAbout", () => {
       expect(screen.getByText("View CV")).toBeOnTheScreen()
     })
 
-    it("shows the achievements in place of the career highlights, and keeps the running shows", async () => {
+    it("shows the career highlights and keeps the running shows", async () => {
       await renderWithRelay({
         Artist: () => ({
           name: "Artist Name",
@@ -156,9 +167,37 @@ describe("ArtistAbout", () => {
         }),
       })
 
-      expect(screen.getByText("Recognition")).toBeOnTheScreen()
-      expect(screen.queryByText("Prize One")).not.toBeOnTheScreen()
+      expect(screen.getByText("Highlights and Achievements")).toBeOnTheScreen()
+      expect(screen.getByText("Prize One")).toBeOnTheScreen()
       expect(screen.getByText("Shows Featuring Artist Name")).toBeOnTheScreen()
+    })
+
+    it("shows the highlights for an artist with only solo shows", async () => {
+      await renderWithRelay({
+        Artist: () => ({
+          insights: [],
+          hasCVSoloShows: { totalCount: 1 },
+          hasCVFairBooths: { totalCount: 0 },
+          soloShows: { edges: [{ node: { name: "Show One", startYear: "2024", partner: null } }] },
+          fairBooths: { edges: [] },
+        }),
+      })
+
+      expect(screen.getByText("Recent solo shows")).toBeOnTheScreen()
+    })
+
+    it("shows the highlights for an artist with only fair booths", async () => {
+      await renderWithRelay({
+        Artist: () => ({
+          insights: [],
+          hasCVSoloShows: { totalCount: 0 },
+          hasCVFairBooths: { totalCount: 1 },
+          soloShows: { edges: [] },
+          fairBooths: { edges: [{ node: { name: "Booth One", fair: { name: "Fair One" } } }] },
+        }),
+      })
+
+      expect(screen.getByText("Recent art fair presentations")).toBeOnTheScreen()
     })
   })
 
@@ -166,16 +205,16 @@ describe("ArtistAbout", () => {
     const requestedVariables = () =>
       getMockRelayEnvironment().mock.getMostRecentOperation().request.variables
 
-    it("leaves the Story out of the query with AREnableArtistStory off", async () => {
-      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtistStory: false })
+    it("leaves the Story out of the query with the artist story off", async () => {
+      mockEnableArtistStory = false
 
       await renderWithWrappers(<ArtistAboutQueryRenderer artistID="artist-id" />)
 
       expect(requestedVariables()).toMatchObject({ enableArtistStory: false })
     })
 
-    it("asks for the Story with AREnableArtistStory on", async () => {
-      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtistStory: true })
+    it("asks for the Story with the artist story on", async () => {
+      mockEnableArtistStory = true
 
       await renderWithWrappers(<ArtistAboutQueryRenderer artistID="artist-id" />)
 

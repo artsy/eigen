@@ -10,12 +10,12 @@ import { ArtworkFilterBackHeader } from "app/Components/ArtworkFilter/components
 import { PriceRangeContainer } from "app/Components/PriceRange/PriceRangeContainer"
 import { DEFAULT_PRICE_RANGE } from "app/Components/PriceRange/constants"
 import { getBarsFromAggregations, isPriceRangeInverted } from "app/Components/PriceRange/utils"
-import { CreateSavedSearchAlertNavigationStack } from "app/Scenes/SavedSearchAlert/SavedSearchAlertModel"
 import { SavedSearchStore } from "app/Scenes/SavedSearchAlert/SavedSearchStore"
 import { GlobalStore } from "app/store/GlobalStore"
 import { NoFallback, withSuspense } from "app/utils/hooks/withSuspense"
 import { useState } from "react"
 import { graphql, useLazyLoadQuery } from "react-relay"
+import type { CreateSavedSearchAlertNavigationStack } from "app/Scenes/SavedSearchAlert/SavedSearchAlertModel"
 
 type AlertPriceRangeScreenQRProps = StackScreenProps<
   CreateSavedSearchAlertNavigationStack,

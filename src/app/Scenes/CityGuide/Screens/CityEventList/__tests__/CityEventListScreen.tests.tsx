@@ -410,4 +410,103 @@ describe("CityEventListScreen", () => {
 
     expect(screen.queryByTestId("city-event-list-view-toggle")).toBeNull()
   })
+
+  describe("keyword search", () => {
+    const shows = [
+      { name: "Frida Kahlo", location: { cityGuideNeighborhood: FARRINGDON } },
+      { name: "Tracey Emin", location: { cityGuideNeighborhood: FARRINGDON } },
+    ]
+    const resolvers = {
+      City: () => ({
+        name: "London",
+        neighborhoods: [FARRINGDON],
+        showsConnection: { totalCount: shows.length, edges: shows.map((node) => ({ node })) },
+      }),
+    }
+
+    beforeEach(() => {
+      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableCityGuideShowsSearch: true })
+    })
+
+    it("does not render the search input or filter button when the flag is off", async () => {
+      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableCityGuideShowsSearch: false })
+
+      await renderWithRelay(resolvers, { citySlug: "london-united-kingdom", section: "shows" })
+      await waitFor(() => expect(screen.getAllByTestId("city-event-row")).toHaveLength(2))
+
+      expect(screen.queryByTestId("city-event-list-search-input")).toBeNull()
+      expect(screen.queryByTestId("city-event-list-filter-button")).toBeNull()
+    })
+
+    it("filters the shows list by keyword", async () => {
+      await renderWithRelay(resolvers, { citySlug: "london-united-kingdom", section: "shows" })
+      await waitFor(() => expect(screen.getAllByTestId("city-event-row")).toHaveLength(2))
+
+      await fireEvent.changeText(screen.getByTestId("city-event-list-search-input"), "frida")
+
+      await waitFor(() => expect(screen.getAllByTestId("city-event-row")).toHaveLength(1))
+      expect(screen.getByText("Frida Kahlo")).toBeTruthy()
+    })
+
+    it("keeps the input and explains when nothing matches", async () => {
+      await renderWithRelay(resolvers, { citySlug: "london-united-kingdom", section: "shows" })
+      await waitFor(() => expect(screen.getAllByTestId("city-event-row")).toHaveLength(2))
+
+      await fireEvent.changeText(screen.getByTestId("city-event-list-search-input"), "zzz")
+
+      expect(await screen.findByText("No shows match “zzz”.")).toBeTruthy()
+      expect(screen.getByTestId("city-event-list-search-input")).toBeTruthy()
+    })
+
+    it("does not render the search input or filter button for other sections", async () => {
+      await renderWithRelay({}, { citySlug: "london-united-kingdom", section: "fairs" })
+      await screen.findAllByText("Current Fairs")
+
+      expect(screen.queryByTestId("city-event-list-search-input")).toBeNull()
+      expect(screen.queryByTestId("city-event-list-filter-button")).toBeNull()
+    })
+  })
+
+  describe("filter sheet", () => {
+    const lastVariables = (env: Awaited<ReturnType<typeof renderWithRelay>>["env"]) => {
+      const calls = (env.execute as jest.Mock).mock.calls
+      return calls[calls.length - 1][0].operation.request.variables
+    }
+
+    beforeEach(() => {
+      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableCityGuideShowsSearch: true })
+    })
+
+    it("queries open shows, soonest first, by default when signed out", async () => {
+      __globalStoreTestUtils__?.injectState({ auth: { userAccessToken: null } })
+
+      const view = await renderWithRelay(
+        {},
+        { citySlug: "london-united-kingdom", section: "shows" }
+      )
+      await screen.findAllByText("Current Shows")
+
+      expect(lastVariables(view.env)).toMatchObject({
+        showStatus: "RUNNING",
+        sort: "START_AT_ASC",
+      })
+    })
+
+    it("refetches with the chosen sort, still only open shows", async () => {
+      __globalStoreTestUtils__?.injectState({ auth: { userAccessToken: null } })
+
+      const view = await renderWithRelay(
+        {},
+        { citySlug: "london-united-kingdom", section: "shows" }
+      )
+      await screen.findAllByText("Current Shows")
+
+      await fireEvent.press(screen.getByTestId("city-event-list-filter-button"))
+      await fireEvent.press(await screen.findByTestId("city-shows-sort-NAME_ASC"))
+
+      await waitFor(() =>
+        expect(lastVariables(view.env)).toMatchObject({ showStatus: "RUNNING", sort: "NAME_ASC" })
+      )
+    })
+  })
 })

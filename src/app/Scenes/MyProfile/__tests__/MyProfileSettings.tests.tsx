@@ -4,7 +4,6 @@ import { navigate } from "app/system/navigation/navigate"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
 import { Alert, Linking } from "react-native"
 
-jest.mock("../LoggedInUserInfo")
 jest.spyOn(Alert, "alert")
 
 describe("MyProfileSettings", () => {

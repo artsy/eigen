@@ -8,16 +8,6 @@ export const getShareURL = (href: string) => {
   return `${unsafe__getEnvironment().webURL}${href}`
 }
 
-export const getShareMessage = (artistNames: string[], title?: string) => {
-  const names = artistNames.slice(0, 3).join(", ")
-
-  if (title) {
-    return `${title} by ${names} on Artsy`
-  }
-
-  return `${names} on Artsy`
-}
-
 export const shareContent = (shareSheetItem: ShareSheetItem) => {
   const { title, href, artists } = shareSheetItem
   const utmContent =

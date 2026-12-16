@@ -1,5 +1,7 @@
 import { Flex, Text, Touchable, useSpace } from "@artsy/palette-mobile"
-import { ScrollView } from "react-native"
+import { SellBadge } from "app/Scenes/Sell/Components/SellBadge"
+import { useRef } from "react"
+import { ScrollView, ScrollViewInstance } from "react-native"
 
 const CARD_WIDTH = 160
 
@@ -7,6 +9,8 @@ export interface SellOption<T extends string> {
   value: T
   title: string
   description: string
+  /** A short benefit shown under the description */
+  tag?: string
 }
 
 interface SellOptionCardsProps<T extends string> {
@@ -23,10 +27,26 @@ export const SellOptionCards = <T extends string>({
   disabled = false,
 }: SellOptionCardsProps<T>) => {
   const space = useSpace()
+  const scrollViewRef = useRef<ScrollViewInstance>(null)
+  const hasScrolledToValue = useRef(false)
+
+  const scrollToValue = () => {
+    if (hasScrolledToValue.current) {
+      return
+    }
+    hasScrolledToValue.current = true
+
+    const index = options.findIndex((option) => option.value === value)
+    if (index > 0) {
+      scrollViewRef.current?.scrollTo({ x: index * (CARD_WIDTH + space(1)), animated: false })
+    }
+  }
 
   return (
     <ScrollView
+      ref={scrollViewRef}
       horizontal
+      onContentSizeChange={scrollToValue}
       accessibilityRole="radiogroup"
       showsHorizontalScrollIndicator={false}
       // Otherwise the first tap with the keyboard open only closes the keyboard
@@ -41,7 +61,9 @@ export const SellOptionCards = <T extends string>({
             key={option.value}
             accessibilityRole="radio"
             accessibilityState={{ checked, disabled }}
-            accessibilityLabel={`${option.title}. ${option.description}`}
+            accessibilityLabel={`${option.title}. ${option.description}${
+              option.tag ? ` ${option.tag}.` : ""
+            }`}
             disabled={disabled}
             onPress={() => onChange(option.value)}
           >
@@ -59,6 +81,11 @@ export const SellOptionCards = <T extends string>({
               <Text variant="xs" color="mono60">
                 {option.description}
               </Text>
+              {!!option.tag && (
+                <Flex flexDirection="row">
+                  <SellBadge>{option.tag}</SellBadge>
+                </Flex>
+              )}
             </Flex>
           </Touchable>
         )

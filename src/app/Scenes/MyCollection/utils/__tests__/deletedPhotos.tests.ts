@@ -1,5 +1,5 @@
-import { Image } from "app/Scenes/MyCollection/State/MyCollectionArtworkModel"
 import { deletedPhotos } from "app/Scenes/MyCollection/utils/deletedPhotos"
+import type { Image } from "app/Scenes/MyCollection/State/MyCollectionArtworkModel"
 
 describe("deletedPhotos", () => {
   const image = (id: string): Image => {

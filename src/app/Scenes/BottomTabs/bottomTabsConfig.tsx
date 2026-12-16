@@ -2,7 +2,6 @@ import { OwnerType, TappedTabBarArgs } from "@artsy/cohesion"
 import { BottomTabType } from "./BottomTabType"
 
 export type BottomTabRoute = "/" | "/search" | "/inbox" | "/favorites" | "/my-profile"
-export const BottomTabRoutes = ["/", "/search", "/inbox", "/favorites", "/my-profile"]
 
 export const bottomTabsConfig: {
   [k in BottomTabType]: {

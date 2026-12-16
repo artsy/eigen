@@ -1,12 +1,12 @@
 import { MyCollectionArtwork_sharedProps$data } from "__generated__/MyCollectionArtwork_sharedProps.graphql"
 import { ArtworkAttributionClassType } from "__generated__/myCollectionCreateArtworkMutation.graphql"
-import { AutosuggestResult } from "app/Components/AutosuggestResults/AutosuggestResults"
 import { MyCollectionCustomArtistSchema } from "app/Scenes/MyCollection/Screens/Artist/AddMyCollectionArtist"
 import { GlobalStoreModel } from "app/store/GlobalStoreModel"
 import { assignDeep } from "app/store/persistence"
 import { getAttributionClassValueByName } from "app/utils/artworkRarityClassifications"
 import { Action, action, thunk, Thunk } from "easy-peasy"
 import { pick, uniqBy } from "lodash"
+import type { AutosuggestResult } from "app/Components/AutosuggestResults/AutosuggestResults"
 
 export interface Image {
   height?: number

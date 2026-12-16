@@ -129,7 +129,6 @@ const Sheet: React.FC<Props> = ({
   const data = useLazyLoadQuery<AddToItinerarySheetQuery>(
     Query,
     {
-      citySlug: citySlug ?? null,
       first: PAGE_SIZE,
       sourceStopID: target.sourceStopID ?? "",
       sourceShareToken: target.sourceShareToken ?? null,
@@ -630,7 +629,6 @@ const sheetTargetKey = (target: AddToItineraryTarget) =>
 
 const Query = graphql`
   query AddToItinerarySheetQuery(
-    $citySlug: String
     $first: Int!
     $sourceStopID: String!
     $sourceShareToken: String
@@ -668,7 +666,8 @@ const Query = graphql`
 
     me {
       name
-      itinerariesConnection(citySlug: $citySlug, first: $first) {
+      # Every city's, not just this one's: a stop can go on any itinerary the user has.
+      itinerariesConnection(first: $first) {
         edges {
           node {
             citySlug

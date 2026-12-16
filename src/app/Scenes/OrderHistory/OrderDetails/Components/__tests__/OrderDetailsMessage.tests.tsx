@@ -3,7 +3,9 @@ import { OrderDetailsMessageTestsQuery } from "__generated__/OrderDetailsMessage
 import { OrderDetailsMessage } from "app/Scenes/OrderHistory/OrderDetails/Components/OrderDetailsMessage"
 import { navigate } from "app/system/navigation/navigate"
 import { mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
+import { mockHermesIosTimeZoneName } from "app/utils/tests/mockHermesIosTimeZoneName"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
+import { Settings } from "luxon"
 import { Linking } from "react-native"
 import { graphql } from "react-relay"
 
@@ -111,6 +113,30 @@ describe("OrderDetailsMessage", () => {
 
       expect(screen.getByText(new RegExp(firstExpect))).toBeOnTheScreen()
       expect(screen.getByText(new RegExp(secondExpect))).toBeOnTheScreen()
+    })
+  })
+
+  describe("gallery confirm deadline", () => {
+    const originalZone = Settings.defaultZone
+
+    afterEach(() => {
+      jest.restoreAllMocks()
+      Settings.defaultZone = originalZone
+    })
+
+    it("shows the offset instead of a bare GMT label for zones without an abbreviation", async () => {
+      // Hermes on iOS cuts "GMT+7" down to "GMT"; Node's Intl prints "GMT+7"
+      Settings.defaultZone = "Asia/Ho_Chi_Minh"
+      mockHermesIosTimeZoneName()
+
+      await renderWithRelay({
+        Order: () => ({
+          displayTexts: { messageType: "SUBMITTED_ORDER" },
+          buyerStateExpiresAt: "2026-12-06T11:18:00Z",
+        }),
+      })
+
+      expect(screen.getByText(/Dec 6, 6:18 PM GMT\+7/)).toBeOnTheScreen()
     })
   })
 

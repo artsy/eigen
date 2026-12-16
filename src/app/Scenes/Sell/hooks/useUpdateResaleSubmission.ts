@@ -1,3 +1,4 @@
+import { captureException } from "@sentry/react-native"
 import { useUpdateResaleSubmissionConditionPhotosQuery } from "__generated__/useUpdateResaleSubmissionConditionPhotosQuery.graphql"
 import {
   useUpdateResaleSubmissionMutation,
@@ -8,6 +9,7 @@ import { SellConditionPhoto } from "app/Scenes/Sell/Components/SellConditionPhot
 import { useDeleteResaleSubmissionImage } from "app/Scenes/Sell/hooks/useDeleteResaleSubmissionImage"
 import { toSavedConditionPhotos } from "app/Scenes/Sell/utils/conditionPhotos"
 import { getConvertedImageUrlFromS3 } from "app/utils/getConvertedImageUrlFromS3"
+import { prepareImageForUpload } from "app/utils/prepareImageForUpload"
 import { useMutation } from "app/utils/useMutation"
 import { useRef, useState } from "react"
 import { fetchQuery, graphql, useRelayEnvironment } from "react-relay"
@@ -27,8 +29,11 @@ export const useUpdateResaleSubmission = () => {
               resaleSubmission {
                 ...resaleSubmission_resaleSubmission
                 ...conditionPhotos_resaleSubmission
-                # Step 2 prefills the notes from the store, so they must not go stale
-                notes
+                # The step 3 confirmation shows the saved answers from the store
+                ...SellListingCard_resaleSubmission
+                # Steps 2 and 3 fill in their answers from the store, so they must not go stale
+                ...savedAnswers_conditionStep
+                ...savedAnswers_shippingStep
               }
             }
             ... on UpdateResaleSubmissionFailure {
@@ -60,22 +65,23 @@ export interface ConditionPhotoChanges {
 }
 
 interface UploadState {
-  /** Each photo’s upload progress, from 0 to 1 */
-  progress: number[]
   done: number
+  total: number
 }
 
 interface SaveOptions {
   /** Gets the photos the submission now holds, or null when the response left them out */
   onSaved: (savedPhotos: SellConditionPhoto[] | null) => void
   /** Gets the photos the submission holds, after a failed save that changed photos */
-  onPhotosReloaded: (savedPhotos: SellConditionPhoto[]) => void
+  onPhotosReloaded?: (savedPhotos: SellConditionPhoto[]) => void
 }
+
+const NO_PHOTO_CHANGES: ConditionPhotoChanges = { removedPhotoIDs: [], newPhotoPaths: [] }
 
 /**
  * Deletes removed saved photos, uploads new ones, saves a step’s answers with the new URLs, then
- * calls `onSaved`. Shows an error toast when any part fails. `uploadProgress` is set only while
- * the photos upload.
+ * calls `onSaved`. Shows an error toast when any part fails. `uploadProgress` is set only when the
+ * save uploads photos, and stays set until the save finishes.
  */
 export const useSaveResaleSubmission = ({ onSaved, onPhotosReloaded }: SaveOptions) => {
   const toast = useToast()
@@ -102,19 +108,21 @@ export const useSaveResaleSubmission = ({ onSaved, onPhotosReloaded }: SaveOptio
         if (!submission) {
           throw new Error("Resale submission not found")
         }
-        onPhotosReloaded(toSavedConditionPhotos(submission))
+        onPhotosReloaded?.(toSavedConditionPhotos(submission))
         photosStale.current = false
       })
 
   /** `getPhotoChanges` is read once any pending reload is done, so it sees the latest photos */
   const save = (
     input: UpdateResaleSubmissionInput,
-    getPhotoChanges: () => ConditionPhotoChanges
+    getPhotoChanges: () => ConditionPhotoChanges = () => NO_PHOTO_CHANGES
   ) => {
     const attempt = {}
     currentAttempt.current = attempt
-    const update = (change: (state: UploadState) => UploadState) =>
-      setUpload((state) => (currentAttempt.current === attempt && state ? change(state) : state))
+    const countUploaded = () =>
+      setUpload((state) =>
+        currentAttempt.current === attempt && state ? { ...state, done: state.done + 1 } : state
+      )
 
     let changedPhotos = false
     setSaving(true)
@@ -126,9 +134,7 @@ export const useSaveResaleSubmission = ({ onSaved, onPhotosReloaded }: SaveOptio
         const { removedPhotoIDs, newPhotoPaths } = getPhotoChanges()
         changedPhotos = removedPhotoIDs.length > 0 || newPhotoPaths.length > 0
 
-        setUpload(
-          newPhotoPaths.length > 0 ? { progress: newPhotoPaths.map(() => 0), done: 0 } : null
-        )
+        setUpload(newPhotoPaths.length > 0 ? { done: 0, total: newPhotoPaths.length } : null)
 
         // Every delete settles before the next step, so a reload after a failure sees them all
         return Promise.allSettled(
@@ -149,25 +155,21 @@ export const useSaveResaleSubmission = ({ onSaved, onPhotosReloaded }: SaveOptio
       })
       .then((photoPaths) =>
         Promise.all(
-          photoPaths.map((path, index) =>
-            getConvertedImageUrlFromS3(path, (value) =>
-              update((state) => ({
-                ...state,
-                progress: state.progress.map((current, i) => (i === index ? value : current)),
-              }))
-            ).then((url) => {
-              update((state) => ({
-                progress: state.progress.map((current, i) => (i === index ? 1 : current)),
-                done: state.done + 1,
-              }))
-              return url
-            })
+          photoPaths.map((path) =>
+            prepareImageForUpload(path)
+              .catch((error) => {
+                captureException(error)
+                return path
+              })
+              .then(getConvertedImageUrlFromS3)
+              .then((url) => {
+                countUploaded()
+                return url
+              })
           )
         )
       )
       .then((externalImageUrls) => {
-        setUpload(null)
-
         return submitMutation({
           variables: {
             input: externalImageUrls.length > 0 ? { ...input, externalImageUrls } : input,
@@ -179,6 +181,7 @@ export const useSaveResaleSubmission = ({ onSaved, onPhotosReloaded }: SaveOptio
       })
       .then(
         (response) => {
+          setUpload(null)
           const result = response.updateResaleSubmission?.resaleSubmissionOrError
           const submission =
             result?.__typename === "UpdateResaleSubmissionSuccess" ? result.resaleSubmission : null
@@ -207,11 +210,5 @@ export const useSaveResaleSubmission = ({ onSaved, onPhotosReloaded }: SaveOptio
       })
   }
 
-  const uploadProgress = upload && {
-    done: upload.done,
-    total: upload.progress.length,
-    fraction: upload.progress.reduce((sum, value) => sum + value, 0) / upload.progress.length,
-  }
-
-  return { save, saving, uploadProgress }
+  return { save, saving, uploadProgress: upload }
 }

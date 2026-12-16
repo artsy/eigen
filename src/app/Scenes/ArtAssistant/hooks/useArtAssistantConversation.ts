@@ -136,6 +136,7 @@ export const useArtAssistantConversation = () => {
   const [commitFeedback] =
     useMutation<useArtAssistantConversationFeedbackMutation>(feedbackMutation)
   const {
+    trackAddImageTapped,
     trackFeedbackTapped,
     trackMessageSent,
     trackNewChat,
@@ -246,6 +247,7 @@ export const useArtAssistantConversation = () => {
 
       trackMessageSent({
         conversationID: conversationID.current,
+        hasImage: !!image,
         message: text,
         messageID: userMessage.id,
         messageIndex: previousMessages.filter((message) => message.role === "user").length,
@@ -463,6 +465,11 @@ export const useArtAssistantConversation = () => {
     [trackSuggestedReplyTapped]
   )
 
+  const trackAddImageTappedInConversation = useCallback(
+    () => trackAddImageTapped(conversationID.current),
+    [trackAddImageTapped]
+  )
+
   const trackVoiceInputTappedInConversation = useCallback(
     (type: TappedArtAssistantVoiceInput["type"]) =>
       trackVoiceInputTapped(conversationID.current, type),
@@ -552,6 +559,7 @@ export const useArtAssistantConversation = () => {
     retry,
     startNewConversation,
     submit,
+    trackAddImageTapped: trackAddImageTappedInConversation,
     trackSuggestedReplyTapped: trackSuggestedReplyTappedInConversation,
     trackVoiceInputTapped: trackVoiceInputTappedInConversation,
   }

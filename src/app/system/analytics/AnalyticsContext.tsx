@@ -1,5 +1,5 @@
 import { ScreenOwnerType } from "@artsy/cohesion"
-import { FC, createContext, useContext } from "react"
+import { createContext, useContext } from "react"
 
 export interface AnalyticsContextProps {
   contextModule?: string
@@ -10,7 +10,7 @@ export interface AnalyticsContextProps {
 
 const AnalyticsContext = createContext<AnalyticsContextProps>({})
 
-export const AnalyticsContextProvider: FC<React.PropsWithChildren<AnalyticsContextProps>> = ({
+export const AnalyticsContextProvider: React.FC<React.PropsWithChildren<AnalyticsContextProps>> = ({
   children,
   ...rest
 }) => {

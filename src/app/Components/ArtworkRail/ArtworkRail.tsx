@@ -17,8 +17,6 @@ import { FlatList, ListRenderItem } from "react-native"
 import { isTablet } from "react-native-device-info"
 import { graphql, useFragment } from "react-relay"
 
-export const INITIAL_NUM_TO_RENDER = isTablet() ? 10 : 5
-
 type Artwork = ArtworkRail_artworks$data[0]
 
 export interface ArtworkRailProps extends ArtworkActionTrackingProps {

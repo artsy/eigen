@@ -4,11 +4,11 @@ import { BottomAlignedButtonWrapper } from "app/Components/Buttons/BottomAligned
 import { Input } from "app/Components/Input"
 import { PhoneInput } from "app/Components/Input/PhoneInput"
 import { NavigationHeader } from "app/Components/NavigationHeader"
-import { BiddingNavigationStackParams } from "app/Navigation/AuthenticatedRoutes/BiddingNavigator"
 import { ProvideScreenTracking, Schema, track } from "app/utils/track"
 import { PageNames } from "app/utils/track/schema"
 import { useEffect, useRef, useState } from "react"
 import { ScrollView } from "react-native"
+import type { BiddingNavigationStackParams } from "app/Navigation/AuthenticatedRoutes/BiddingNavigator"
 
 type PhoneNumberFormProps = NativeStackScreenProps<BiddingNavigationStackParams, "PhoneNumberForm">
 

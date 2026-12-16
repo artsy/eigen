@@ -3,7 +3,6 @@ import { Flex, Image, Text, useScreenDimensions, useSpace } from "@artsy/palette
 import { ExploreByCategoryCard_category$key } from "__generated__/ExploreByCategoryCard_category.graphql"
 import { getSearchRailCardWidth } from "app/Scenes/Search/components/searchRailCardWidth"
 import { RouterLink } from "app/system/navigation/RouterLink"
-import { FC } from "react"
 import { graphql, useFragment } from "react-relay"
 import { useTracking } from "react-tracking"
 
@@ -12,7 +11,7 @@ interface ExploreByCategoryCardProps {
   index: number
 }
 
-export const ExploreByCategoryCard: FC<ExploreByCategoryCardProps> = ({
+export const ExploreByCategoryCard: React.FC<ExploreByCategoryCardProps> = ({
   category: categoryProp,
   index,
 }) => {

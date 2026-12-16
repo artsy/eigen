@@ -14,7 +14,6 @@ import {
   HomeViewSectionArticlesCards_section$key,
 } from "__generated__/HomeViewSectionArticlesCards_section.graphql"
 import { HomeViewSectionSentinel } from "app/Scenes/HomeView/Components/HomeViewSectionSentinel"
-import { SectionSharedProps } from "app/Scenes/HomeView/Sections/Section"
 import { useHomeViewTracking } from "app/Scenes/HomeView/hooks/useHomeViewTracking"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { extractNodes } from "app/utils/extractNodes"
@@ -23,6 +22,7 @@ import { ExtractNodeType } from "app/utils/relayHelpers"
 import { times } from "lodash"
 import { memo } from "react"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
+import type { SectionSharedProps } from "app/Scenes/HomeView/Sections/Section"
 
 interface HomeViewSectionArticlesCardsProps {
   section: HomeViewSectionArticlesCards_section$key

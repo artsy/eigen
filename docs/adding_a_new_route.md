@@ -25,7 +25,9 @@ Example of situations where **you do need** to add a new route:
 
 #### How to add a global app route
 
-Add your screen to `routes.tsx`.
+A route lives in two files:
+
+1. Add the path, name and options to `routes.tsx`:
 
 ```typescript
 export const artsyDotNetRoutes = defineRoutes([
@@ -33,7 +35,6 @@ export const artsyDotNetRoutes = defineRoutes([
   {
     path: "/my-screen-path",
     name: "MyScreen",
-    Component: MyScreen,
     options: {
       screenOptions: {
         headerTitle: "My Screen Title",
@@ -43,6 +44,23 @@ export const artsyDotNetRoutes = defineRoutes([
   ...
 ])
 ```
+
+2. Add the screen, and any queries to prefetch, to `routeScreens.ts` under the same name:
+
+```typescript
+export const routeScreens: RouteScreens = {
+  ...
+  MyScreen: {
+    Component: MyScreen,
+    queries: [MyScreenQuery], // optional
+    prepareVariables: [({ id }) => ({ id })], // optional, one per query
+  },
+  ...
+}
+```
+
+> [!NOTE]
+> Don’t import screens into `routes.tsx`. Nearly every file reaches it through `navigate`, so a screen import there makes every test depend on that screen, and CI runs far more tests than it needs to. TypeScript tells you if a route has no entry in `routeScreens.ts`.
 
 > [!IMPORTANT]
 > If the screen you are adding has or will have a corresponding screen on artsy.net,

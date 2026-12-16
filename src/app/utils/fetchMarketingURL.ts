@@ -1,4 +1,5 @@
 import { captureMessage } from "@sentry/react-native"
+import { unwrapLoginRedirect } from "app/utils/unwrapLoginRedirect"
 
 const captureFetchError = (errorMessage: string, url: string, status?: number) => {
   if (__DEV__) {
@@ -66,7 +67,7 @@ export const fetchMarketingURL = async (url: string) => {
       }
     }
 
-    return resolved
+    return unwrapLoginRedirect(resolved)
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error)
     captureFetchError(errorMessage, url)

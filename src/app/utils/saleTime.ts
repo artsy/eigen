@@ -1,3 +1,4 @@
+import { getTimeZoneLabel } from "app/utils/getTimeZoneLabel"
 import { DateTime } from "luxon"
 import { useState } from "react"
 import useInterval from "react-use/lib/useInterval"
@@ -161,13 +162,13 @@ const begins = (startDate: DateTime, saleType: "live" | "timed"): string =>
   `${saleType === "live" ? "Live bidding" : "Bidding"} ` +
   `begins ${startDate.toFormat("MMM d")} ` +
   `at ${formatMeridiem(startDate)} ` +
-  startDate.toFormat("ZZZZ")
+  getTimeZoneLabel(startDate)
 
 const closes = (endDate: DateTime, saleType: "live" | "timed"): string =>
   `${saleType === "live" ? "Live bidding" : "Bidding"} ` +
   `closes ${endDate.toFormat("MMM d")} ` +
   `at ${formatMeridiem(endDate)} ` +
-  endDate.toFormat("ZZZZ")
+  getTimeZoneLabel(endDate)
 
 const closed = (endDate: DateTime): string => `Closed on ${endDate.toFormat("MMM d")}`
 
@@ -246,15 +247,15 @@ export const getAbsoluteTimeOfSale = (sale: SaleTimeFeature): string | null | un
   if (startDateLuxon && thisMoment < startDateLuxon) {
     return `${startDateLuxon.toFormat("MMM d, yyyy")} • ${formatMeridiem(
       startDateLuxon
-    )} ${startDateLuxon.toFormat("ZZZZ")}`
+    )} ${getTimeZoneLabel(startDateLuxon)}`
   } else if (endedDateLuxon && thisMoment > endedDateLuxon) {
     return `Closed ${endedDateLuxon.toFormat("MMM d, yyyy")} • ${formatMeridiem(
       endedDateLuxon
-    )} ${endedDateLuxon.toFormat("ZZZZ")}`
+    )} ${getTimeZoneLabel(endedDateLuxon)}`
   } else if (endDateLuxon) {
     return `${endDateLuxon.toFormat("MMM d, yyyy")} • ${formatMeridiem(
       endDateLuxon
-    )} ${endDateLuxon.toFormat("ZZZZ")}`
+    )} ${getTimeZoneLabel(endDateLuxon)}`
   } else {
     return null
   }

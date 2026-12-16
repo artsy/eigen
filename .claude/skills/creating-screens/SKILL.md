@@ -19,34 +19,40 @@ Use this checklist to track your work:
 ## Simple Screen (No GraphQL)
 
 1. Create `/src/app/Scenes/FeatureName/ScreenName.tsx` using `assets/simple-screen-template.tsx`
-2. Register route in `/src/app/Navigation/routes.tsx`
+2. Register the route in `/src/app/Navigation/routes.tsx` and the screen in `/src/app/Navigation/routeScreens.ts`
 
 ## Relay Screen (With GraphQL)
 
 1. Create `/src/app/Scenes/FeatureName/ScreenName.tsx` using `assets/relay-screen-template.tsx`
-2. Register route in `routes.tsx` with `queries` and `prepareVariables`
+2. Register the route in `routes.tsx`, and the screen with its `queries` and `prepareVariables` in `routeScreens.ts`
 
 ## Route Registration
 
 ```typescript
-// Simple screen
+// routes.tsx: path, name and options only. Never import a screen here.
 {
   path: "/my-screen",
   name: "MyScreen",
-  Component: MyScreen,
   options: { screenOptions: { headerShown: false } },
-}
-
-// Relay screen
+},
 {
   path: "/entity/:id",
   name: "EntityScreen",
+  options: { screenOptions: { headerShown: false } },
+}
+
+// routeScreens.ts: the screen for each name, and the queries to prefetch
+MyScreen: {
+  Component: MyScreen,
+},
+EntityScreen: {
   Component: EntityScreenQueryRenderer,
   queries: [EntityScreenQuery],
   prepareVariables: [({ id }) => ({ id })],
-  options: { screenOptions: { headerShown: false } },
-}
+},
 ```
+
+Keep screens out of `routes.tsx`: `navigate` imports it, so a screen import there makes every test depend on that screen. TypeScript reports a route with no `routeScreens.ts` entry.
 
 Note: **[Android only]**: If you want to enable deep linking for your new screen, add the route to `src/main/AndroidManifest.xml`.
 

@@ -1,6 +1,5 @@
 import { LegacyNativeModules } from "app/NativeModules/LegacyNativeModules"
 // This event listener needs to be imported so that the event listeners are setup before the app is mounted
-// @ts-ignore
 import "app/NativeModules/utils/listenToNativeEvents"
 import { InfoType } from "app/utils/track/providers"
 import { Action, action, Thunk, thunk } from "easy-peasy"

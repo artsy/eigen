@@ -3,9 +3,8 @@ import { CompleteMyProfileStore } from "app/Scenes/CompleteMyProfile/CompleteMyP
 import { Footer } from "app/Scenes/CompleteMyProfile/Footer"
 import { ImageSelector } from "app/Scenes/CompleteMyProfile/ImageSelector"
 import { useCompleteProfile } from "app/Scenes/CompleteMyProfile/hooks/useCompleteProfile"
-import { FC } from "react"
 
-export const AvatarStep: FC = () => {
+export const AvatarStep: React.FC = () => {
   const { goNext } = useCompleteProfile()
   const iconUrl = CompleteMyProfileStore.useStoreState((state) => state.progressState.iconUrl)
   const setProgressState = CompleteMyProfileStore.useStoreActions(

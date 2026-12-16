@@ -1,7 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { NavigationState } from "@react-navigation/native"
 import { ArtsyNativeModule } from "app/NativeModules/ArtsyNativeModule"
-import { useDevToggle } from "app/utils/hooks/useDevToggle"
 import { useEffect, useState } from "react"
 
 export const PREVIOUS_LAUNCH_COUNT_KEY = "previous-launch-count-key"
@@ -26,12 +25,8 @@ export const clearNavState = async () => {
  * It will save the navigation state to AsyncStorage and reload it when the app is reloaded.
  */
 export const useReloadedDevNavigationState = (key: string) => {
-  const isNavigationStateRehydrationDisabledToggle = useDevToggle(
-    "DTDisableNavigationStateRehydration"
-  )
-
-  // We only rehydrate navigation state on dev builds and if the toggle is disabled
-  const isNavigationStateRehydrationEnabled = __DEV__ && !isNavigationStateRehydrationDisabledToggle
+  // We only rehydrate navigation state on dev builds
+  const isNavigationStateRehydrationEnabled = __DEV__
 
   const [isReady, setIsReady] = useState(isNavigationStateRehydrationEnabled ? false : true)
   const launchCount = ArtsyNativeModule.launchCount

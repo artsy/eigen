@@ -15,25 +15,6 @@ export interface UseArtworkDimensionsOptions {
   includeFrameText?: boolean
 }
 
-export interface UseArtworkDimensionsResult {
-  /**
-   * Formatted dimension text based on the format option
-   */
-  dimensionText: string | null
-  /**
-   * Whether framed dimensions are available
-   */
-  hasFramedDimensions: boolean
-  /**
-   * Regular dimensions (for separate display)
-   */
-  regularDimensionText: string | null
-  /**
-   * Framed dimensions (for separate display)
-   */
-  framedDimensionText: string | null
-}
-
 export const dimensionsPresent = (dimensions: Dimensions | null | undefined): boolean => {
   if (!dimensions) return false
   return /\d/.test(dimensions.in || "") || /\d/.test(dimensions.cm || "")

@@ -18,7 +18,6 @@ import {
 import { SectionTitle } from "app/Components/SectionTitle"
 import { Task } from "app/Components/Tasks/Task"
 import { HomeViewSectionSentinel } from "app/Scenes/HomeView/Components/HomeViewSectionSentinel"
-import { SectionSharedProps } from "app/Scenes/HomeView/Sections/Section"
 import { GlobalStore } from "app/store/GlobalStore"
 import { extractNodes } from "app/utils/extractNodes"
 import { NoFallback, withSuspense } from "app/utils/hooks/withSuspense"
@@ -37,6 +36,7 @@ import Animated, {
 } from "react-native-reanimated"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 import usePrevious from "react-use/lib/usePrevious"
+import type { SectionSharedProps } from "app/Scenes/HomeView/Sections/Section"
 
 const MAX_NUMBER_OF_TASKS = 10
 

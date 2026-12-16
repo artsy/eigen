@@ -1,9 +1,10 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react-native"
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native"
 import { Sell } from "app/Scenes/Sell/Sell"
 import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
 import { dismissModal, goBack, navigate } from "app/system/navigation/navigate"
 import { getConvertedImageUrlFromS3 } from "app/utils/getConvertedImageUrlFromS3"
 import { getLocationDetails, getLocationPredictions } from "app/utils/googleMaps"
+import { prepareImageForUpload } from "app/utils/prepareImageForUpload"
 import { refreshMyCollection } from "app/utils/refreshHelpers"
 import { showPhotoActionSheet } from "app/utils/requestPhotos"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
@@ -24,6 +25,16 @@ jest.mock("app/utils/getConvertedImageUrlFromS3", () => ({
 }))
 
 jest.mock("app/utils/requestPhotos", () => ({ showPhotoActionSheet: jest.fn() }))
+jest.mock("app/utils/prepareImageForUpload", () => ({
+  prepareImageForUpload: jest.fn((path: string) => Promise.resolve(path)),
+}))
+// PhoneInput checks numbers with a query of its own, which would take the place of the step’s
+// queries in the mock environment. A full US number passes.
+jest.mock("app/utils/validatePhoneNumber", () => ({
+  validatePhoneNumber: jest.fn(
+    async ({ national }: { national: string }) => national.replace(/\D/g, "").length === 10
+  ),
+}))
 
 jest.mock("app/utils/googleMaps", () => ({
   getLocationPredictions: jest.fn(),
@@ -44,7 +55,6 @@ const SAVED_ADDRESS = {
   postalCode: "10013",
   country: "US",
   isDefault: true,
-  phoneNumber: "555 0100",
 }
 
 const NEW_PLACE = { id: "place-2", name: "1 Main St, Brooklyn, NY, USA" }
@@ -56,7 +66,6 @@ const NEW_ADDRESS = {
   city: "Brooklyn",
   postalCode: "11201",
   isDefault: false,
-  phoneNumber: null,
 }
 
 type BackPressHandler = Parameters<typeof BackHandler.addEventListener>[1]
@@ -100,6 +109,14 @@ const resaleSubmissionFor = (artworkID: string) => ({
   recommendedPriceMax: null,
   conditionPhotos: [],
   notes: null,
+  condition: null,
+  // Answered, so tests that don’t touch the question can continue
+  hasCertificateOfAuthenticity: false,
+  priceListed: null,
+  phoneNumber: null,
+  packaging: null,
+  packer: null,
+  courierHandoff: null,
   ...RESALE_SUBMISSIONS[artworkID],
 })
 
@@ -173,8 +190,12 @@ const resolveVerify = async (view: SellView, failedIDs: string[] = []) => {
   return artworkIDs as string[]
 }
 
-/** Answers Step 2’s save, and returns what it sent */
-const resolveSave = async (view: SellView, outcome: "success" | "failure" = "success") => {
+/** Answers a save from Step 2 or 3, and returns what it sent */
+const resolveSave = async (
+  view: SellView,
+  outcome: "success" | "failure" = "success",
+  savedSubmission: object = {}
+) => {
   await waitFor(() => expect(operationNames(view)).toContain("useUpdateResaleSubmissionMutation"))
   const { input } = view.env.mock.getMostRecentOperation().request.variables
 
@@ -182,7 +203,7 @@ const resolveSave = async (view: SellView, outcome: "success" | "failure" = "suc
     UpdateResaleSubmissionPayload: () => ({
       resaleSubmissionOrError:
         outcome === "success"
-          ? { __typename: "UpdateResaleSubmissionSuccess" }
+          ? { __typename: "UpdateResaleSubmissionSuccess", resaleSubmission: savedSubmission }
           : { __typename: "UpdateResaleSubmissionFailure", mutationError: { message: "Nope" } },
     }),
   })
@@ -207,11 +228,12 @@ const resolveWhenPending = async (
 
 // Steps 2 and 3 load the active resale submission and its work. The shared ids keep generated
 // ones from overwriting another work or submission in step 1.
-const activeWorkResolvers = (artwork: ActiveArtwork) => ({
+const activeWorkResolvers = (artwork: ActiveArtwork, submission: object = {}) => ({
   Me: () => ({ id: "me" }),
   ResaleSubmission: () => ({
     id: `submission-${artwork.internalID}`,
     ...resaleSubmissionFor(artwork.internalID),
+    ...submission,
   }),
   Artwork: () => ({ id: artwork.internalID, ...artwork }),
 })
@@ -220,9 +242,12 @@ const resolveActiveArtwork = (view: SellView, artwork: ActiveArtwork) =>
   resolveWhenPending(view, "ConditionQuery", activeWorkResolvers(artwork))
 
 // Step 3 also loads the saved addresses, which the earlier steps never asked for
-const resolveLocationStep = (view: SellView, artwork: ActiveArtwork) =>
+const resolveLocationStep = (view: SellView, artwork: ActiveArtwork, submission: object = {}) =>
   resolveWhenPending(view, "LocationAndContactQuery", {
-    ...activeWorkResolvers(artwork),
+    ...activeWorkResolvers(artwork, {
+      priceListed: { major: 3200, display: "US$3,200" },
+      ...submission,
+    }),
     // A fixed id lets a saved address update this list
     Me: () => ({ id: "me", addressConnection: { edges: [{ node: SAVED_ADDRESS }] } }),
   })
@@ -271,6 +296,333 @@ describe("Sell", () => {
     expect(await screen.findByText("Step 2 · Condition & Price")).toBeOnTheScreen()
     expect(screen.getByLabelText("Step 2 of 3")).toBeOnTheScreen()
     expect(screen.queryByText("Step 1 · Decide Which Works to Sell")).not.toBeOnTheScreen()
+  })
+
+  describe("editing a listing", () => {
+    const artwork = { internalID: "id-a2", artistNames: "Artist A" }
+    const OTHER_ADDRESS = {
+      ...SAVED_ADDRESS,
+      internalID: "address-2",
+      addressLine1: "1 Main St",
+      addressLine2: null,
+      isDefault: false,
+    }
+    const savedAnswers = {
+      condition: { value: "GOOD" },
+      priceListed: { major: 3200 },
+      notes: "Signed on the back",
+      packaging: "FRAMED",
+      packer: "SELLER",
+      courierHandoff: "COURIER_PICKUP",
+      phoneNumber: { originalNumber: "+12125550123" },
+      // The listing was saved with an address other than the seller's default
+      userAddress: OTHER_ADDRESS,
+    }
+
+    const renderEditListing = (submission: object = {}) =>
+      renderWithRelay(
+        {
+          ...activeWorkResolvers(artwork, { ...savedAnswers, ...submission }),
+          Me: () => ({
+            id: "me",
+            addressConnection: { edges: [{ node: SAVED_ADDRESS }, { node: OTHER_ADDRESS }] },
+          }),
+        },
+        { resaleSubmissionID: "resaleSubmission-id-a2", editing: true }
+      )
+
+    const saveChanges = async () => {
+      await waitFor(() => expect(screen.getByText("Save changes")).toBeEnabled())
+      await fireEvent.press(screen.getByText("Save changes"))
+    }
+
+    it("shows the condition, price, shipping and contact answers on one screen, filled in", async () => {
+      await renderEditListing()
+
+      expect(await screen.findByText("Edit listing")).toBeOnTheScreen()
+      expect(screen.queryByLabelText("Step 2 of 3")).not.toBeOnTheScreen()
+      expect(screen.queryByText(/^Step \d ·/)).not.toBeOnTheScreen()
+      expect(screen.getByRole("radio", { name: /^Good\./ })).toBeChecked()
+      expect(screen.getByLabelText("Asking price")).toHaveDisplayValue("3,200")
+      expect(screen.getByLabelText("Notes")).toHaveDisplayValue("Signed on the back")
+      for (const option of [/^Framed\./, /^I’ll pack it\./, /^Courier needs to collect\./]) {
+        expect(screen.getByRole("radio", { name: option })).toBeChecked()
+      }
+      expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0123")
+    })
+
+    it("keeps Save changes disabled until something changes", async () => {
+      await renderEditListing()
+
+      expect(await screen.findByText("Edit listing")).toBeOnTheScreen()
+      expect(screen.getByText("Save changes")).toBeDisabled()
+
+      await fireEvent.press(screen.getByRole("radio", { name: /^Rolled\./ }))
+      await waitFor(() => expect(screen.getByText("Save changes")).toBeEnabled())
+    })
+
+    it("disables Save changes again when the change is undone", async () => {
+      await renderEditListing()
+
+      await fireEvent.press(await screen.findByRole("radio", { name: /^Rolled\./ }))
+      await waitFor(() => expect(screen.getByText("Save changes")).toBeEnabled())
+      await fireEvent.press(screen.getByRole("radio", { name: /^Framed\./ }))
+
+      await waitFor(() => expect(screen.getByText("Save changes")).toBeDisabled())
+    })
+
+    it("shows the address saved on the listing, not the default", async () => {
+      await renderEditListing()
+
+      const card = within(await screen.findByTestId("sell-selected-address"))
+      expect(card.getByText("1 Main St")).toBeOnTheScreen()
+      expect(card.queryByText(/Default address/i)).not.toBeOnTheScreen()
+    })
+
+    it("saves both steps and the saved address in one call, then closes", async () => {
+      const view = await renderEditListing()
+
+      await fireEvent.press(await screen.findByRole("radio", { name: /^Rolled\./ }))
+      await fireEvent.changeText(screen.getByLabelText("Asking price"), "3500")
+      await saveChanges()
+
+      expect(await resolveSave(view)).toEqual({
+        id: "resaleSubmission-id-a2",
+        condition: "GOOD",
+        notes: "Signed on the back",
+        hasCertificateOfAuthenticity: false,
+        priceListed: "3500",
+        phoneNumber: "+12125550123",
+        userAddressID: "address-2",
+        packaging: "ROLLED",
+        packer: "SELLER",
+        courierHandoff: "COURIER_PICKUP",
+      })
+      await waitFor(() => expect(dismissModal).toHaveBeenCalledTimes(1))
+      expect(mockShowToast).toHaveBeenCalledWith("Your listing has been updated.", "bottom")
+    })
+
+    describe("for an auction submission", () => {
+      const auction = { channel: "AUCTION", priceListed: null }
+
+      it("words the title and the saved toast as a submission", async () => {
+        const view = await renderEditListing(auction)
+
+        expect(await screen.findByText("Edit submission")).toBeOnTheScreen()
+        expect(screen.queryByText("Edit listing")).not.toBeOnTheScreen()
+
+        await fireEvent.press(await screen.findByRole("radio", { name: /^Fair\./ }))
+        await saveChanges()
+        await resolveSave(view)
+
+        await waitFor(() =>
+          expect(mockShowToast).toHaveBeenCalledWith("Your submission has been updated.", "bottom")
+        )
+      })
+
+      it("asks before closing with unsaved changes, in submission wording", async () => {
+        const alertSpy = jest.spyOn(Alert, "alert")
+        await renderEditListing(auction)
+
+        await fireEvent.press(await screen.findByRole("radio", { name: /^Fair\./ }))
+        await fireEvent.press(screen.getByLabelText("Close"))
+
+        expect(alertSpy).toHaveBeenCalledWith(
+          "Leave without saving?",
+          "Your changes to this submission won’t be saved.",
+          expect.any(Array)
+        )
+      })
+    })
+
+    it("sends the phone number the seller types", async () => {
+      const view = await renderEditListing()
+
+      await fireEvent.changeText(await screen.findByLabelText("Mobile number"), "212 555 0199")
+      await saveChanges()
+
+      expect(await resolveSave(view)).toMatchObject({ phoneNumber: "+1 (212) 555-0199" })
+    })
+
+    it("needs a certificate of authenticity answer when the submission has none", async () => {
+      const view = await renderEditListing({ hasCertificateOfAuthenticity: null })
+
+      expect(await screen.findByRole("radio", { name: /^Yes\./ })).not.toBeChecked()
+      expect(screen.getByRole("radio", { name: /^No\./ })).not.toBeChecked()
+      expect(screen.getByText("Save changes")).toBeDisabled()
+
+      await fireEvent.press(screen.getByRole("radio", { name: /^Yes\./ }))
+      await saveChanges()
+
+      expect(await resolveSave(view)).toMatchObject({ hasCertificateOfAuthenticity: true })
+    })
+
+    it("needs a phone number when the submission has none", async () => {
+      await renderEditListing({ phoneNumber: null })
+
+      expect(await screen.findByLabelText("Mobile number")).toHaveDisplayValue("")
+      expect(screen.getByText("Save changes")).toBeDisabled()
+
+      await fireEvent.changeText(screen.getByLabelText("Mobile number"), "212 555 0199")
+      await waitFor(() => expect(screen.getByText("Save changes")).toBeEnabled())
+    })
+
+    it("sends the address the seller picks", async () => {
+      const view = await renderEditListing()
+
+      await fireEvent.press(await screen.findByLabelText("Change address"))
+      await fireEvent.press(screen.getByRole("radio", { name: /^Collector, 401 Broadway/ }))
+      await fireEvent.press(screen.getByText("Use this address"))
+      await saveChanges()
+
+      expect(await resolveSave(view)).toMatchObject({ userAddressID: "address-1" })
+    })
+
+    it("sends the default address when the submission has none", async () => {
+      const view = await renderEditListing({ userAddress: null })
+
+      await waitFor(() =>
+        expect(
+          within(screen.getByTestId("sell-selected-address")).getByText(/^401 Broadway/)
+        ).toBeOnTheScreen()
+      )
+      await fireEvent.changeText(screen.getByLabelText("Notes"), "Signed and dated")
+      await saveChanges()
+
+      expect(await resolveSave(view)).toMatchObject({ userAddressID: "address-1" })
+    })
+
+    it("saves an auction work without a price or shipping answers", async () => {
+      const view = await renderEditListing({
+        channel: "AUCTION",
+        priceListed: null,
+        packaging: null,
+        packer: null,
+        courierHandoff: null,
+      })
+
+      await fireEvent.press(await screen.findByRole("radio", { name: /^Fair\./ }))
+      expect(screen.queryByLabelText("Asking price")).not.toBeOnTheScreen()
+      await saveChanges()
+
+      expect(await resolveSave(view)).toEqual({
+        id: "resaleSubmission-id-a2",
+        condition: "FAIR",
+        notes: "Signed on the back",
+        hasCertificateOfAuthenticity: false,
+        phoneNumber: "+12125550123",
+        userAddressID: "address-2",
+      })
+    })
+
+    it("stays open with the answers when the save fails", async () => {
+      const view = await renderEditListing()
+
+      await fireEvent.changeText(await screen.findByLabelText("Asking price"), "3500")
+      await saveChanges()
+      await resolveSave(view, "failure")
+
+      await waitFor(() => expect(mockShowToast).toHaveBeenCalled())
+      expect(dismissModal).not.toHaveBeenCalled()
+      expect(screen.getByLabelText("Asking price")).toHaveDisplayValue("3,500")
+    })
+
+    it("closes straight away without changes", async () => {
+      const alertSpy = jest.spyOn(Alert, "alert")
+      await renderEditListing()
+
+      await fireEvent.press(await screen.findByLabelText("Close"))
+
+      expect(alertSpy).not.toHaveBeenCalled()
+      expect(dismissModal).toHaveBeenCalledTimes(1)
+    })
+
+    it("asks before closing with unsaved changes", async () => {
+      const alertSpy = jest.spyOn(Alert, "alert")
+      await renderEditListing()
+
+      await fireEvent.press(await screen.findByRole("radio", { name: /^Rolled\./ }))
+      await fireEvent.press(screen.getByLabelText("Close"))
+
+      expect(alertSpy).toHaveBeenCalledWith(
+        "Leave without saving?",
+        "Your changes to this listing won’t be saved.",
+        expect.any(Array)
+      )
+      expect(dismissModal).not.toHaveBeenCalled()
+    })
+
+    it("can’t be closed while it saves", async () => {
+      const alertSpy = jest.spyOn(Alert, "alert")
+      const view = await renderEditListing()
+
+      await fireEvent.press(await screen.findByRole("radio", { name: /^Rolled\./ }))
+      await saveChanges()
+      await waitFor(() =>
+        expect(operationNames(view)).toContain("useUpdateResaleSubmissionMutation")
+      )
+      await fireEvent.press(screen.getByLabelText("Close"))
+
+      expect(alertSpy).not.toHaveBeenCalled()
+      expect(dismissModal).not.toHaveBeenCalled()
+    })
+  })
+
+  it("fills steps 2 and 3 in with the answers saved on the submission", async () => {
+    const savedAnswers = {
+      condition: { value: "GOOD" },
+      priceListed: { major: 3200 },
+      notes: "Signed on the back",
+      packaging: "FRAMED",
+      packer: "SELLER",
+      courierHandoff: "COURIER_PICKUP",
+      phoneNumber: { originalNumber: "+12125550123" },
+    }
+    const artwork = { internalID: "id-a2", artistNames: "Artist A" }
+    const view = await renderWithRelay(activeWorkResolvers(artwork, savedAnswers), {
+      resaleSubmissionID: "resaleSubmission-id-a2",
+    })
+
+    expect(await screen.findByRole("radio", { name: /^Good\./ })).toBeChecked()
+    expect(screen.getByLabelText("Asking price")).toHaveDisplayValue("3,200")
+    expect(screen.getByLabelText("Notes")).toHaveDisplayValue("Signed on the back")
+    await fireEvent.press(screen.getByText("Confirm Listing Price"))
+    expect(await resolveSave(view)).toEqual({
+      id: "resaleSubmission-id-a2",
+      condition: "GOOD",
+      notes: "Signed on the back",
+      hasCertificateOfAuthenticity: false,
+      priceListed: "3200",
+    })
+
+    await resolveLocationStep(view, artwork, savedAnswers)
+    for (const option of [/^Framed\./, /^I’ll pack it\./, /^Courier needs to collect\./]) {
+      await waitFor(() => expect(screen.getByRole("radio", { name: option })).toBeChecked())
+    }
+    expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0123")
+    await waitFor(() => expect(screen.getByText("List Artwork")).toBeEnabled())
+  })
+
+  it("fills in the certificate of authenticity answer saved on an auction submission", async () => {
+    const artwork = { internalID: "id-b4", artistNames: "Artist C" }
+    const view = await renderWithRelay(
+      activeWorkResolvers(artwork, {
+        condition: { value: "GOOD" },
+        hasCertificateOfAuthenticity: false,
+      }),
+      { resaleSubmissionID: "resaleSubmission-id-b4" }
+    )
+
+    expect(await screen.findByRole("radio", { name: /^No\./ })).toBeChecked()
+    expect(screen.getByRole("radio", { name: /^Yes\./ })).not.toBeChecked()
+
+    await fireEvent.press(screen.getByText("Continue"))
+    expect(await resolveSave(view)).toEqual({
+      id: "resaleSubmission-id-b4",
+      condition: "GOOD",
+      notes: "",
+      hasCertificateOfAuthenticity: false,
+    })
   })
 
   it("asks for confirmation before closing a flow opened on the second step", async () => {
@@ -344,7 +696,7 @@ describe("Sell", () => {
     await fireEvent.press(screen.getByTestId("artworkGridItem-Auction Work"))
     await fireEvent.press(screen.getByText("Verify If Sellable"))
     expect(await resolveVerify(view)).toEqual(["id-a2", "id-c3", "id-b4"])
-    expect(await screen.findByText("Not able to sell yet")).toBeOnTheScreen()
+    expect(await screen.findByText("Not able to sell today")).toBeOnTheScreen()
 
     await fireEvent.press(await screen.findByRole("checkbox", { name: "Artist C, Auction Work" }))
     await fireEvent.press(screen.getByText("Proceed to Listing"))
@@ -355,6 +707,27 @@ describe("Sell", () => {
     expect(screen.queryByText("Artist B")).not.toBeOnTheScreen()
     expect(screen.queryByText("Artist C")).not.toBeOnTheScreen()
     expect(screen.queryByText("Start Submission")).not.toBeOnTheScreen()
+  })
+
+  it("unticks and reticks every sellable work with Select all", async () => {
+    const view = await renderSell()
+
+    await fireEvent.press(screen.getByTestId("artworkGridItem-Sellable Work"))
+    await fireEvent.press(screen.getByTestId("artworkGridItem-Auction Work"))
+    await fireEvent.press(screen.getByText("Verify If Sellable"))
+    await resolveVerify(view)
+
+    const selectAll = await screen.findByRole("checkbox", { name: "Select all" })
+    expect(selectAll).toBeChecked()
+
+    await fireEvent.press(selectAll)
+    expect(screen.getByRole("checkbox", { name: "Select all" })).not.toBeChecked()
+    expect(screen.getByRole("checkbox", { name: "Artist A, Sellable Work" })).not.toBeChecked()
+    expect(screen.getByText("Proceed to Listing")).toBeDisabled()
+
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Select all" }))
+    expect(screen.getByRole("checkbox", { name: "Artist A, Sellable Work" })).toBeChecked()
+    expect(screen.getByText("Proceed to Listing")).toBeEnabled()
   })
 
   it("sends a work only once, even when verified again", async () => {
@@ -421,7 +794,7 @@ describe("Sell", () => {
     await fireEvent.press(screen.getByTestId("artworkGridItem-Auction Work"))
 
     expect(await resolveVerify(view)).toEqual(["id-a2"])
-    expect(await screen.findByText(/We can help you with this work/)).toBeOnTheScreen()
+    expect(await screen.findByText("We can help with these works today")).toBeOnTheScreen()
   })
 
   it("walks through every step and shows the confirmation on submit", async () => {
@@ -444,6 +817,9 @@ describe("Sell", () => {
     expect(screen.getByText("Estimated Value: US$2,800–3,600")).toBeOnTheScreen()
     expect(screen.getByText("US$2,800–3,600")).toBeOnTheScreen()
     expect(screen.getByText("Confirm Listing Price")).toBeDisabled()
+    expect(
+      screen.getByText("Do you have a Certificate of Authenticity for the work?")
+    ).toBeOnTheScreen()
 
     await fireEvent.press(screen.getByRole("radio", { name: /^Excellent\./ }))
     await waitFor(() => expect(screen.getByRole("radio", { name: /^Excellent\./ })).toBeChecked())
@@ -458,6 +834,7 @@ describe("Sell", () => {
       id: "resaleSubmission-id-a2",
       condition: "EXCELLENT",
       notes: "Small tear at the corner",
+      hasCertificateOfAuthenticity: false,
       priceListed: "3200",
     })
     await resolveLocationStep(view, {
@@ -470,7 +847,9 @@ describe("Sell", () => {
     expect(screen.getByText("List Artwork")).toBeDisabled()
     // Step 3 selects the default address in an effect, after its first render
     await waitFor(() =>
-      expect(screen.getByRole("radio", { name: /^Collector, 401 Broadway/ })).toBeChecked()
+      expect(
+        within(screen.getByTestId("sell-selected-address")).getByText(/^401 Broadway/)
+      ).toBeOnTheScreen()
     )
 
     await fireEvent.press(screen.getByRole("radio", { name: /^Framed\./ }))
@@ -478,20 +857,64 @@ describe("Sell", () => {
     expect(screen.getByText("List Artwork")).toBeDisabled()
 
     await fireEvent.press(screen.getByRole("radio", { name: /^Courier needs to collect\./ }))
-    await waitFor(() =>
-      expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("555 0100")
-    )
-    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "")
+    // The seller types the number, even when their address has one
+    expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("")
     expect(screen.getByText("List Artwork")).toBeDisabled()
 
-    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "555 0199")
+    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "212 555 0199")
     await waitFor(() => expect(screen.getByText("List Artwork")).toBeEnabled())
     await fireEvent.press(screen.getByText("List Artwork"))
+    expect(
+      await resolveSave(view, "success", {
+        // The same record step 3 loaded, now with the step 2 and 3 answers
+        id: "submission-id-a2",
+        ...resaleSubmissionFor("id-a2"),
+        priceListed: { major: 3200, display: "US$3,200" },
+        condition: { value: "EXCELLENT" },
+        packaging: "FRAMED",
+        packer: "COURIER",
+        courierHandoff: "COURIER_PICKUP",
+      })
+    ).toEqual({
+      id: "resaleSubmission-id-a2",
+      userAddressID: "address-1",
+      // PhoneInput adds the dial code once the number is typed
+      phoneNumber: "+1 (212) 555-0199",
+      packaging: "FRAMED",
+      packer: "COURIER",
+      courierHandoff: "COURIER_PICKUP",
+    })
     expect(await screen.findByText("Your listing is live!")).toBeOnTheScreen()
     expect(screen.getByText("Artist A’s Work A has been submitted for sale.")).toBeOnTheScreen()
+    expect(screen.getByText("US$3,200")).toBeOnTheScreen()
+
+    // The summary stays closed until the seller opens it
+    expect(screen.queryByText("Pickup location")).not.toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole("button", { name: "Your Listing Summary" }))
+    const summaryRows = {
+      Channel: "Artsy Listing",
+      Condition: "Excellent",
+      "Asking price": "US$3,200",
+      "You’ll receive": "US$2,720",
+      Shipping: "Courier needs to collect",
+      Packing: "Courier packs",
+      Framing: "Framed",
+      "Pickup location": "401 Broadway, New York, NY",
+    }
+    Object.entries(summaryRows).forEach(([label, value]) => {
+      expect(screen.getByLabelText(`${label}: ${value}`)).toBeOnTheScreen()
+    })
 
     await fireEvent.press(screen.getByText("Return to My Collection"))
     expect(goBack).toHaveBeenCalledTimes(1)
+
+    // The listing opens once the Sell modal has closed
+    await fireEvent.press(screen.getByText("View listing"))
+    expect(navigate).not.toHaveBeenCalled()
+    jest.mocked(dismissModal).mock.calls.at(-1)?.[0]?.()
+    expect(navigate).toHaveBeenCalledWith(
+      "/my-collection/resale-submissions/resaleSubmission-id-a2"
+    )
   })
 
   it("shows an error on step 2 when the submission is no longer accepted", async () => {
@@ -529,7 +952,7 @@ describe("Sell", () => {
     })
 
     expect(await screen.findByText("We couldn’t load this work.")).toBeOnTheScreen()
-    expect(screen.queryByText("Submit for Review")).not.toBeOnTheScreen()
+    expect(screen.queryByText("Submit for review")).not.toBeOnTheScreen()
   })
 
   describe("saving step 2", () => {
@@ -595,9 +1018,71 @@ describe("Sell", () => {
         id: "resaleSubmission-id-b4",
         condition: "FAIR",
         notes: "Signed on the back",
+        hasCertificateOfAuthenticity: false,
       })
       await resolveLocationStep(view, { internalID: "id-b4", artistNames: "Artist C" })
       expect(await screen.findByText("Step 3 · Location & Contact")).toBeOnTheScreen()
+    })
+
+    it("sends the certificate of authenticity answer for an auction work", async () => {
+      const view = await renderSell()
+      await openAuctionConditionStep(view)
+
+      expect(
+        screen.getByText("Do you have a Certificate of Authenticity for the work?")
+      ).toBeOnTheScreen()
+      await fireEvent.press(screen.getByRole("radio", { name: /^Fair\./ }))
+      await fireEvent.press(screen.getByRole("radio", { name: /^No\./ }))
+      await waitFor(() => expect(screen.getByRole("radio", { name: /^No\./ })).toBeChecked())
+      await fireEvent.press(screen.getByRole("radio", { name: /^Yes\./ }))
+      await waitFor(() => expect(screen.getByRole("radio", { name: /^Yes\./ })).toBeChecked())
+      expect(screen.getByRole("radio", { name: /^No\./ })).not.toBeChecked()
+      await fireEvent.press(screen.getByText("Continue"))
+
+      expect(await resolveSave(view)).toEqual({
+        id: "resaleSubmission-id-b4",
+        condition: "FAIR",
+        notes: "",
+        hasCertificateOfAuthenticity: true,
+      })
+    })
+
+    it("keeps Continue disabled until the certificate question is answered", async () => {
+      const view = await renderWithRelay(
+        activeWorkResolvers(
+          { internalID: "id-b4", artistNames: "Artist C" },
+          { hasCertificateOfAuthenticity: null }
+        ),
+        { resaleSubmissionID: "resaleSubmission-id-b4" }
+      )
+
+      await fireEvent.press(await screen.findByRole("radio", { name: /^Fair\./ }))
+      await waitFor(() => expect(screen.getByRole("radio", { name: /^Fair\./ })).toBeChecked())
+      expect(screen.getByText("Continue")).toBeDisabled()
+
+      await fireEvent.press(screen.getByRole("radio", { name: /^No\./ }))
+      await waitFor(() => expect(screen.getByText("Continue")).toBeEnabled())
+      await fireEvent.press(screen.getByText("Continue"))
+
+      expect(await resolveSave(view)).toMatchObject({ hasCertificateOfAuthenticity: false })
+    })
+
+    it("keeps Confirm Listing Price disabled until the certificate question is answered", async () => {
+      await renderWithRelay(
+        activeWorkResolvers(
+          { internalID: "id-a2", artistNames: "Artist A" },
+          { hasCertificateOfAuthenticity: null }
+        ),
+        { resaleSubmissionID: "resaleSubmission-id-a2" }
+      )
+
+      await fireEvent.press(await screen.findByRole("radio", { name: /^Excellent\./ }))
+      await fireEvent.changeText(screen.getByLabelText("Asking price"), "3200")
+      await waitFor(() => expect(screen.getByLabelText("Asking price")).toHaveDisplayValue("3,200"))
+      expect(screen.getByText("Confirm Listing Price")).toBeDisabled()
+
+      await fireEvent.press(screen.getByRole("radio", { name: /^Yes\./ }))
+      await waitFor(() => expect(screen.getByText("Confirm Listing Price")).toBeEnabled())
     })
 
     it("sends empty notes when the field is blank", async () => {
@@ -613,6 +1098,7 @@ describe("Sell", () => {
         id: "resaleSubmission-id-b4",
         condition: "FAIR",
         notes: "",
+        hasCertificateOfAuthenticity: false,
       })
     })
   })
@@ -650,10 +1136,29 @@ describe("Sell", () => {
         id: "resaleSubmission-id-b4",
         condition: "FAIR",
         notes: "",
+        hasCertificateOfAuthenticity: false,
         externalImageUrls: ["https://s3.example.com/a.jpg", "https://s3.example.com/b.jpg"],
       })
-      expect(getConvertedImageUrlFromS3).toHaveBeenCalledWith("file:///a.jpg", expect.any(Function))
-      expect(getConvertedImageUrlFromS3).toHaveBeenCalledWith("file:///b.jpg", expect.any(Function))
+      expect(getConvertedImageUrlFromS3).toHaveBeenCalledWith("file:///a.jpg")
+      expect(getConvertedImageUrlFromS3).toHaveBeenCalledWith("file:///b.jpg")
+    })
+
+    it("uploads a downscaled copy of each photo, or the original when that fails", async () => {
+      jest
+        .mocked(prepareImageForUpload)
+        .mockResolvedValueOnce("file:///a-small.jpg")
+        .mockRejectedValueOnce(new Error("unreadable"))
+      jest
+        .mocked(getConvertedImageUrlFromS3)
+        .mockImplementation(async (path) => `https://s3.example.com/${path.split("/").pop()}`)
+      const view = await renderSell()
+      await openStepWithPhotos(view)
+
+      await fireEvent.press(screen.getByText("Continue"))
+
+      expect(await resolveSave(view)).toMatchObject({
+        externalImageUrls: ["https://s3.example.com/a-small.jpg", "https://s3.example.com/b.jpg"],
+      })
     })
 
     it("stays on step 2 without saving when an upload fails", async () => {
@@ -687,22 +1192,30 @@ describe("Sell", () => {
     describe("upload progress", () => {
       type Upload = {
         resolve: (url: string) => void
-        reject: (error: Error) => void
-        onProgress?: (progress: number) => void
       }
 
       const holdUploads = () => {
         const uploads: Upload[] = []
         jest.mocked(getConvertedImageUrlFromS3).mockImplementation(
-          (_path, onProgress) =>
-            new Promise<string>((resolve, reject) => {
-              uploads.push({ resolve, reject, onProgress })
+          () =>
+            new Promise<string>((resolve) => {
+              uploads.push({ resolve })
             })
         )
         return uploads
       }
 
-      it("counts the finished uploads until they are all done, then leaves the spinner", async () => {
+      const finishUploads = async (uploads: Upload[]) => {
+        await act(async () => {
+          uploads[0].resolve("https://s3.example.com/a.jpg")
+        })
+        expect(await screen.findByText("Uploading photos · 1 of 2")).toBeOnTheScreen()
+        await act(async () => {
+          uploads[1].resolve("https://s3.example.com/b.jpg")
+        })
+      }
+
+      it("counts the finished photos, then shows Saving… while the save is pending", async () => {
         const uploads = holdUploads()
         const view = await renderSell()
         await openStepWithPhotos(view)
@@ -711,18 +1224,60 @@ describe("Sell", () => {
         await fireEvent.press(screen.getByText("Continue"))
         expect(await screen.findByText("Uploading photos · 0 of 2")).toBeOnTheScreen()
 
-        await act(async () => {
-          uploads[0].onProgress?.(0.5)
-          uploads[0].resolve("https://s3.example.com/a.jpg")
-        })
-        expect(await screen.findByText("Uploading photos · 1 of 2")).toBeOnTheScreen()
-
-        await act(async () => {
-          uploads[1].resolve("https://s3.example.com/b.jpg")
-        })
+        await finishUploads(uploads)
         await waitFor(() =>
           expect(operationNames(view)).toContain("useUpdateResaleSubmissionMutation")
         )
+        expect(screen.getByText("Saving…")).toBeOnTheScreen()
+        expect(screen.queryByText(/Uploading photos/)).not.toBeOnTheScreen()
+      })
+
+      it("hides the progress once the save succeeds", async () => {
+        const uploads = holdUploads()
+        const view = await renderSell()
+        await openStepWithPhotos(view)
+
+        await fireEvent.press(screen.getByText("Continue"))
+        await finishUploads(uploads)
+        expect(await screen.findByText("Saving…")).toBeOnTheScreen()
+
+        await resolveSave(view)
+
+        await waitFor(() => expect(screen.queryByText("Saving…")).not.toBeOnTheScreen())
+        expect(screen.queryByText(/Uploading photos/)).not.toBeOnTheScreen()
+      })
+
+      it("hides the progress when the save fails", async () => {
+        const uploads = holdUploads()
+        const view = await renderSell()
+        await openStepWithPhotos(view)
+
+        await fireEvent.press(screen.getByText("Continue"))
+        await finishUploads(uploads)
+        expect(await screen.findByText("Saving…")).toBeOnTheScreen()
+
+        await resolveSave(view, "failure")
+
+        await waitFor(() => expect(screen.queryByText("Saving…")).not.toBeOnTheScreen())
+        expect(mockShowToast).toHaveBeenCalledWith(
+          "We couldn’t save your answers. Please try again.",
+          "bottom",
+          expect.objectContaining({ backgroundColor: "red100" })
+        )
+      })
+
+      it("shows no progress when the save has no new photos", async () => {
+        const view = await renderSell()
+        await openAuctionConditionStep(view)
+        await fireEvent.press(screen.getByRole("radio", { name: /^Fair\./ }))
+        await waitFor(() => expect(screen.getByText("Continue")).toBeEnabled())
+
+        await fireEvent.press(screen.getByText("Continue"))
+        await waitFor(() =>
+          expect(operationNames(view)).toContain("useUpdateResaleSubmissionMutation")
+        )
+
+        expect(screen.queryByText("Saving…")).not.toBeOnTheScreen()
         expect(screen.queryByText(/Uploading photos/)).not.toBeOnTheScreen()
       })
     })
@@ -787,13 +1342,11 @@ describe("Sell", () => {
         id: "resaleSubmission-id-b4",
         condition: "FAIR",
         notes: "",
+        hasCertificateOfAuthenticity: false,
         externalImageUrls: ["https://s3.example.com/new.jpg"],
       })
       expect(getConvertedImageUrlFromS3).toHaveBeenCalledTimes(1)
-      expect(getConvertedImageUrlFromS3).toHaveBeenCalledWith(
-        "file:///new.jpg",
-        expect.any(Function)
-      )
+      expect(getConvertedImageUrlFromS3).toHaveBeenCalledWith("file:///new.jpg")
       expect(operationNames(view)).not.toContain("useDeleteResaleSubmissionImageMutation")
     })
 
@@ -825,6 +1378,7 @@ describe("Sell", () => {
         id: "resaleSubmission-id-b4",
         condition: "FAIR",
         notes: "",
+        hasCertificateOfAuthenticity: false,
       })
     })
 
@@ -895,6 +1449,7 @@ describe("Sell", () => {
         id: "resaleSubmission-id-b4",
         condition: "FAIR",
         notes: "",
+        hasCertificateOfAuthenticity: false,
         externalImageUrls: ["https://s3.example.com/b.jpg"],
       })
       expect(getConvertedImageUrlFromS3).toHaveBeenCalledTimes(1)
@@ -928,6 +1483,7 @@ describe("Sell", () => {
         id: "resaleSubmission-id-b4",
         condition: "FAIR",
         notes: "",
+        hasCertificateOfAuthenticity: false,
       })
       expect(operationNames(view)).not.toContain("useDeleteResaleSubmissionImageMutation")
     })
@@ -1004,10 +1560,11 @@ describe("Sell", () => {
         id: "resaleSubmission-id-b4",
         condition: "FAIR",
         notes: "Signed on the back",
+        hasCertificateOfAuthenticity: false,
       })
     })
 
-    it("shows the edited notes when step 2 opens again after a save", async () => {
+    it("shows the saved answers when step 2 opens again after a save", async () => {
       const alertSpy = jest.spyOn(Alert, "alert")
       const view = await renderSell()
       await openStepWithSavedPhotos(view, [], { notes: "Signed on the back" })
@@ -1024,24 +1581,30 @@ describe("Sell", () => {
             resaleSubmission: {
               id: "submission-id-b4",
               ...resaleSubmissionFor("id-b4"),
+              condition: { value: "FAIR" },
               notes: "Small tear",
             },
           },
         }),
       })
-      await resolveLocationStep(view, { internalID: "id-b4", artistNames: "Artist C" })
+      // Step 3 loads the same submission, so it must hold the saved answers too
+      await resolveLocationStep(
+        view,
+        { internalID: "id-b4", artistNames: "Artist C" },
+        { condition: { value: "FAIR" }, notes: "Small tear" }
+      )
       await screen.findByText("Step 3 · Location & Contact")
 
       await fireEvent.press(screen.getByLabelText("Go back"))
       await screen.findByText("Step 2 · Condition")
-      // The rating isn't prefilled yet, so leaving still asks
+      // Every answer is saved, so leaving loses nothing and doesn't ask
       await fireEvent.press(screen.getByLabelText("Go back"))
-      const buttons = alertSpy.mock.calls[0][2]!
-      await act(() => buttons.find((button) => button.text === "Go back")?.onPress?.())
+      expect(alertSpy).not.toHaveBeenCalled()
 
-      // Step 2 opens again from the Relay store, which must hold the saved notes
+      // Step 2 opens again from the Relay store, which must hold the saved answers
       await fireEvent.press(await screen.findByText("Start Submission"))
       expect(await screen.findByLabelText("Notes")).toHaveDisplayValue("Small tear")
+      expect(screen.getByRole("radio", { name: /^Fair\./ })).toBeChecked()
     })
 
     it("leaves step 2 without asking when only saved photos are there", async () => {
@@ -1060,6 +1623,53 @@ describe("Sell", () => {
     })
   })
 
+  it("stays on step 3 when the shipping options can’t be saved", async () => {
+    const view = await renderSell()
+    await openWorksSummary(view)
+    await fireEvent.press(screen.getByText("Start Listing"))
+    await resolveActiveArtwork(view, { internalID: "id-a2", artistNames: "Artist A" })
+    await fireEvent.press(await screen.findByRole("radio", { name: /^Excellent\./ }))
+    await fireEvent.changeText(screen.getByLabelText("Asking price"), "3200")
+    await waitFor(() => expect(screen.getByText("Confirm Listing Price")).toBeEnabled())
+    await fireEvent.press(screen.getByText("Confirm Listing Price"))
+    await resolveSave(view)
+    await resolveLocationStep(view, { internalID: "id-a2", artistNames: "Artist A" })
+    await waitFor(() =>
+      expect(
+        within(screen.getByTestId("sell-selected-address")).getByText(/^401 Broadway/)
+      ).toBeOnTheScreen()
+    )
+
+    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "212 555 0100")
+
+    // Each question unlocks once the one before it is answered
+    for (const index of [0, 1, 2]) {
+      await fireEvent.press(screen.getAllByRole("radio", { name: /^Open to both\./ })[index])
+      await waitFor(() =>
+        expect(screen.getAllByRole("radio", { name: /^Open to both\./ })[index]).toBeChecked()
+      )
+    }
+    await waitFor(() => expect(screen.getByText("List Artwork")).toBeEnabled())
+    await fireEvent.press(screen.getByText("List Artwork"))
+
+    expect(await resolveSave(view, "failure")).toEqual({
+      id: "resaleSubmission-id-a2",
+      userAddressID: "address-1",
+      phoneNumber: "+1 (212) 555-0100",
+      packaging: "NO_PREFERENCE",
+      packer: "NO_PREFERENCE",
+      courierHandoff: "NO_PREFERENCE",
+    })
+    await waitFor(() =>
+      expect(mockShowToast).toHaveBeenCalledWith(
+        "We couldn’t save your answers. Please try again.",
+        "bottom",
+        expect.objectContaining({ backgroundColor: "red100" })
+      )
+    )
+    expect(screen.queryByText("Your listing is live!")).not.toBeOnTheScreen()
+  })
+
   it("asks auction works for a condition, then a location and phone number", async () => {
     const view = await renderSell()
     await openAuctionConditionStep(view)
@@ -1071,26 +1681,160 @@ describe("Sell", () => {
     await waitFor(() => expect(screen.getByText("Continue")).toBeEnabled())
     await fireEvent.press(screen.getByText("Continue"))
     await resolveSave(view)
-    await resolveLocationStep(view, { internalID: "id-b4", artistNames: "Artist C" })
+    await resolveLocationStep(
+      view,
+      { internalID: "id-b4", artistNames: "Artist C", title: "Auction Work" },
+      {
+        condition: { value: "VERY_GOOD" },
+        hasCertificateOfAuthenticity: true,
+        conditionPhotos: [
+          { internalID: "photo-1" },
+          { internalID: "photo-2" },
+          { internalID: "photo-3" },
+        ],
+      }
+    )
     expect(await screen.findByText("Step 3 · Location & Contact")).toBeOnTheScreen()
     expect(screen.queryByText("How will this be packed?")).not.toBeOnTheScreen()
     await waitFor(() =>
-      expect(screen.getByRole("radio", { name: /^Collector, 401 Broadway/ })).toBeChecked()
+      expect(
+        within(screen.getByTestId("sell-selected-address")).getByText(/^401 Broadway/)
+      ).toBeOnTheScreen()
     )
-    // The saved address's phone number fills the empty field
-    await waitFor(() =>
-      expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("555 0100")
-    )
+    expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("")
 
-    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "")
     await fireEvent(screen.getByLabelText("Mobile number"), "blur")
-    expect(screen.getByText("Submit for Review")).toBeDisabled()
+    expect(screen.getByText("Submit for review")).toBeDisabled()
     expect(await screen.findByText("Phone number is required")).toBeOnTheScreen()
 
-    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "555 0199")
-    await fireEvent.press(screen.getByText("Submit for Review"))
+    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "212 55")
+    expect(await screen.findByText("Please enter a valid phone number.")).toBeOnTheScreen()
+    expect(screen.getByText("Submit for review")).toBeDisabled()
+
+    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "212 555 0199")
+    await waitFor(() => expect(screen.getByText("Submit for review")).toBeEnabled())
+    await fireEvent.press(screen.getByText("Submit for review"))
+    expect(await resolveSave(view)).toEqual({
+      id: "resaleSubmission-id-b4",
+      userAddressID: "address-1",
+      phoneNumber: "+1 (212) 555-0199",
+    })
     expect(await screen.findByText("Submitted!")).toBeOnTheScreen()
-    expect(screen.getByText(/One of our specialists will reach out/)).toBeOnTheScreen()
+    expect(
+      screen.getByText(
+        "One of our specialists will review Auction Work and reach out to you directly to discuss next steps."
+      )
+    ).toBeOnTheScreen()
+
+    // The work stays in view, without the price the specialist sets later
+    expect(screen.getAllByText("Artist C")).toHaveLength(2)
+    expect(screen.queryByText("US$3,200")).not.toBeOnTheScreen()
+    expect(screen.queryByText("Artsy Listing")).not.toBeOnTheScreen()
+
+    expect(screen.queryByText("Reserve")).not.toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole("button", { name: "Your submission" }))
+    const summaryRows = {
+      Channel: "Artnet Auction",
+      Condition: "Very Good · 3 photos",
+      "Certificate of authenticity": "Yes",
+      Location: "401 Broadway, New York, NY",
+      Contact: "+1 (212) 555-0199",
+      Estimate: "Awaiting specialist review",
+      Reserve: "To be agreed with your specialist",
+      "Sale date": "To be confirmed",
+    }
+    Object.entries(summaryRows).forEach(([label, value]) => {
+      expect(screen.getByLabelText(`${label}: ${value}`)).toBeOnTheScreen()
+    })
+    expect(screen.queryByText("Asking price")).not.toBeOnTheScreen()
+    expect(screen.queryByText("You’ll receive")).not.toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByText("Return to My Collection"))
+    expect(goBack).toHaveBeenCalledTimes(1)
+
+    await fireEvent.press(screen.getByText("View submission"))
+    expect(navigate).not.toHaveBeenCalled()
+    jest.mocked(dismissModal).mock.calls.at(-1)?.[0]?.()
+    expect(navigate).toHaveBeenCalledWith(
+      "/my-collection/resale-submissions/resaleSubmission-id-b4"
+    )
+  })
+
+  it("only closes the Sell flow on “View submission” when it opened from that listing", async () => {
+    const artwork = { internalID: "id-b4", artistNames: "Artist C", title: "Auction Work" }
+    const view = await renderWithRelay(activeWorkResolvers(artwork), {
+      resaleSubmissionID: "resaleSubmission-id-b4",
+    })
+    await screen.findByText("Step 2 · Condition")
+    await fireEvent.press(screen.getByRole("radio", { name: /^Fair\./ }))
+    await fireEvent.press(screen.getByText("Continue"))
+    await resolveSave(view)
+    await resolveLocationStep(view, artwork, { condition: { value: "VERY_GOOD" } })
+    await screen.findByText("Step 3 · Location & Contact")
+    await waitFor(() =>
+      expect(
+        within(screen.getByTestId("sell-selected-address")).getByText(/^401 Broadway/)
+      ).toBeOnTheScreen()
+    )
+    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "212 555 0199")
+    await waitFor(() => expect(screen.getByText("Submit for review")).toBeEnabled())
+    await fireEvent.press(screen.getByText("Submit for review"))
+    await resolveSave(view)
+    await screen.findByText("Submitted!")
+
+    await fireEvent.press(screen.getByText("View submission"))
+    expect(dismissModal).toHaveBeenCalledTimes(1)
+    expect(jest.mocked(dismissModal).mock.calls[0]).toEqual([])
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it("prefills the phone number saved on the submission", async () => {
+    const view = await renderSell()
+    await openAuctionConditionStep(view)
+    await fireEvent.press(screen.getByRole("radio", { name: /^Fair\./ }))
+    await fireEvent.press(screen.getByText("Continue"))
+    await resolveSave(view)
+    await resolveLocationStep(
+      view,
+      { internalID: "id-b4", artistNames: "Artist C" },
+      { phoneNumber: { originalNumber: "+12125550123" } }
+    )
+    await waitFor(() =>
+      expect(
+        within(screen.getByTestId("sell-selected-address")).getByText(/^401 Broadway/)
+      ).toBeOnTheScreen()
+    )
+
+    expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0123")
+    await fireEvent.press(screen.getByText("Submit for review"))
+    expect(await resolveSave(view)).toEqual({
+      id: "resaleSubmission-id-b4",
+      userAddressID: "address-1",
+      phoneNumber: "+12125550123",
+    })
+  })
+
+  it("starts step 3 from the address saved on the submission", async () => {
+    const view = await renderSell()
+    await openAuctionConditionStep(view)
+    await fireEvent.press(screen.getByRole("radio", { name: /^Fair\./ }))
+    await fireEvent.press(screen.getByText("Continue"))
+    await resolveSave(view)
+    await resolveLocationStep(
+      view,
+      { internalID: "id-b4", artistNames: "Artist C" },
+      {
+        phoneNumber: { originalNumber: "+12125550123" },
+        userAddress: { ...NEW_ADDRESS, addressLine2: null },
+      }
+    )
+
+    const card = within(await screen.findByTestId("sell-selected-address"))
+    expect(card.getByText("1 Main St")).toBeOnTheScreen()
+    expect(card.queryByText(/Default address/i)).not.toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByText("Submit for review"))
+    expect(await resolveSave(view)).toMatchObject({ userAddressID: "address-2" })
   })
 
   it("adds an address from step 3 and selects it there", async () => {
@@ -1110,14 +1854,14 @@ describe("Sell", () => {
     await resolveSave(view)
     await resolveLocationStep(view, { internalID: "id-b4", artistNames: "Artist C" })
     await screen.findByText("Step 3 · Location & Contact")
-    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "555 0199")
+    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "212 555 0199")
 
     await fireEvent.press(screen.getByLabelText("Add new address"))
     expect(await screen.findByText("Add address")).toBeOnTheScreen()
     // The step header has its own close button, so take the modal’s, which renders last
     await fireEvent.press(screen.getAllByLabelText("Close").at(-1)!)
     await waitFor(() => expect(screen.queryByText("Add address")).not.toBeOnTheScreen())
-    expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("555 0199")
+    expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0199")
 
     await fireEvent.press(screen.getByLabelText("Add new address"))
     await screen.findByText("Add address")
@@ -1125,9 +1869,16 @@ describe("Sell", () => {
     await fireEvent.press(screen.getByTestId("sell-street-address"))
     await fireEvent.changeText(await screen.findByLabelText("Search addresses"), "1 Main")
     await fireEvent.press(await screen.findByText(NEW_PLACE.name))
+    expect(screen.getByText("Save Address")).toBeDisabled()
+    await fireEvent.changeText(screen.getByLabelText("Phone number"), "212 555 0100")
     await waitFor(() => expect(screen.getByText("Save Address")).toBeEnabled())
     await fireEvent.press(screen.getByText("Save Address"))
 
+    await waitFor(() =>
+      expect(
+        view.env.mock.getMostRecentOperation().request.variables.input.attributes
+      ).toMatchObject({ phoneNumber: "+1 (212) 555-0100", phoneNumberCountryCode: "US" })
+    )
     await resolveWhenPending(view, "useCreateUserAddressMutation", {
       CreateUserAddressPayload: () => ({
         me: {
@@ -1141,10 +1892,12 @@ describe("Sell", () => {
     })
 
     await waitFor(() =>
-      expect(screen.getByRole("radio", { name: /^Collector, 1 Main St/ })).toBeChecked()
+      expect(
+        within(screen.getByTestId("sell-selected-address")).getByText(/^1 Main St/)
+      ).toBeOnTheScreen()
     )
     expect(screen.queryByText("Add address")).not.toBeOnTheScreen()
-    expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("555 0199")
+    expect(screen.getByLabelText("Mobile number")).toHaveDisplayValue("(212) 555-0199")
   })
 
   it("goes back from the works summary to the work selection, then leaves the flow", async () => {

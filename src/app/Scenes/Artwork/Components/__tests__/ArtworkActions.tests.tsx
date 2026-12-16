@@ -2,10 +2,7 @@ import { fireEvent, screen } from "@testing-library/react-native"
 import { ArtworkActionsTestQuery } from "__generated__/ArtworkActionsTestQuery.graphql"
 import { ArtworkListsProvider } from "app/Components/ArtworkLists/ArtworkListsStore"
 import { LegacyNativeModules } from "app/NativeModules/LegacyNativeModules"
-import {
-  ArtworkActionsFragmentContainer,
-  shareContent,
-} from "app/Scenes/Artwork/Components/ArtworkActions"
+import { ArtworkActionsFragmentContainer } from "app/Scenes/Artwork/Components/ArtworkActions"
 import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
 import { navigate } from "app/system/navigation/navigate"
 import { useEnableArtsyLens } from "app/utils/hooks/useEnableArtsyLens"
@@ -37,49 +34,6 @@ describe("ArtworkActions", () => {
 
   beforeEach(() => {
     __globalStoreTestUtils__?.setProductionMode()
-  })
-
-  describe("share button message", () => {
-    it("displays only 3 artists when there are more than 3 artist", () => {
-      const content = shareContent("Title 1", "/artwork/title-1", [
-        { name: "Artist 1" },
-        { name: "Artist 2" },
-        { name: "Artist 3" },
-        { name: "Artist 4" },
-      ])
-      expect(content).toMatchObject({
-        title: "Title 1 by Artist 1, Artist 2, Artist 3 on Artsy",
-        url: "https://www.artsy.net/artwork/title-1?utm_content=artwork-share",
-        message: "Title 1 by Artist 1, Artist 2, Artist 3 on Artsy",
-      })
-    })
-
-    it("displays 1 artists", () => {
-      const content = shareContent("Title 1", "/artwork/title-1", [{ name: "Artist 1" }])
-      expect(content).toMatchObject({
-        title: "Title 1 by Artist 1 on Artsy",
-        url: "https://www.artsy.net/artwork/title-1?utm_content=artwork-share",
-        message: "Title 1 by Artist 1 on Artsy",
-      })
-    })
-
-    it("displays only the title if there's no artists", () => {
-      const content = shareContent("Title 1", "/artwork/title-1", null)
-      expect(content).toMatchObject({
-        title: "Title 1 on Artsy",
-        url: "https://www.artsy.net/artwork/title-1?utm_content=artwork-share",
-        message: "Title 1 on Artsy",
-      })
-    })
-
-    it("displays only the URL if no artists or title", async () => {
-      const content = shareContent(null as any, "/artwork/title-1", null)
-      expect(content).toMatchObject({
-        url: "https://www.artsy.net/artwork/title-1?utm_content=artwork-share",
-      })
-      expect(content.message).toBeNull()
-      expect(content.title).toBeNull()
-    })
   })
 
   it("renders buttons correctly", async () => {

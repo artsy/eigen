@@ -28,13 +28,15 @@ import {
 import { Pin } from "app/Components/Icons/Pin"
 import { HomeViewSectionSentinel } from "app/Scenes/HomeView/Components/HomeViewSectionSentinel"
 import { FeaturedPillGlow } from "app/Scenes/HomeView/Sections/Components/FeaturedPillGlow"
-import { SectionSharedProps } from "app/Scenes/HomeView/Sections/Section"
 import { useHomeViewTracking } from "app/Scenes/HomeView/hooks/useHomeViewTracking"
 import { RouterLink } from "app/system/navigation/RouterLink"
+import { matchRoute } from "app/system/navigation/utils/matchRoute"
+import { useIsAIContentEnabled } from "app/utils/hooks/useIsAIContentEnabled"
 import { NoFallback, withSuspense } from "app/utils/hooks/withSuspense"
 import React, { memo } from "react"
 import { FlatList, Platform } from "react-native"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
+import type { SectionSharedProps } from "app/Scenes/HomeView/Sections/Section"
 
 interface HomeViewSectionNavigationPillsProps {
   section: HomeViewSectionNavigationPills_section$key
@@ -56,9 +58,19 @@ export const HomeViewSectionNavigationPills: React.FC<HomeViewSectionNavigationP
 
   const tracking = useHomeViewTracking()
 
-  const navigationPills = section.navigationPills.filter(
-    (pill) => pill?.title && pill.href
-  ) as NavigationPill[]
+  const isAIContentEnabled = useIsAIContentEnabled()
+
+  const navigationPills = section.navigationPills.filter((pill) => {
+    if (!pill?.title || !pill.href) {
+      return false
+    }
+    if (isAIContentEnabled) {
+      return true
+    }
+    // Match the resolved route so an absolute art-assistant URL is blocked too, not just a path.
+    const route = matchRoute(pill.href)
+    return !(route.type === "match" && route.module === "ArtAssistant")
+  }) as NavigationPill[]
 
   if (!navigationPills.length) {
     return null

@@ -1,7 +1,7 @@
 import DeviceInfo from "react-native-device-info"
 
 export const mockSyncFunctionsWhenDebugging = () => {
-  // @ts-ignore - No atob in RN; only relevant when launching browser
+  // @ts-expect-error No atob in RN; only relevant when launching browser
   const isRemotelyDebugging = !__TEST__ && typeof atob !== "undefined"
 
   if (isRemotelyDebugging) {

@@ -13,6 +13,8 @@ interface Props {
   description: string
   placement: "top" | "bottom"
   contextModule: ContextModule
+  /** Use "light" when the anchor sits on a mono100 surface, where the dark popover would vanish. */
+  variant?: "light" | "dark"
 }
 
 export const ProgressiveOnboardingCityGuide: React.FC<React.PropsWithChildren<Props>> = ({
@@ -21,6 +23,7 @@ export const ProgressiveOnboardingCityGuide: React.FC<React.PropsWithChildren<Pr
   description,
   placement,
   contextModule,
+  variant,
   children,
 }) => {
   const [isInView, setIsInView] = useState(false)
@@ -35,6 +38,7 @@ export const ProgressiveOnboardingCityGuide: React.FC<React.PropsWithChildren<Pr
       when={!!isReady && !!isFocused && isInView}
       delay={500}
       placement={placement}
+      variant={variant}
       title={title}
       content={description}
       contextScreenOwnerType={OwnerType.cityGuide}

@@ -37,18 +37,3 @@ export const useCreateAlertTracking = ({
 
   return { trackCreateAlertTap }
 }
-
-export const trackTappedCreateAlert = {
-  tappedCreateAlert: (
-    ownerType: ScreenOwnerType,
-    ownerId?: string,
-    ownerSlug?: string,
-    contextModule?: ContextModule
-  ): TappedCreateAlert => ({
-    action: ActionType.tappedCreateAlert,
-    context_screen_owner_type: ownerType,
-    context_screen_owner_id: ownerId,
-    context_screen_owner_slug: ownerSlug,
-    context_module: contextModule,
-  }),
-}

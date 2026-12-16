@@ -1,6 +1,5 @@
 import { Flex, useSpace } from "@artsy/palette-mobile"
 import { StackScreenProps } from "@react-navigation/stack"
-import { ArtworkFilterNavigationStack } from "app/Components/ArtworkFilter"
 import {
   FilterData,
   FilterDisplayName,
@@ -10,6 +9,7 @@ import { ArtworkFilterBackHeader } from "app/Components/ArtworkFilter/components
 import { useLayout } from "app/utils/useLayout"
 import { ColorsSwatch } from "./ColorsSwatch"
 import { useMultiSelect } from "./useMultiSelect"
+import type { ArtworkFilterNavigationStack } from "app/Components/ArtworkFilter"
 
 export const COLORS = [
   { value: "red", name: "Red", backgroundColor: "#BB392D" },

@@ -445,7 +445,7 @@ describe("SavedSearchAlertForm", () => {
     })
 
     it("should display modal only once", async () => {
-      // @ts-ignore
+      // @ts-expect-error still needed: type mismatch
       spyAlert.mockImplementation((_title, _message, buttons) => buttons[1].onPress()) // Click "Accept" button
 
       await renderWithWrappers(
@@ -477,7 +477,7 @@ describe("SavedSearchAlertForm", () => {
     })
 
     it('should call update mutation if the user is tapped "Accept" button', async () => {
-      // @ts-ignore
+      // @ts-expect-error still needed: type mismatch
       spyAlert.mockImplementation((_title, _message, buttons) => buttons[1].onPress()) // Click "Accept" button
 
       await renderWithWrappers(
@@ -702,7 +702,7 @@ describe("SavedSearchAlertForm", () => {
       })
 
       it('should call create mutation when "Replace" button is pressed', async () => {
-        // @ts-ignore
+        // @ts-expect-error still needed: type mismatch
         spyAlert.mockImplementation((_title, _message, buttons) => buttons[0].onPress()) // Click "Replace" button
 
         await renderWithWrappers(<TestRenderer />)
@@ -749,7 +749,7 @@ describe("SavedSearchAlertForm", () => {
       })
 
       it("should display a warning message if there is a duplicate and user is able to view duplicate alert", async () => {
-        // @ts-ignore
+        // @ts-expect-error still needed: type mismatch
         spyAlert.mockImplementation((_title, _message, buttons) => buttons[1].onPress()) // Click "View Duplicate" button
 
         await renderWithWrappers(<TestRenderer savedSearchAlertId="savedSearchAlertId" />)
@@ -770,7 +770,7 @@ describe("SavedSearchAlertForm", () => {
       })
 
       it('should call update mutation when "Replace" button is pressed', async () => {
-        // @ts-ignore
+        // @ts-expect-error still needed: type mismatch
         spyAlert.mockImplementation((_title, _message, buttons) => buttons[0].onPress()) // Click "Replace" button
 
         await renderWithWrappers(<TestRenderer savedSearchAlertId="savedSearchAlertId" />)

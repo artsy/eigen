@@ -2,18 +2,27 @@ import { Flex, Text } from "@artsy/palette-mobile"
 import { LocationAndContactQuery } from "__generated__/LocationAndContactQuery.graphql"
 import { SellContactFields } from "app/Scenes/Sell/Components/SellContactFields"
 import { SellFormLayout } from "app/Scenes/Sell/Components/SellFormLayout"
+import { SellListingCard } from "app/Scenes/Sell/Components/SellListingCard"
 import { SellLocationFields } from "app/Scenes/Sell/Components/SellLocationFields"
 import { SellShippingQuestions } from "app/Scenes/Sell/Components/SellShippingQuestions"
 import { SellStepIntro } from "app/Scenes/Sell/Components/SellStepIntro"
 import { SellSubmittedBottomSheet } from "app/Scenes/Sell/Components/SellSubmittedBottomSheet"
 import { SellWorkCard } from "app/Scenes/Sell/Components/SellWorkCard"
 import { SellFlowStore } from "app/Scenes/Sell/State/SellFlowStore"
-import { SellLocationStore } from "app/Scenes/Sell/State/SellLocationStore"
+import { SellLocationStore, SellLocationStoreModel } from "app/Scenes/Sell/State/SellLocationStore"
+import {
+  sellAuctionLocationSchema,
+  sellMarketplaceShippingSchema,
+} from "app/Scenes/Sell/State/sellLocationSchema"
+import { useSaveResaleSubmission } from "app/Scenes/Sell/hooks/useUpdateResaleSubmission"
 import {
   ResaleSubmissionWithChannel,
   isResaleSubmissionSellable,
   toResaleSubmission,
 } from "app/Scenes/Sell/utils/resaleSubmission"
+import { toSavedShippingAnswers } from "app/Scenes/Sell/utils/savedAnswers"
+// eslint-disable-next-line no-restricted-imports
+import { dismissModal, navigate } from "app/system/navigation/navigate"
 import { SpinnerFallback, withSuspense } from "app/utils/hooks/withSuspense"
 import { useState } from "react"
 import { graphql, useLazyLoadQuery } from "react-relay"
@@ -32,11 +41,7 @@ export const LocationAndContact: React.FC = () => {
     return null
   }
 
-  return (
-    <SellLocationStore.Provider>
-      <LocationAndContactContent resaleSubmissionID={resaleSubmissionID} />
-    </SellLocationStore.Provider>
-  )
+  return <LocationAndContactContent resaleSubmissionID={resaleSubmissionID} />
 }
 
 const LocationAndContactContent: React.FC<{ resaleSubmissionID: string }> = withSuspense({
@@ -56,7 +61,8 @@ const LocationAndContactContent: React.FC<{ resaleSubmissionID: string }> = with
     const isAuction = resaleSubmission.channel === "AUCTION"
 
     return (
-      <>
+      // Starts from the saved answers, the phone number and address included
+      <SellLocationStore.Provider runtimeModel={toSavedShippingAnswers(submission)}>
         {isAuction ? (
           <AuctionLocationForm
             artwork={artwork}
@@ -74,22 +80,27 @@ const LocationAndContactContent: React.FC<{ resaleSubmissionID: string }> = with
         )}
 
         {!!submitted && (
-          <SellSubmittedBottomSheet
-            visible
-            {...(isAuction ? auctionConfirmation() : marketplaceConfirmation(artwork))}
+          <SubmittedConfirmation
+            {...(isAuction ? auctionConfirmation(artwork) : marketplaceConfirmation(artwork))}
+            artwork={artwork}
+            resaleSubmission={submission}
+            resaleSubmissionID={resaleSubmission.internalID}
             onDismiss={() => setSubmitted(false)}
           />
         )}
-      </>
+      </SellLocationStore.Provider>
     )
   },
   LoadingFallback: SpinnerFallback,
   ErrorFallback: () => <LocationAndContactError />,
 })
 
-const auctionConfirmation = () => ({
+const auctionConfirmation = ({ title }: Artwork) => ({
   title: "Submitted!",
-  message: "One of our specialists will reach out to you directly to discuss next steps.",
+  message: title
+    ? `One of our specialists will review ${title} and reach out to you directly to discuss next steps.`
+    : "One of our specialists will reach out to you directly to discuss next steps.",
+  actionLabel: "View submission",
 })
 
 const marketplaceConfirmation = ({ artistNames, title }: Artwork) => ({
@@ -98,7 +109,64 @@ const marketplaceConfirmation = ({ artistNames, title }: Artwork) => ({
     artistNames && title
       ? `${artistNames}’s ${title} has been submitted for sale.`
       : "Your work has been submitted for sale.",
+  actionLabel: "View listing",
 })
+
+type Submission = NonNullable<
+  NonNullable<LocationAndContactQuery["response"]["me"]>["resaleSubmission"]
+>
+
+/** Sits inside the store’s provider, since the listing card shows the picked address and phone number */
+const SubmittedConfirmation: React.FC<{
+  title: string
+  message: string
+  actionLabel: string
+  artwork: Artwork
+  resaleSubmission: Submission
+  resaleSubmissionID: string
+  onDismiss: () => void
+}> = ({
+  title,
+  message,
+  actionLabel,
+  artwork,
+  resaleSubmission,
+  resaleSubmissionID,
+  onDismiss,
+}) => {
+  const address = SellLocationStore.useStoreState((state) => state.address)
+  const phoneNumber = SellLocationStore.useStoreState((state) => state.phoneNumber)
+  const openedFromListingID = SellFlowStore.useStoreState((state) => state.openedFromListingID)
+
+  const viewSubmission = () => {
+    // The listing underneath refreshes when the Sell flow unmounts, so it needs no second copy
+    if (openedFromListingID === resaleSubmissionID) {
+      dismissModal()
+      return
+    }
+    dismissModal(() => navigate(`/my-collection/resale-submissions/${resaleSubmissionID}`))
+  }
+
+  return (
+    <SellSubmittedBottomSheet
+      visible
+      title={title}
+      message={message}
+      action={{
+        label: actionLabel,
+        onPress: viewSubmission,
+      }}
+      onDismiss={onDismiss}
+    >
+      <SellListingCard
+        artwork={artwork}
+        resaleSubmission={resaleSubmission}
+        address={address}
+        phoneNumber={phoneNumber}
+      />
+    </SellSubmittedBottomSheet>
+  )
+}
 
 interface FormProps {
   artwork: Artwork
@@ -107,14 +175,27 @@ interface FormProps {
   onSubmit: () => void
 }
 
+/** Step 3’s address and phone number as the resale submission stores them */
+const toContactAnswers = (answers: Pick<SellLocationStoreModel, "address" | "phoneNumber">) => ({
+  userAddressID: answers.address?.internalID,
+  phoneNumber: answers.phoneNumber.trim(),
+})
+
 const AuctionLocationForm: React.FC<FormProps> = ({ artwork, me, resaleSubmission, onSubmit }) => {
-  const { locationComplete, phoneNumber } = SellLocationStore.useStoreState((state) => state)
+  const answers = SellLocationStore.useStoreState((state) => state)
+  const { save, saving } = useSaveResaleSubmission({ onSaved: onSubmit })
+
+  // Submitting the work for review waits on backend support
+  const saveAndSubmit = () => {
+    save({ id: resaleSubmission.internalID, ...toContactAnswers(answers) })
+  }
 
   return (
     <SellFormLayout
-      buttonLabel="Submit for Review"
-      buttonDisabled={!locationComplete || !phoneNumber.trim()}
-      onButtonPress={onSubmit}
+      buttonLabel="Submit for review"
+      buttonDisabled={!sellAuctionLocationSchema.isValidSync(answers)}
+      buttonLoading={saving}
+      onButtonPress={saveAndSubmit}
     >
       <SellStepIntro stepName="LocationAndContact" channelKind="AUCTION" px={2} />
 
@@ -122,8 +203,10 @@ const AuctionLocationForm: React.FC<FormProps> = ({ artwork, me, resaleSubmissio
         <SellWorkCard artwork={artwork} resaleSubmission={resaleSubmission} />
 
         <Flex gap={2}>
-          <Text variant="md">Location</Text>
-          <SellLocationFields me={me} />
+          <Text variant="md" weight="medium">
+            Location
+          </Text>
+          <SellLocationFields me={me} channelKind="AUCTION" />
         </Flex>
 
         <SellContactFields />
@@ -138,15 +221,28 @@ const MarketplaceShippingForm: React.FC<FormProps> = ({
   resaleSubmission,
   onSubmit,
 }) => {
-  const { locationComplete, shippingComplete, phoneNumber } = SellLocationStore.useStoreState(
-    (state) => state
-  )
+  const answers = SellLocationStore.useStoreState((state) => state)
+  const { save, saving } = useSaveResaleSubmission({ onSaved: onSubmit })
+
+  // Listing the work waits on backend support
+  const saveAndSubmit = () => {
+    const { packaging, packer, courierHandoff } =
+      sellMarketplaceShippingSchema.validateSync(answers)
+    save({
+      id: resaleSubmission.internalID,
+      ...toContactAnswers(answers),
+      packaging,
+      packer,
+      courierHandoff,
+    })
+  }
 
   return (
     <SellFormLayout
       buttonLabel="List Artwork"
-      buttonDisabled={!locationComplete || !shippingComplete || !phoneNumber.trim()}
-      onButtonPress={onSubmit}
+      buttonDisabled={!sellMarketplaceShippingSchema.isValidSync(answers)}
+      buttonLoading={saving}
+      onButtonPress={saveAndSubmit}
     >
       <SellStepIntro stepName="LocationAndContact" channelKind="MARKETPLACE" px={2} />
 
@@ -154,7 +250,9 @@ const MarketplaceShippingForm: React.FC<FormProps> = ({
         <SellWorkCard artwork={artwork} resaleSubmission={resaleSubmission} />
 
         <Flex gap={2}>
-          <Text variant="md">Shipping</Text>
+          <Text variant="md" weight="medium">
+            Shipping
+          </Text>
           <SellLocationFields me={me} />
         </Flex>
       </Flex>
@@ -182,11 +280,14 @@ const locationAndContactQuery = graphql`
       ...SellLocationFields_me
       resaleSubmission(id: $resaleSubmissionID) {
         ...resaleSubmission_resaleSubmission
+        ...SellListingCard_resaleSubmission
+        ...savedAnswers_shippingStep
         submittedArtwork {
           internalID
           artistNames
           title
           ...SellWorkCard_artwork
+          ...SellListingCard_artwork
         }
       }
     }

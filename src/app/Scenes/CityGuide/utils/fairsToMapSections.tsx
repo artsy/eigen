@@ -4,7 +4,7 @@ import { MapSection } from "app/Scenes/CityGuide/Components/Map/utils/mapSection
 import { fairCardFields } from "app/Scenes/CityGuide/Screens/Itinerary/utils/stopCardFields"
 import { CityEventSection } from "app/Scenes/CityGuide/utils/cityEventSections"
 import { isValidLatLng } from "app/Scenes/CityGuide/utils/isValidLatLng"
-import { Fair } from "app/Scenes/CityGuide/utils/types"
+import type { Fair } from "app/Scenes/CityGuide/utils/types"
 
 /** Adapts fairs into map places with the same card content as itinerary stops. */
 export const fairsToMapSections = (

@@ -1,18 +1,14 @@
-import { Spacer, Flex, Text } from "@artsy/palette-mobile"
+import { Flex, Text } from "@artsy/palette-mobile"
 import { screen } from "@testing-library/react-native"
 import { CountdownTimer, CountdownTimerProps } from "app/Components/Countdown/CountdownTimer"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
-import { LabeledTicker } from ".."
+import { SimpleTicker } from "app/Components/Countdown/Ticker"
 
 const dateString = (m: number) => new Date(m).toISOString()
 
 const CountdownText: React.FC<CountdownTimerProps> = ({ duration, label }) => (
   <Flex justifyContent="center" alignItems="center">
-    <LabeledTicker
-      renderSeparator={() => <Spacer x={0.5} />}
-      textProps={{ color: "mono0", variant: "sm" }}
-      duration={duration}
-    />
+    <SimpleTicker separator=":" color="mono0" variant="sm" duration={duration} />
     <Text variant="xs" color="mono0">
       {label}
     </Text>

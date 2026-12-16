@@ -4,11 +4,11 @@ import { HomeViewSectionShowsQuery } from "__generated__/HomeViewSectionShowsQue
 import { HomeViewSectionShows_section$key } from "__generated__/HomeViewSectionShows_section.graphql"
 import { HomeViewSectionSentinel } from "app/Scenes/HomeView/Components/HomeViewSectionSentinel"
 import { ShowsRailContainer, ShowsRailPlaceholder } from "app/Scenes/HomeView/Components/ShowsRail"
-import { SectionSharedProps } from "app/Scenes/HomeView/Sections/Section"
 import { useHomeViewTracking } from "app/Scenes/HomeView/hooks/useHomeViewTracking"
 import { NoFallback, withSuspense } from "app/utils/hooks/withSuspense"
 import { memo } from "react"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
+import type { SectionSharedProps } from "app/Scenes/HomeView/Sections/Section"
 
 interface HomeViewSectionShowsProps extends FlexProps {
   section: HomeViewSectionShows_section$key

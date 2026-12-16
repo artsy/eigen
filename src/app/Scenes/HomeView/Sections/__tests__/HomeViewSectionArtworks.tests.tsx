@@ -179,7 +179,6 @@ describe("HomeViewSectionArtworks", () => {
     beforeEach(() => {
       __globalStoreTestUtils__?.injectFeatureFlags({
         AREnableHidingDislikedArtworks: true,
-        ARImpressionsTrackingHomeItemViews: true,
       })
     })
 
@@ -409,7 +408,6 @@ describe("HomeViewSectionArtworks", () => {
     beforeEach(() => {
       __globalStoreTestUtils__?.injectFeatureFlags({
         AREnableHidingDislikedArtworks: true,
-        ARImpressionsTrackingHomeItemViews: true,
       })
       // WTYL live-refresh experiment in the treatment arm (both Unleash flags effectively on).
       setLiveSectionIDs([RECOMMENDED_ARTWORKS_SECTION_ID])
@@ -633,7 +631,6 @@ describe("HomeViewSectionArtworks", () => {
     beforeEach(() => {
       __globalStoreTestUtils__?.injectFeatureFlags({
         AREnableHidingDislikedArtworks: true,
-        ARImpressionsTrackingHomeItemViews: true,
       })
       // NWFY live-refresh experiment in the treatment arm, independent of WTYL.
       setLiveSectionIDs([NEW_WORKS_FOR_YOU_SECTION_ID])

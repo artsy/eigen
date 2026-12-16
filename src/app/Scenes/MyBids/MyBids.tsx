@@ -1,19 +1,16 @@
 import { OwnerType } from "@artsy/cohesion"
 import { Spacer, Flex, Text, Separator, Join, Tabs } from "@artsy/palette-mobile"
 import { captureException } from "@sentry/react-native"
-import { MyBidsQuery } from "__generated__/MyBidsQuery.graphql"
 import { MyBids_me$data } from "__generated__/MyBids_me.graphql"
-import { getRelayEnvironment } from "app/system/relay/defaultEnvironment"
 import { useScreenDimensions } from "app/utils/hooks"
-import { renderWithPlaceholder } from "app/utils/renderWithPlaceholder"
 import { ProvideScreenTrackingWithCohesionSchema } from "app/utils/track"
 import { screen } from "app/utils/track/helpers"
 import useAppState from "app/utils/useAppState"
 import { useEffect, useState } from "react"
 import { RefreshControl } from "react-native"
-import { createRefetchContainer, graphql, QueryRenderer, RelayRefetchProp } from "react-relay"
+import { createRefetchContainer, graphql, RelayRefetchProp } from "react-relay"
 import useInterval from "react-use/lib/useInterval"
-import { MyBidsPlaceholder, SaleCardFragmentContainer } from "./Components"
+import { SaleCardFragmentContainer } from "./Components"
 import { LotStatusListItemContainer } from "./Components/LotStatusListItem"
 import { NoBids } from "./Components/NoBids"
 
@@ -248,22 +245,4 @@ export const MyBidsContainer = createRefetchContainer(
       }
     }
   `
-)
-
-export const MyBidsQueryRenderer: React.FC = () => (
-  <QueryRenderer<MyBidsQuery>
-    environment={getRelayEnvironment()}
-    query={graphql`
-      query MyBidsQuery {
-        me {
-          ...MyBids_me
-        }
-      }
-    `}
-    render={renderWithPlaceholder({
-      Container: MyBidsContainer,
-      renderPlaceholder: () => <MyBidsPlaceholder />,
-    })}
-    variables={{}}
-  />
 )

@@ -2,7 +2,7 @@ import { CityEventRowContext } from "app/Scenes/CityGuide/Components/CityEventRo
 import { MapPlace } from "app/Scenes/CityGuide/Components/Map/utils/mapSectionsToGeoJSON"
 import { fairsToMapSections } from "app/Scenes/CityGuide/utils/fairsToMapSections"
 import { showsToMapSections } from "app/Scenes/CityGuide/utils/showsToMapSections"
-import { Fair, Show } from "app/Scenes/CityGuide/utils/types"
+import type { Fair, Show } from "app/Scenes/CityGuide/utils/types"
 
 /**
  * Turns the shows and fairs behind a tapped pin (or a cluster's leaves) into preview-card places,

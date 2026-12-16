@@ -21,8 +21,8 @@ import { PriceSummary } from "app/Components/Bidding/Screens/ConfirmBid/PriceSum
 import { Modal } from "app/Components/Modal"
 import { NavigationHeader } from "app/Components/NavigationHeader"
 import { LegacyNativeModules } from "app/NativeModules/LegacyNativeModules"
-import { BiddingNavigationStackParams } from "app/Navigation/AuthenticatedRoutes/BiddingNavigator"
 import { partnerName } from "app/Scenes/Artwork/Components/ArtworkExtraLinks/partnerName"
+// eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
 import { AuctionWebsocketContextProvider } from "app/utils/Websockets/auctions/AuctionSocketContext"
 import { usePromisedMutation } from "app/utils/hooks/usePromisedMutation"
@@ -33,9 +33,11 @@ import { ProvideScreenTrackingWithCohesionSchema, Schema } from "app/utils/track
 import { screen } from "app/utils/track/helpers"
 import React, { useEffect, useMemo, useRef, useState } from "react"
 import { Image, ScrollView } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { graphql, useRefetchableFragment } from "react-relay"
 import { useTracking } from "react-tracking"
 import { PayloadError } from "relay-runtime"
+import type { BiddingNavigationStackParams } from "app/Navigation/AuthenticatedRoutes/BiddingNavigator"
 
 export type BidderPositionResult =
   | NonNullable<useCreateBidderPositionMutation$data["createBidderPosition"]>["result"]
@@ -59,6 +61,7 @@ export const ConfirmBid: React.FC<ConfirmBidProps> = ({
     params: { me, saleArtwork, refreshSaleArtwork },
   },
 }) => {
+  const { bottom } = useSafeAreaInsets()
   const pollCount = useRef(0)
   const { trackEvent } = useTracking()
   const [saleArtworkData, refetchSale] = useRefetchableFragment(
@@ -453,7 +456,7 @@ export const ConfirmBid: React.FC<ConfirmBidProps> = ({
             </Flex>
           )}
 
-          <Box mx={2} mt={4}>
+          <Box mx={2} mt={4} style={{ paddingBottom: bottom }} testID="bid-button-container">
             <Button
               testID="bid-button"
               block

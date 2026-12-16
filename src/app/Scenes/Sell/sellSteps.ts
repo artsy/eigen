@@ -30,7 +30,7 @@ export const SELL_STEPS: SellStep[] = [
     description: "Tell us how the work will get to its buyer.",
     auction: {
       title: "Location & Contact",
-      description: "Tell us how the work will get to its buyer.",
+      description: "Tell us where the work is so your specialist can plan next steps.",
     },
   },
 ]

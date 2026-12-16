@@ -6,7 +6,6 @@ import { genericGridFragment } from "app/Components/ArtworkGrids/GenericGrid"
 import { MasonryArtworkGridItem } from "app/Components/ArtworkGrids/MasonryArtworkGridItem"
 import HomeAnalytics from "app/Scenes/HomeView/helpers/homeAnalytics"
 import { RouterLink } from "app/system/navigation/RouterLink"
-import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { MasonryArtworkItem, NUM_COLUMNS_MASONRY, getColumnIndex } from "app/utils/masonryHelpers"
 import { times } from "lodash"
 import { useRef } from "react"
@@ -43,7 +42,6 @@ export const HomeViewSectionArtworksGrid: React.FC<HomeViewSectionArtworksGridPr
   contextModule,
 }) => {
   const { trackEvent } = useTracking()
-  const enableItemsViewsTracking = useFeatureFlag("ARImpressionsTrackingHomeItemViews")
   const trackedGridItems = useRef<Set<string>>(new Set()).current
 
   const artworks = useFragment(genericGridFragment, artworksProp)
@@ -58,7 +56,6 @@ export const HomeViewSectionArtworksGrid: React.FC<HomeViewSectionArtworksGridPr
   ) => {
     const shouldTrack =
       visible &&
-      enableItemsViewsTracking &&
       !!trackItemImpressions &&
       !trackedGridItems.has(artworkID)
 

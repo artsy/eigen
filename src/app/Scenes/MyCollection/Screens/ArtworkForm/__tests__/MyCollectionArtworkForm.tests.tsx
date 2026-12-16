@@ -341,11 +341,13 @@ describe("MyCollectionArtworkForm", () => {
           filePath: "some-path",
           acl: "private",
           assetCredentials,
+          filename: "some-path",
         })
         expect(uploadFileToS3).toHaveBeenNthCalledWith(2, {
           filePath: "some-other-path",
           acl: "private",
           assetCredentials,
+          filename: "some-other-path",
         })
       })
     })

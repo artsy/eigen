@@ -6,7 +6,7 @@ import { ProgressState } from "app/Scenes/CompleteMyProfile/CompleteMyProfilePro
 import { useCompleteMyProfileSteps } from "app/Scenes/CompleteMyProfile/hooks/useCompleteMyProfileSteps"
 import { getConvertedImageUrlFromS3 } from "app/utils/getConvertedImageUrlFromS3"
 import { showPhotoActionSheet } from "app/utils/requestPhotos"
-import { FC, useState } from "react"
+import { useState } from "react"
 import { graphql, useFragment } from "react-relay"
 
 interface ImageSelectorProps {
@@ -14,7 +14,7 @@ interface ImageSelectorProps {
   onImageSelect: (props: { localPath: string; geminiUrl: string }) => void
 }
 
-export const ImageSelector: FC<ImageSelectorProps> = ({ src, onImageSelect }) => {
+export const ImageSelector: React.FC<ImageSelectorProps> = ({ src, onImageSelect }) => {
   const [isLoading, setIsLoading] = useState(false)
   const { showActionSheetWithOptions } = useActionSheet()
   const { me } = useCompleteMyProfileSteps()

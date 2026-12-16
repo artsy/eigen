@@ -6,7 +6,6 @@ import {
   InfiniteDiscoveryAboutTheWorkTabSkeleton,
 } from "app/Scenes/InfiniteDiscovery/Components/InfiniteDiscoveryAboutTheWorkTab"
 import { InfiniteDiscoveryMoreWorksTab } from "app/Scenes/InfiniteDiscovery/Components/InfiniteDiscoveryMoreWorksTab"
-import { FC } from "react"
 import { IndexChangeEventData } from "react-native-collapsible-tab-view/lib/typescript/src/types"
 import { useTracking } from "react-tracking"
 
@@ -27,7 +26,7 @@ export const TABS = [
   },
 ]
 
-export const ArtworkCardBottomSheetTabs: FC<ArtworkCardBottomSheetTabsProps> = ({
+export const ArtworkCardBottomSheetTabs: React.FC<ArtworkCardBottomSheetTabsProps> = ({
   artistIDs,
   artworkID,
   onTabChange,
@@ -58,7 +57,7 @@ export const ArtworkCardBottomSheetTabs: FC<ArtworkCardBottomSheetTabsProps> = (
   )
 }
 
-export const ArtworkCardBottomSheetTabsSkeleton: FC = () => {
+export const ArtworkCardBottomSheetTabsSkeleton: React.FC = () => {
   return (
     <Skeleton>
       <Tabs>

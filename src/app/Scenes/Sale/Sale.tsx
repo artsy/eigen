@@ -1,5 +1,5 @@
 import { ContextModule, OwnerType } from "@artsy/cohesion"
-import { Box, Flex, Join, Screen, Spacer } from "@artsy/palette-mobile"
+import { Box, Button, Flex, Join, Screen, Spacer, Text } from "@artsy/palette-mobile"
 import { captureMessage } from "@sentry/react-native"
 import { SaleAboveTheFoldQuery } from "__generated__/SaleAboveTheFoldQuery.graphql"
 import { SaleBelowTheFoldQuery } from "__generated__/SaleBelowTheFoldQuery.graphql"
@@ -432,6 +432,20 @@ const SaleScreenBelowQuery = graphql`
   }
 `
 
+const SaleNotFound: React.FC = () => (
+  <Flex flex={1} m={4} justifyContent="center" alignItems="center">
+    <Text variant="lg-display" mb={1} textAlign="center">
+      Auction not found
+    </Text>
+    <Text variant="lg-display" color="mono60" mb={4} textAlign="center">
+      Sorry, this auction is no longer available.
+    </Text>
+    <Button variant="outline" block onPress={() => goBack()}>
+      Back
+    </Button>
+  </Flex>
+)
+
 export const SaleQueryRenderer: React.FC<{
   saleID: string
   environment?: Environment
@@ -472,7 +486,15 @@ export const SaleQueryRenderer: React.FC<{
               }
               return <LoadFailureView error={error} trackErrorBoundary={false} />
             }
-            if (!props?.above.me || !props.above.sale) {
+            if (!props) {
+              return <SalePlaceholder />
+            }
+            // The query resolved without a sale (missing, unpublished or hidden): don't leave
+            // the skeleton up forever.
+            if (!props.above.sale) {
+              return <SaleNotFound />
+            }
+            if (!props.above.me) {
               return <SalePlaceholder />
             }
             return <SaleContainer sale={props.above.sale} me={props.above.me} below={props.below} />

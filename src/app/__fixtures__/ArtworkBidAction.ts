@@ -19,6 +19,7 @@ export const ArtworkFromAuctionPreview = {
     requireIdentityVerification: false,
   },
   saleArtwork: {
+    endedAt: null,
     increments: [
       { cents: 400000, display: "CHF4,000" },
       { cents: 425000, display: "CHF4,250" },
@@ -43,6 +44,7 @@ export const ArtworkFromTimedAuctionRegistrationOpen = {
     requireIdentityVerification: false,
   },
   saleArtwork: {
+    endedAt: null,
     increments: [
       { cents: 90000, display: "$900" },
       { cents: 95000, display: "$950" },
@@ -67,6 +69,7 @@ export const ArtworkFromTimedAuctionRegistrationClosed = {
     requireIdentityVerification: false,
   },
   saleArtwork: {
+    endedAt: null,
     increments: [
       { cents: 750000, display: "$7,500" },
       { cents: 800000, display: "$8,000" },
@@ -96,6 +99,7 @@ export const ArtworkFromLiveAuctionRegistrationOpen = {
     endAt: null,
   },
   saleArtwork: {
+    endedAt: null,
     increments: [
       { cents: 320000, display: "€3,200" },
       { cents: 350000, display: "€3,500" },
@@ -123,6 +127,7 @@ export const ArtworkFromLiveAuctionRegistrationClosed = {
     startAt: DateTime.fromMillis(Date.now()).minus({ minutes: 10 }).toISO(),
   },
   saleArtwork: {
+    endedAt: null,
     increments: [
       { cents: 320000, display: "€3,200" },
       { cents: 350000, display: "€3,500" },
@@ -147,6 +152,7 @@ export const ArtworkFromClosedAuction = {
     requireIdentityVerification: false,
   },
   saleArtwork: {
+    endedAt: null,
     increments: [
       { cents: 425000, display: "£4,250" },
       { cents: 450000, display: "£4,500" },

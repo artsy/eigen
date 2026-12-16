@@ -1,23 +1,12 @@
-import {
-  Flex,
-  Screen,
-  Spacer,
-  Spinner,
-  Tabs,
-  useScreenDimensions,
-  useSpace,
-} from "@artsy/palette-mobile"
+import { Flex, Screen, Spacer, Spinner, useSpace } from "@artsy/palette-mobile"
 import { ArtworkListsQuery, ArtworkListsQuery$data } from "__generated__/ArtworkListsQuery.graphql"
 import { ArtworkLists_collectionsConnection$key } from "__generated__/ArtworkLists_collectionsConnection.graphql"
 import { ArtworkLists_savedArtworksList$key } from "__generated__/ArtworkLists_savedArtworksList.graphql"
-import { GenericGridPlaceholder } from "app/Components/ArtworkGrids/GenericGrid"
 import { LoadFailureView } from "app/Components/LoadFailureView"
 import { ArtworkListItem } from "app/Scenes/ArtworkLists/ArtworkListItem"
-import { SavesTabHeader, SavesTabHeaderPlaceholder } from "app/Scenes/ArtworkLists/SavesTabHeader"
 import { useArtworkListsColCount } from "app/Scenes/ArtworkLists/useArtworkListsColCount"
 import { SavesHeader } from "app/Scenes/Favorites/Components/SavesHeader"
 import { extractNodes } from "app/utils/extractNodes"
-import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { withSuspense } from "app/utils/hooks/withSuspense"
 import { compact } from "lodash"
 import { useState } from "react"
@@ -39,22 +28,17 @@ import { graphql, useFragment, useLazyLoadQuery, usePaginationFragment } from "r
  */
 const PAGE_SIZE = isTablet() ? 23 : 11
 
-// TODO: cleanup isFavorites prop when AREnableFavoritesTab ff is released
 interface ArtworkListsContentProps {
   queryData: ArtworkListsQuery$data
 }
 
 interface ArtworkListsProps {
-  isTab?: boolean
-  isFavorites?: boolean
   style?: StyleProp<ViewStyle>
   headerHeight?: number
 }
 
 const ArtworkListsContent: React.FC<ArtworkListsContentProps & ArtworkListsProps> = ({
   queryData,
-  isTab = true,
-  isFavorites = false,
   style,
   headerHeight,
 }) => {
@@ -76,8 +60,6 @@ const ArtworkListsContent: React.FC<ArtworkListsContentProps & ArtworkListsProps
   const customArtworkLists = extractNodes(data.me?.customArtworkLists)
 
   const artworksList = [savedArtworksArtworkList, ...customArtworkLists]
-
-  const isPartnerOfferEnabled = useFeatureFlag("AREnablePartnerOffer")
 
   const handleLoadMore = () => {
     if (!hasNext || isLoadingNext) {
@@ -119,28 +101,6 @@ const ArtworkListsContent: React.FC<ArtworkListsContentProps & ArtworkListsProps
     })
   )
 
-  if (isTab) {
-    return (
-      <Tabs.FlatList
-        contentContainerStyle={[{ paddingHorizontal: space(2) }, style]}
-        data={artworkSections}
-        renderItem={({ item }) => item.content}
-        numColumns={artworkListsColCount}
-        keyExtractor={(item) => item.key}
-        onEndReached={handleLoadMore}
-        ListFooterComponent={() => (!!hasNext ? <LoadingIndicator /> : <Spacer x={2} />)}
-        ListHeaderComponent={isPartnerOfferEnabled ? <SavesTabHeader /> : undefined}
-        refreshControl={
-          <RefreshControl
-            onRefresh={handleRefresh}
-            refreshing={refreshing}
-            progressViewOffset={headerHeight}
-          />
-        }
-      />
-    )
-  }
-
   return (
     <Screen.FlatList
       contentContainerStyle={[{ paddingHorizontal: space(2) }, style]}
@@ -158,9 +118,7 @@ const ArtworkListsContent: React.FC<ArtworkListsContentProps & ArtworkListsProps
           <Spacer y={2} />
         )
       }
-      ListHeaderComponent={
-        isPartnerOfferEnabled ? isFavorites ? <SavesHeader /> : <SavesTabHeader /> : undefined
-      }
+      ListHeaderComponent={<SavesHeader />}
       refreshControl={
         <RefreshControl
           onRefresh={handleRefresh}
@@ -173,31 +131,22 @@ const ArtworkListsContent: React.FC<ArtworkListsContentProps & ArtworkListsProps
 }
 
 export const ArtworkLists: React.FC<ArtworkListsProps> = withSuspense({
-  Component: ({ isTab = true, isFavorites = false, style, headerHeight }) => {
+  Component: ({ style, headerHeight }) => {
     const queryData = useLazyLoadQuery<ArtworkListsQuery>(artworkListsQuery, artworkListVariables, {
       fetchPolicy: "store-and-network",
     })
 
-    return (
-      <ArtworkListsContent
-        queryData={queryData}
-        isTab={isTab}
-        isFavorites={isFavorites}
-        style={style}
-        headerHeight={headerHeight}
-      />
-    )
+    return <ArtworkListsContent queryData={queryData} style={style} headerHeight={headerHeight} />
   },
   LoadingFallback: () => (
     <Flex flex={1} justifyContent="center" alignItems="center">
       <Spinner />
     </Flex>
   ),
-  ErrorFallback: (fallbackProps, props) => {
+  ErrorFallback: (fallbackProps) => {
     return (
       <LoadFailureView
         onRetry={fallbackProps.resetErrorBoundary}
-        showBackButton={!props.isFavorites}
         useSafeArea={false}
         error={fallbackProps.error}
         trackErrorBoundary={false}
@@ -205,27 +154,6 @@ export const ArtworkLists: React.FC<ArtworkListsProps> = withSuspense({
     )
   },
 })
-
-const LoadingIndicator = () => {
-  return (
-    <Flex flex={1} flexDirection="row" alignItems="center" justifyContent="center" px={4}>
-      <Spinner />
-    </Flex>
-  )
-}
-
-export const ArtworkListsPlaceHolder = () => {
-  const screen = useScreenDimensions()
-  const space = useSpace()
-  const isPartnerOfferEnabled = useFeatureFlag("AREnablePartnerOffer")
-
-  return (
-    <Tabs.ScrollView scrollEnabled={false} style={{ paddingTop: space(2) }}>
-      {!!isPartnerOfferEnabled && <SavesTabHeaderPlaceholder />}
-      <GenericGridPlaceholder width={screen.width - space(4)} />
-    </Tabs.ScrollView>
-  )
-}
 
 const artworkListsFragment = graphql`
   fragment ArtworkLists_collectionsConnection on Query

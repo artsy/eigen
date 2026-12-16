@@ -6,7 +6,6 @@ import { Flex } from "app/Components/Bidding/Elements/Flex"
 import { Markdown } from "app/Components/Markdown"
 import { MarkdownText } from "app/Components/MarkdownText/MarkdownText"
 import { NavigationHeader } from "app/Components/NavigationHeader"
-import { BiddingNavigationStackParams } from "app/Navigation/AuthenticatedRoutes/BiddingNavigator"
 import { dismissModal } from "app/system/navigation/navigate"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { defaultRules } from "app/utils/renderMarkdown"
@@ -14,6 +13,7 @@ import { Schema, screenTrack } from "app/utils/track"
 import React from "react"
 import { BackHandler, NativeEventSubscription, View } from "react-native"
 import { blockRegex } from "simple-markdown"
+import type { BiddingNavigationStackParams } from "app/Navigation/AuthenticatedRoutes/BiddingNavigator"
 
 type RegistrationResultProps = NativeStackScreenProps<
   BiddingNavigationStackParams,

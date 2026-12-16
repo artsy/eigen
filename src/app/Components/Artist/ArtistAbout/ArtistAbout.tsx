@@ -12,7 +12,7 @@ import { LoadFailureView, LoadFailureViewProps } from "app/Components/LoadFailur
 import { SectionTitle } from "app/Components/SectionTitle"
 import { ArtistSeriesMoreSeriesFragmentContainer } from "app/Scenes/ArtistSeries/ArtistSeriesMoreSeries"
 import { extractNodes } from "app/utils/extractNodes"
-import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
+import { useEnableArtistStory } from "app/utils/hooks/useEnableArtistStory"
 import { withSuspense } from "app/utils/hooks/withSuspense"
 import { compact } from "lodash"
 import { useEffect } from "react"
@@ -21,7 +21,6 @@ import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 import { ArtistAboutShowsFragmentContainer } from "./ArtistAboutShows"
 import { ArtistCVLink } from "./ArtistCVLink"
 import { ArtistCareerHighlights } from "./ArtistCareerHighlights"
-import { ArtistHighlightsAndAchievements } from "./ArtistHighlightsAndAchievements"
 import { ArtistPullQuote } from "./ArtistPullQuote"
 
 interface ArtistAboutProps {
@@ -31,7 +30,7 @@ interface ArtistAboutProps {
 export const ArtistAbout: React.FC<ArtistAboutProps> = ({ artist: artistProp }) => {
   const space = useSpace()
   const artist = useFragment(artistAboutFragment, artistProp)
-  const enableArtistStory = useFeatureFlag("AREnableArtistStory")
+  const { enableArtistStory } = useEnableArtistStory()
   const artistAboutTracking = useArtistAboutTracking()
   const focusedTab = useFocusedTab()
 
@@ -103,17 +102,10 @@ export const ArtistAbout: React.FC<ArtistAboutProps> = ({ artist: artistProp }) 
       ),
     },
 
-    !enableArtistStory &&
-      hasInsights && {
-        key: "insights",
-        content: <ArtistCareerHighlights artist={artist} />,
-      },
-
-    enableArtistStory &&
-      hasAchievements && {
-        key: "achievements",
-        content: <ArtistHighlightsAndAchievements artist={artist} />,
-      },
+    (enableArtistStory ? hasAchievements : hasInsights) && {
+      key: "insights",
+      content: <ArtistCareerHighlights artist={artist} />,
+    },
 
     !!hasArtistSeries && {
       key: "artistSeries",
@@ -200,8 +192,7 @@ const artistAboutFragment = graphql`
     ...ArtistSeriesMoreSeries_artist
     ...Articles_artist
     ...ArtistAboutShows_artist
-    ...ArtistCareerHighlights_artist
-    ...ArtistHighlightsAndAchievements_artist @include(if: $enableArtistStory)
+    ...ArtistCareerHighlights_artist @arguments(includeShows: $enableArtistStory)
     ...ArtistPullQuote_artist @include(if: $enableArtistStory)
     ...ArtistAboutRelatedGenes_artist
     ...RelatedArtistsRailCell_artist
@@ -249,7 +240,7 @@ interface ArtistAboutQueryRendererProps {
 
 export const ArtistAboutQueryRenderer = withSuspense<ArtistAboutQueryRendererProps>({
   Component: ({ artistID }) => {
-    const enableArtistStory = useFeatureFlag("AREnableArtistStory")
+    const { enableArtistStory } = useEnableArtistStory()
     const data = useLazyLoadQuery<ArtistAboutQuery>(artistAboutQuery, {
       artistID,
       enableArtistStory,

@@ -20,8 +20,6 @@ export function useShareSheet() {
   return useContext(ShareSheetContext)
 }
 
-export default ShareSheetContext
-
 interface ShareSheetProviderProps {
   children?: React.ReactNode
 }

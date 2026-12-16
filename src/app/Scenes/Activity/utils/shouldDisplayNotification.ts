@@ -1,7 +1,7 @@
 import { ActivityList_viewer$data } from "__generated__/ActivityList_viewer.graphql"
 import { ActivityRail_viewer$data } from "__generated__/ActivityRail_viewer.graphql"
 import { isArtworksBasedNotification } from "app/Scenes/Activity/utils/isArtworksBasedNotification"
-import { ExtractNodeType } from "app/utils/relayHelpers"
+import type { ExtractNodeType } from "app/utils/relayHelpers"
 
 export type NotificationNode =
   | ExtractNodeType<ActivityList_viewer$data["notificationsConnection"]>

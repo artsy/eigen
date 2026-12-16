@@ -18,7 +18,3 @@ export function extractNodes<Node extends object, T = Node>(
       .filter((x) => x != null) ?? []
   )
 }
-
-export function isConnectionEmpty<Node extends object>(connection: Connection<Node>) {
-  return !extractNodes(connection).length
-}

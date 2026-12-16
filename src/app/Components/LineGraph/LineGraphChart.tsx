@@ -268,7 +268,6 @@ export const LineGraphChart: React.FC<LineGraphChartProps> = ({
             /** Draws the Line Above the Area
              * Will crash on android if you pass data with less than 2 points
              */
-            // @ts-ignore // AnimatePropTypeInterface has not been typed into VictoryLine yet
             <VictoryLine
               animate={shouldAnimate ? ANIMATION_CONFIG : undefined}
               style={{
@@ -351,7 +350,6 @@ export const LineGraphChart: React.FC<LineGraphChartProps> = ({
           />
 
           {/** If only a single data is given, plot a point */}
-          {/** @ts-ignore */}
           <VictoryScatter
             style={{
               data: {

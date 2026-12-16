@@ -1,6 +1,6 @@
 import { Button, Flex, Screen, useSpace } from "@artsy/palette-mobile"
 import { SCROLLVIEW_PADDING_BOTTOM_OFFSET } from "app/Components/constants"
-import { BOTTOM_TABS_HEIGHT } from "app/Navigation/AuthenticatedRoutes/Tabs"
+import { BOTTOM_TABS_HEIGHT } from "app/Navigation/AuthenticatedRoutes/tabsConstants"
 import { goBack } from "app/system/navigation/navigate"
 import { KeyboardAwareForm } from "app/utils/keyboard/KeyboardAwareForm"
 import { useCallback, useState } from "react"

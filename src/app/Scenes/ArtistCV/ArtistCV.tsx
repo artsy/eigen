@@ -12,7 +12,7 @@ import { ArtistCVList } from "app/Scenes/ArtistCV/Components/ArtistCVList"
 import { CVKind, CV_KIND_LABELS, CV_KIND_ORDER } from "app/Scenes/ArtistCV/utils/cvKinds"
 // eslint-disable-next-line no-restricted-imports
 import { goBack, navigate } from "app/system/navigation/navigate"
-import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
+import { useEnableArtistStory } from "app/utils/hooks/useEnableArtistStory"
 import { times } from "lodash"
 import { Suspense, useEffect, useState } from "react"
 import { graphql, useLazyLoadQuery } from "react-relay"
@@ -83,7 +83,7 @@ export const ArtistCVScreenQuery = graphql`
 `
 
 export const ArtistCVQueryRenderer: React.FC<ArtistCVProps> = ({ artistID }) => {
-  const enableArtistStory = useFeatureFlag("AREnableArtistStory")
+  const { enableArtistStory } = useEnableArtistStory()
 
   // Before this route, /artist/:artistID/cv opened the artist screen, and links still arrive here
   useEffect(() => {

@@ -7,7 +7,6 @@ import { useArtworkListsColCount } from "app/Scenes/ArtworkLists/useArtworkLists
 import { useFavoritesTracking } from "app/Scenes/Favorites/useFavoritesTracking"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
-import { FC } from "react"
 import { graphql, useFragment } from "react-relay"
 
 interface ArtworkListItemProps {
@@ -17,7 +16,7 @@ interface ArtworkListItemProps {
 
 const LABEL_HEIGHT = 45
 
-export const ArtworkListItem: FC<ArtworkListItemProps> = ({ artworkList, imagesLayout }) => {
+export const ArtworkListItem: React.FC<ArtworkListItemProps> = ({ artworkList, imagesLayout }) => {
   const space = useSpace()
   const screen = useScreenDimensions()
   const offset = space(2)

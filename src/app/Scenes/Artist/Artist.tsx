@@ -1,3 +1,4 @@
+import { OwnerType } from "@artsy/cohesion"
 import {
   Flex,
   Screen,
@@ -41,7 +42,8 @@ import { SearchCriteriaQueryRenderer } from "app/Scenes/Artist/SearchCriteria"
 import { goBack } from "app/system/navigation/navigate"
 import { getRelayEnvironment } from "app/system/relay/defaultEnvironment"
 import { AboveTheFoldQueryRenderer } from "app/utils/AboveTheFoldQueryRenderer"
-import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
+import { extractNodes } from "app/utils/extractNodes"
+import { useEnableArtistStory } from "app/utils/hooks/useEnableArtistStory"
 import { KeyboardAvoidingContainer } from "app/utils/keyboard/KeyboardAvoidingContainer"
 import { prefetchQuery } from "app/utils/queryPrefetching"
 import { ProvideScreenTracking, Schema } from "app/utils/track"
@@ -82,9 +84,12 @@ export const Artist: React.FC<ArtistProps> = ({
   input,
 }) => {
   const popoverMessage = usePopoverMessage()
-  const enableArtistStory = useFeatureFlag("AREnableArtistStory")
+  const { enableArtistStory, trackExperiment } = useEnableArtistStory()
 
-  const showAuctionResultsTab = !enableArtistStory || !!artistAboveTheFold.statuses?.auctionLots
+  const showAuctionResultsTab =
+    !enableArtistStory ||
+    (!!artistAboveTheFold.statuses?.auctionLots &&
+      extractNodes(artistAboveTheFold.auctionResultsConnection).length > 0)
   // A link to a hidden tab would leave the tab view without a valid index
   const initialTabName =
     initialTab === AUCTION_RESULTS_TAB && !showAuctionResultsTab ? INITIAL_TAB : initialTab
@@ -99,6 +104,16 @@ export const Artist: React.FC<ArtistProps> = ({
       })
     }
   }, [fetchCriteriaError])
+
+  useEffect(() => {
+    trackExperiment({
+      context_owner_type: OwnerType.artist,
+      context_owner_id: artistAboveTheFold.internalID,
+      context_owner_slug: artistAboveTheFold.slug,
+    })
+    // Track once per artist. trackExperiment is a new function on every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [artistAboveTheFold.internalID])
 
   useEffect(() => {
     prefetchQuery({
@@ -206,6 +221,13 @@ export const ArtistScreenQuery = graphql`
       statuses {
         auctionLots
       }
+      auctionResultsConnection(first: 1) @include(if: $enableArtistStory) {
+        edges {
+          node {
+            internalID
+          }
+        }
+      }
     }
   }
 `
@@ -232,7 +254,7 @@ export const ArtistQueryRenderer: React.FC<ArtistQueryRendererProps> = ({
   // exctact filter params from the query string. This is needed when
   // the screen is opened via deeplink (/artist/kaws?attribution_class=..., for instance)
   // to make sure the filters are applied correctly
-  const enableArtistStory = useFeatureFlag("AREnableArtistStory")
+  const { enableArtistStory } = useEnableArtistStory()
   const route = useRoute()
   const routeParams = (route?.params as RouteParams)?.props || {}
   const filters: FilterArray = [

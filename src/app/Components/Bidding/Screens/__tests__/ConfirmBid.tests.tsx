@@ -43,6 +43,13 @@ jest.mock("app/utils/mutations/useUpdateUserPhoneNumber", () => ({
   useUpdateUserPhoneNumber: jest.fn(),
 }))
 
+const MOCK_BOTTOM_INSET = 34
+
+jest.mock("react-native-safe-area-context", () => ({
+  ...jest.requireActual("react-native-safe-area-context/jest/mock").default,
+  useSafeAreaInsets: () => ({ top: 0, left: 0, right: 0, bottom: MOCK_BOTTOM_INSET }),
+}))
+
 describe("ConfirmBid", () => {
   Date.now = () => 1525983752000 // Thursday, May 10, 2018 8:22:32.000 PM UTC in milliseconds
 
@@ -193,6 +200,14 @@ describe("ConfirmBid", () => {
     await renderWithRelay({ SaleArtwork: () => saleArtworkRegisteredForBidding })
 
     expect(screen.getByTestId("bid-button")).toBeEnabled()
+  })
+
+  it("applies bottom safe-area inset to the bid button container", async () => {
+    await renderWithRelay({ SaleArtwork: () => saleArtworkRegisteredForBidding })
+
+    expect(screen.getByTestId("bid-button-container")).toHaveStyle({
+      paddingBottom: MOCK_BOTTOM_INSET,
+    })
   })
 
   it("displays the artwork title correctly with date", async () => {

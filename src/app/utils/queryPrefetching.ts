@@ -1,4 +1,3 @@
-import { modules } from "app/Navigation/utils/modules"
 import { matchRoute } from "app/system/navigation/utils/matchRoute"
 import { getRelayEnvironment } from "app/system/relay/defaultEnvironment"
 import { useEchoMessage } from "app/utils/hooks/useEchoMessage"
@@ -7,10 +6,14 @@ import { useEffect } from "react"
 import { fetchQuery, GraphQLTaggedNode } from "react-relay"
 import { OperationType, Variables, VariablesOf } from "relay-runtime"
 import { logPrefetching } from "./loggers"
+import type { RouteScreens } from "app/Navigation/routes"
 
 const DEFAULT_QUERIES_PER_INTERVAL = 60
 
 let limiter: RateLimiter
+// Passed in by the app rather than imported, so that the many components that prefetch don't
+// import every screen in the app (which would make every test related to every screen).
+let routeScreens: RouteScreens | undefined
 
 export const usePrefetch = () => {
   return prefetchRoute
@@ -34,14 +37,23 @@ const prefetchRoute = async <TQuery extends OperationType>(
     return
   }
 
-  const module = modules[result.module]
+  if (!routeScreens) {
+    if (__DEV__) {
+      console.warn(
+        "[queryPrefetching] can not prefetch because no screens were registered. Call initializeQueryPrefetchingScreens at app start."
+      )
+    }
+    return
+  }
 
-  const queries = module.queries
+  const module = routeScreens[result.module]
+
+  const queries = module?.queries
 
   if (!queries) {
     if (logPrefetching)
       console.warn(
-        `[queryPrefetching] can not prefetch ${route} because no matching queries were found. Did you forget to add "queries" to routes.tsx?`
+        `[queryPrefetching] can not prefetch ${route} because no matching queries were found. Did you forget to add "queries" to routeScreens.ts?`
       )
 
     return
@@ -49,7 +61,7 @@ const prefetchRoute = async <TQuery extends OperationType>(
 
   return queries.map((query, index) => {
     const variables = (() => {
-      const prepareVariables = module.prepareVariables?.[index]
+      const prepareVariables = module?.prepareVariables?.[index]
 
       if (!prepareVariables) {
         return result.params
@@ -101,6 +113,11 @@ export const prefetchQuery = async <T extends Variables>({
       console.error("[queryPrefetching] Error prefetching", route, { variables })
     },
   })
+}
+
+/** Gives prefetching the queries of every screen. Call once, at app start. */
+export const initializeQueryPrefetchingScreens = (screens: RouteScreens) => {
+  routeScreens = screens
 }
 
 // Initializes the rate limiter because we load parameters from Echo.

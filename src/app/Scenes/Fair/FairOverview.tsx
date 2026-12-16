@@ -13,14 +13,13 @@ import { RouterLink } from "app/system/navigation/RouterLink"
 import { truncatedTextLimit } from "app/utils/hardware"
 import { withSuspense } from "app/utils/hooks/withSuspense"
 import { compact } from "lodash"
-import { FC } from "react"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 
 interface FairOverviewProps {
   fair: FairOverview_fair$key
 }
 
-export const FairOverview: FC<FairOverviewProps> = ({ fair }) => {
+export const FairOverview: React.FC<FairOverviewProps> = ({ fair }) => {
   const data = useFragment(fragment, fair)
 
   if (!data) {

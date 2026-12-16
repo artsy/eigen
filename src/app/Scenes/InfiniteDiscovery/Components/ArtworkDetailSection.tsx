@@ -1,14 +1,13 @@
 import { Flex, Text } from "@artsy/palette-mobile"
 import { ArtworkDetailSection_artwork$key } from "__generated__/ArtworkDetailSection_artwork.graphql"
 import { useArtworkDimensions } from "app/utils/hooks/useArtworkDimensions"
-import { FC } from "react"
 import { graphql, useFragment } from "react-relay"
 
 interface ArtworkDetailSectionProps {
   artwork: ArtworkDetailSection_artwork$key
 }
 
-export const ArtworkDetailSection: FC<ArtworkDetailSectionProps> = ({ artwork }) => {
+export const ArtworkDetailSection: React.FC<ArtworkDetailSectionProps> = ({ artwork }) => {
   const data = useFragment(fragment, artwork)
   const { regularDimensionText, framedDimensionText, hasFramedDimensions } = useArtworkDimensions({
     dimensions: data.dimensions,

@@ -6,12 +6,12 @@ import { SavedSearchSuggestedFiltersFetchQuery } from "__generated__/SavedSearch
 import { SearchCriteria } from "app/Components/ArtworkFilter/SavedSearch/types"
 import { MenuItem } from "app/Components/MenuItem"
 import { SavedSearchFilterPill } from "app/Scenes/SavedSearchAlert/Components/SavedSearchFilterPill"
-import { CreateSavedSearchAlertNavigationStack } from "app/Scenes/SavedSearchAlert/SavedSearchAlertModel"
 import { SavedSearchStore } from "app/Scenes/SavedSearchAlert/SavedSearchStore"
 import { isValueSelected, useSavedSearchFilter } from "app/Scenes/SavedSearchAlert/helpers"
 import { Suspense } from "react"
 import { graphql, useLazyLoadQuery } from "react-relay"
 import { useTracking } from "react-tracking"
+import type { CreateSavedSearchAlertNavigationStack } from "app/Scenes/SavedSearchAlert/SavedSearchAlertModel"
 
 const SUPPORTED_SEARCH_CRITERIA = [
   SearchCriteria.additionalGeneIDs,

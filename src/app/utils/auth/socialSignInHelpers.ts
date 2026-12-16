@@ -1,7 +1,6 @@
 import { statusCodes } from "@react-native-google-signin/google-signin"
 import { NavigationProp, useNavigation } from "@react-navigation/native"
 import { captureMessage } from "@sentry/react-native"
-import { OnboardingNavigationStack } from "app/Scenes/Onboarding/Screens/Onboarding"
 import {
   AppleToken,
   GoogleOrFacebookToken,
@@ -12,6 +11,7 @@ import { showBlockedAuthError } from "app/utils/auth/authHelpers"
 import { runAfterInteractions } from "app/utils/runAfterInteractions"
 import { capitalize } from "lodash"
 import { Alert } from "react-native"
+import type { OnboardingNavigationStack } from "app/Scenes/Onboarding/Screens/Onboarding"
 
 export const useSocialLogin = () => {
   const navigation = useNavigation<NavigationProp<OnboardingNavigationStack>>()

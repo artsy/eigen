@@ -3,8 +3,8 @@ import {
   showCardFields,
   stopCardFields,
 } from "app/Scenes/CityGuide/Screens/Itinerary/utils/stopCardFields"
-import { Show } from "app/Scenes/CityGuide/utils/types"
 import { DateTime } from "luxon"
+import type { Show } from "app/Scenes/CityGuide/utils/types"
 
 const stop = (overrides: Record<string, unknown> = {}) => makeItineraryStop(overrides)
 

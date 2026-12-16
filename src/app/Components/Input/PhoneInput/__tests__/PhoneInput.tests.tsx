@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react-native"
 import { PhoneInput } from "app/Components/Input/PhoneInput/PhoneInput"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
+import { getCountry } from "react-native-localize"
 
 describe("PhoneInput", () => {
   let onChange = jest.fn()
@@ -44,6 +45,34 @@ describe("PhoneInput", () => {
     await selectCountry("United States")
     expect(screen.getByText("🇺🇸  +1")).toBeOnTheScreen()
     expect(screen.getByTestId("phone-input")).toHaveDisplayValue("(782) 557-7664")
+  })
+
+  describe("without a number yet", () => {
+    beforeEach(() => {
+      jest.mocked(getCountry).mockReturnValue("GB")
+    })
+
+    afterEach(() => {
+      jest.mocked(getCountry).mockReturnValue("US")
+    })
+
+    it("starts on the device’s country", async () => {
+      await renderWithWrappers(<PhoneInput value="" />)
+
+      expect(screen.getByText("🇬🇧  +44")).toBeOnTheScreen()
+    })
+
+    it("starts on the default country when one is given", async () => {
+      await renderWithWrappers(<PhoneInput value="" defaultCountryCode="us" />)
+
+      expect(screen.getByText("🇺🇸  +1")).toBeOnTheScreen()
+    })
+
+    it("keeps the country of a number it was given", async () => {
+      await renderWithWrappers(<PhoneInput value="+447825577664" defaultCountryCode="us" />)
+
+      expect(screen.getByText("🇬🇧  +44")).toBeOnTheScreen()
+    })
   })
 
   it("renders an input with the phone number pre-filled", async () => {

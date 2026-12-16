@@ -135,7 +135,7 @@ describe("image carousel context", () => {
   it("scrolls the flatList when the image index changes", async () => {
     await render(<Mock />)
 
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     context!.embeddedFlatListRef.current = { scrollToIndex: jest.fn() }
     context!.dispatch({ type: "TAPPED_TO_GO_FULL_SCREEN" })
     context!.dispatch({ type: "FULL_SCREEN_INITIAL_RENDER_COMPLETED" })

@@ -169,7 +169,11 @@ export const CityItinerariesScreenQuery = graphql`
 
 export const CityItinerariesScreenQueryRenderer = withSuspense({
   Component: ({ citySlug }: { citySlug: string }) => {
-    const data = useLazyLoadQuery<CityItinerariesQuery>(CityItinerariesScreenQuery, {})
+    const data = useLazyLoadQuery<CityItinerariesQuery>(
+      CityItinerariesScreenQuery,
+      {},
+      { fetchPolicy: "store-and-network" }
+    )
 
     if (!data.me) {
       return null

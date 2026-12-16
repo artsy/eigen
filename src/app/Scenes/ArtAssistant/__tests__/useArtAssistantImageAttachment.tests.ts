@@ -4,7 +4,7 @@ import {
   ART_ASSISTANT_IMAGE_UPLOAD_ERROR,
   useArtAssistantImageAttachment,
 } from "app/Scenes/ArtAssistant/hooks/useArtAssistantImageAttachment"
-import { prepareImageForUpload } from "app/Scenes/ArtAssistant/utils/prepareImageForUpload"
+import { prepareImageForUpload } from "app/utils/prepareImageForUpload"
 import { showPhotoActionSheet } from "app/utils/requestPhotos"
 import { uploadImageToS3 } from "app/utils/uploadImageToS3"
 import { Alert, Linking } from "react-native"
@@ -21,7 +21,7 @@ jest.mock("app/Components/Toast/toastHook", () => ({
 jest.mock("app/utils/requestPhotos", () => ({
   showPhotoActionSheet: jest.fn(),
 }))
-jest.mock("app/Scenes/ArtAssistant/utils/prepareImageForUpload", () => ({
+jest.mock("app/utils/prepareImageForUpload", () => ({
   prepareImageForUpload: jest.fn(),
 }))
 jest.mock("app/utils/uploadImageToS3", () => ({

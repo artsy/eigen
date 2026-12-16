@@ -1,15 +1,9 @@
-import { Flex, Text, TextProps } from "@artsy/palette-mobile"
+import { Text, TextProps } from "@artsy/palette-mobile"
 import { Time } from "app/utils/getTimer"
 import { getTimerInfo } from "app/utils/saleTime"
 import { Duration } from "luxon"
 import React from "react"
 import { CountdownTimerProps } from "./CountdownTimer"
-
-interface TimeSectionProps {
-  textProps?: TextProps
-  time: string
-  label: string
-}
 
 const padWithZero = (number: number) => number.toString().padStart(2, "0")
 
@@ -33,40 +27,6 @@ export const durationSections = (duration: Duration, labels: [string, string, st
       label: labels[3],
     },
   ]
-}
-
-const LabeledTimeSection: React.FC<TimeSectionProps> = ({ time, label, textProps }) => (
-  <Flex alignItems="center" justifyContent="center">
-    {/* @ts-ignore the size gets overwritten sometimes, that's fine. */}
-    <Text variant="sm" weight="medium" {...textProps}>
-      {time}
-      {label}
-    </Text>
-  </Flex>
-)
-
-interface LabeledTickerProps {
-  duration: CountdownTimerProps["duration"]
-  renderSeparator: () => React.ReactElement<any>
-  textProps?: ExtractProps<typeof Text>
-}
-
-export const LabeledTicker: React.FC<LabeledTickerProps> = ({
-  duration,
-  renderSeparator,
-  textProps,
-}) => {
-  const sections = duration ? durationSections(duration, ["d", "h", "m", "s"]) : []
-  return (
-    <Flex flexDirection="row" justifyContent="center" alignItems="center">
-      {sections.map((section, idx) => (
-        <React.Fragment key={section.label}>
-          <LabeledTimeSection {...section} textProps={textProps} />
-          {!!(idx < sections.length - 1 && renderSeparator) && renderSeparator()}
-        </React.Fragment>
-      ))}
-    </Flex>
-  )
 }
 
 interface SimpleTickerProps extends TextProps {

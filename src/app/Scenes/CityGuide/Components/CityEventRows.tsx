@@ -1,7 +1,7 @@
 import { ScreenOwnerType } from "@artsy/cohesion"
 import { CityEventRow } from "app/Scenes/CityGuide/Components/CityEventRow"
 import { CityEventSaveControl } from "app/Scenes/CityGuide/Components/CityEventSaveControls"
-import { Fair, Show } from "app/Scenes/CityGuide/utils/types"
+import type { Fair, Show } from "app/Scenes/CityGuide/utils/types"
 
 /** Where the row is rendered — `CityEventListScreen` and `CitySavedList` are different
  *  screens, so neither gets to assume the other's owner type. */

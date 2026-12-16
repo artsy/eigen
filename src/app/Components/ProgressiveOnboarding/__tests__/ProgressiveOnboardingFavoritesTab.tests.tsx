@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react-native"
 import { ProgressiveOnboardingFavoritesTab } from "app/Components/ProgressiveOnboarding/ProgressiveOnboardingFavoritesTab"
-import { internal_navigationRef } from "app/Navigation/Navigation"
+import { internal_navigationRef } from "app/Navigation/navigationRef"
 import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
 import { mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
@@ -19,8 +19,7 @@ jest.mock("app/utils/hooks/useDebouncedValue", () => {
   }
 })
 
-jest.mock("app/Navigation/Navigation", () => ({
-  ...jest.requireActual("app/Navigation/Navigation"),
+jest.mock("app/Navigation/navigationRef", () => ({
   internal_navigationRef: {
     current: {
       getCurrentRoute: () => ({

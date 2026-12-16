@@ -5,6 +5,7 @@ import {
   OwnerType,
   ReceivedArtAssistantResponse,
   SentArtAssistantMessage,
+  TappedArtAssistantAddImage,
   TappedArtAssistantFeedback,
   TappedArtAssistantNewChat,
   TappedArtAssistantSuggestedReply,
@@ -18,6 +19,7 @@ import { useTracking } from "react-tracking"
 
 interface MessageSent {
   conversationID: string
+  hasImage: boolean
   message: string
   messageID: string
   messageIndex: number
@@ -136,6 +138,20 @@ export const useArtAssistantTracking = () => {
     [trackEvent]
   )
 
+  const trackAddImageTapped = useCallback(
+    (conversationID: string) => {
+      const payload: TappedArtAssistantAddImage = {
+        action: ActionType.tappedArtAssistantAddImage,
+        context_module: ContextModule.artAssistant,
+        context_screen_owner_type: OwnerType.artAssistant,
+        conversation_id: conversationID,
+      }
+
+      trackEvent(payload)
+    },
+    [trackEvent]
+  )
+
   const trackNewChat = useCallback(
     (conversationID: string, messageCount: number) => {
       const payload: TappedArtAssistantNewChat = {
@@ -152,13 +168,14 @@ export const useArtAssistantTracking = () => {
   )
 
   const trackMessageSent = useCallback(
-    ({ conversationID, message, messageID, messageIndex, type }: MessageSent) => {
+    ({ conversationID, hasImage, message, messageID, messageIndex, type }: MessageSent) => {
       const payload: SentArtAssistantMessage = {
         action: ActionType.sentArtAssistantMessage,
         character_count: message.length,
         context_module: ContextModule.artAssistant,
         context_screen_owner_type: OwnerType.artAssistant,
         conversation_id: conversationID,
+        has_image: hasImage,
         message_id: messageID,
         message_index: messageIndex,
         type,
@@ -232,6 +249,7 @@ export const useArtAssistantTracking = () => {
   )
 
   return {
+    trackAddImageTapped,
     trackFeedbackTapped,
     trackMessageSent,
     trackNewChat,

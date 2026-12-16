@@ -1,7 +1,7 @@
 import { OwnerType } from "@artsy/cohesion"
 import { CityEventRowContext } from "app/Scenes/CityGuide/Components/CityEventRows"
 import { activeItemsToMapPlaces } from "app/Scenes/CityGuide/utils/activeItemsToMapPlaces"
-import { Fair, Show } from "app/Scenes/CityGuide/utils/types"
+import type { Fair, Show } from "app/Scenes/CityGuide/utils/types"
 
 const TEST_CONTEXT: CityEventRowContext = {
   contextScreenOwnerType: OwnerType.cityGuideMap,

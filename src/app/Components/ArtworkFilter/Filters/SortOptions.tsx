@@ -1,5 +1,4 @@
 import { StackScreenProps } from "@react-navigation/stack"
-import { ArtworkFilterNavigationStack } from "app/Components/ArtworkFilter"
 import {
   FilterData,
   FilterDisplayName,
@@ -10,6 +9,7 @@ import {
   useSelectedOptionsDisplay,
 } from "app/Components/ArtworkFilter/ArtworkFilterStore"
 import { SingleSelectOptionScreen } from "./SingleSelectOption"
+import type { ArtworkFilterNavigationStack } from "app/Components/ArtworkFilter"
 
 type SortOptionsScreenProps = StackScreenProps<ArtworkFilterNavigationStack, "SortOptionsScreen">
 

@@ -2,7 +2,6 @@ import { ContextModule, OwnerType } from "@artsy/cohesion"
 import { MagicMagnifyingGlassIcon, ShareIcon, ShowIcon } from "@artsy/icons/native"
 import { Flex, Text, useSpace, Touchable } from "@artsy/palette-mobile"
 import { ArtworkActions_artwork$data } from "__generated__/ArtworkActions_artwork.graphql"
-import { ArtworkHeader_artwork$data } from "__generated__/ArtworkHeader_artwork.graphql"
 import {
   findSimilarArtworksPath,
   tappedFindSimilarArtworks,
@@ -10,13 +9,11 @@ import {
 import { LegacyNativeModules } from "app/NativeModules/LegacyNativeModules"
 import { ArtworkSaveButton } from "app/Scenes/Artwork/Components/ArtworkSaveButton"
 import { isOpenOrUpcomingSale } from "app/Scenes/Artwork/utils/isOpenOrUpcomingSale"
-import { unsafe__getEnvironment } from "app/store/GlobalStore"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { cm2in } from "app/utils/conversions"
 import { useEchoMessage } from "app/utils/hooks/useEchoMessage"
 import { useEnableArtsyLens } from "app/utils/hooks/useEnableArtsyLens"
 import { Schema } from "app/utils/track"
-import { take } from "lodash"
 import { createFragmentContainer, graphql } from "react-relay"
 import { useTracking } from "react-tracking"
 import styled from "styled-components/native"
@@ -24,27 +21,6 @@ import styled from "styled-components/native"
 interface ArtworkActionsProps {
   artwork: ArtworkActions_artwork$data
   shareOnPress: () => void
-}
-
-export const shareContent = (
-  title: string,
-  href: string,
-  artists: ArtworkHeader_artwork$data["artists"]
-) => {
-  let computedTitle: string | null = null
-
-  if (artists && artists.length) {
-    const names = take(artists, 3).map((artist) => artist?.name)
-    computedTitle = `${title} by ${names.join(", ")} on Artsy`
-  } else if (title) {
-    computedTitle = `${title} on Artsy`
-  }
-
-  return {
-    title: computedTitle,
-    message: computedTitle,
-    url: `${unsafe__getEnvironment().webURL}${href}?utm_content=artwork-share`,
-  }
 }
 
 export const ArtworkActions: React.FC<ArtworkActionsProps> = ({ artwork, shareOnPress }) => {

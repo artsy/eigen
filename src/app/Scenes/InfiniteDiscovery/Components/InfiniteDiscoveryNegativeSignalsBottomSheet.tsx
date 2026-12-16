@@ -7,14 +7,14 @@ import {
   InfiniteDiscoveryNegativeSignalsPlaceholder,
 } from "app/Scenes/InfiniteDiscovery/Components/InfiniteDiscoveryNegativeSignals"
 import { GlobalStore } from "app/store/GlobalStore"
-import { FC, Suspense, useRef } from "react"
+import { Suspense, useRef } from "react"
 import { graphql, useLazyLoadQuery } from "react-relay"
 
 interface NegativeSignalsBottomSheetProps {
   artworkID: string
 }
 
-export const NegativeSignalsBottomSheet: FC<NegativeSignalsBottomSheetProps> = ({ artworkID }) => {
+export const NegativeSignalsBottomSheet: React.FC<NegativeSignalsBottomSheetProps> = ({ artworkID }) => {
   const data = useLazyLoadQuery<InfiniteDiscoveryNegativeSignalsBottomSheetQuery>(
     negativeSignalsQuery,
     {
@@ -41,7 +41,7 @@ interface InfiniteDiscoveryNegativeSignalsBottomSheetProps {
   artworkID: string
 }
 
-export const InfiniteDiscoveryNegativeSignalsBottomSheet: FC<
+export const InfiniteDiscoveryNegativeSignalsBottomSheet: React.FC<
   InfiniteDiscoveryNegativeSignalsBottomSheetProps
 > = ({ artworkID }) => {
   const color = useColor()

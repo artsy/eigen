@@ -15,11 +15,6 @@ import { LayoutAnimation } from "react-native"
 export const SCREEN_TITLE = "New Works for You"
 export const DEFAULT_RECS_MODEL_VERSION = "C"
 
-export interface NewWorksForYouScreenProps {
-  maxWorksPerArtist: number
-  version: string
-}
-
 interface NewWorksForYouQueryRendererProps {
   utm_medium?: string
   maxWorksPerArtist?: number

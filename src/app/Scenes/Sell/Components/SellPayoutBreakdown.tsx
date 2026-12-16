@@ -1,6 +1,6 @@
 import { HelpIcon } from "@artsy/icons/native"
 import { Flex, Separator, Text, Touchable } from "@artsy/palette-mobile"
-import { formatUSD, getListingPayout } from "app/Scenes/Sell/utils/getListingPayout"
+import { formatUSD, getListingPayout } from "app/utils/getListingPayout"
 
 const EMPTY_VALUE = "—"
 

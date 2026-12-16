@@ -1,5 +1,5 @@
-import { Fair, Show } from "app/Scenes/CityGuide/utils/types"
 import { uniq } from "lodash"
+import type { Fair, Show } from "app/Scenes/CityGuide/utils/types"
 
 export const extractShowAndFairMaps = (
   shows: readonly Show[],

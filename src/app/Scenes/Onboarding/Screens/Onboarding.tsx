@@ -1,5 +1,5 @@
 import { useColor } from "@artsy/palette-mobile"
-import { NavigationContainerRef, useFocusEffect } from "@react-navigation/native"
+import { useFocusEffect } from "@react-navigation/native"
 import { createNativeStackNavigator } from "@react-navigation/native-stack"
 import { AuthApp } from "app/Scenes/Onboarding/Screens/Auth/AuthApp"
 import { OAuthProvider } from "app/store/AuthModel"
@@ -42,17 +42,12 @@ export type OnboardingNavigationStack = {
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace ReactNavigation {
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     type RootParamList = OnboardingNavigationStack
   }
 }
 
 const StackNavigator = createNativeStackNavigator<OnboardingNavigationStack>()
-
-export const __unsafe__onboardingNavigationRef: React.MutableRefObject<NavigationContainerRef<any> | null> =
-  {
-    current: null,
-  }
 
 export const OnboardingWelcomeScreens = () => {
   const userIsDev = GlobalStore.useAppState((s) => s.artsyPrefs.userIsDev.value)

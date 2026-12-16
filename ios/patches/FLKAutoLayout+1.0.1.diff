@@ -1,0 +1,14 @@
+diff --git a/cocoapods-patch/FLKAutoLayout/FLKAutoLayout/Private/NSLayoutConstraint+FLKAutoLayoutDebug.m b/Pods/FLKAutoLayout/FLKAutoLayout/Private/NSLayoutConstraint+FLKAutoLayoutDebug.m
+index 483530f..2b2583d 100644
+--- a/cocoapods-patch/FLKAutoLayout/FLKAutoLayout/Private/NSLayoutConstraint+FLKAutoLayoutDebug.m
++++ b/Pods/FLKAutoLayout/FLKAutoLayout/Private/NSLayoutConstraint+FLKAutoLayoutDebug.m
+@@ -15,8 +15,7 @@
+ - (NSString *)description
+ {
+     NSString *description = super.description;
+-    NSString *asciiArtDescription = self.asciiArtDescription;
+-    return [description stringByAppendingFormat:@" %@ (%@, %@)", asciiArtDescription, [self.firstItem flk_nameTag], [self.secondItem flk_nameTag]];
++    return [description stringByAppendingFormat:@" (%@, %@)", [self.firstItem flk_nameTag], [self.secondItem flk_nameTag]];
+ }
+
+ #endif

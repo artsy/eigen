@@ -13,7 +13,20 @@ jest.mock("@artsy/palette-mobile", () => ({
   Image: require("react-native").Image,
 }))
 
+const mockOnboarding = jest.fn()
+
+jest.mock("app/Components/ProgressiveOnboarding/ProgressiveOnboardingCityGuide", () => ({
+  ProgressiveOnboardingCityGuide: (props: any) => {
+    mockOnboarding(props)
+    return props.children
+  },
+}))
+
 describe("CityGuideEventGuides", () => {
+  beforeEach(() => {
+    mockOnboarding.mockClear()
+  })
+
   const { renderWithRelay } = setupTestWrapper<CityGuideEventGuidesTestQuery, { citySlug: string }>(
     {
       // The fragment is spread at the query root, so the component receives the whole query
@@ -58,6 +71,14 @@ describe("CityGuideEventGuides", () => {
         featured: !!options?.featured && index === count - 1,
       })
     )
+
+  it("shows the onboarding popover in the light variant on the black section", async () => {
+    await renderWithRelay(connection(guides(2)), props)
+
+    await screen.findByText("City Guides")
+
+    expect(mockOnboarding).toHaveBeenCalledWith(expect.objectContaining({ variant: "light" }))
+  })
 
   it("opens the city’s curated guides when the section title is tapped", async () => {
     await renderWithRelay(connection(guides(5)), props)

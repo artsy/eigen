@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react-native"
 import { CityGuideFairItemRow } from "app/Scenes/CityGuide/Components/CityGuideFairItemRow"
-import { Fair } from "app/Scenes/CityGuide/utils/types"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
+import type { Fair } from "app/Scenes/CityGuide/utils/types"
 
 // @TODO: We are already stubbing Fair data for tests in src/app/Scenes/Fair/__fixtures__/index.ts; can we modularize this test by importing that fixture?
 // @TODO: Can we expand on this test by mocking the navigation function https://artsyproduct.atlassian.net/browse/LD-549

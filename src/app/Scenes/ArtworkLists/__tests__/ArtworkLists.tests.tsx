@@ -1,6 +1,5 @@
 import { act, screen } from "@testing-library/react-native"
 import { ArtworkLists } from "app/Scenes/ArtworkLists/ArtworkLists"
-import { flushPromiseQueue } from "app/utils/tests/flushPromiseQueue"
 import { renderWithHookWrappersTL } from "app/utils/tests/renderWithWrappers"
 import { resolveMostRecentRelayOperation } from "app/utils/tests/resolveMostRecentRelayOperation"
 import { createMockEnvironment } from "relay-test-utils"
@@ -24,11 +23,9 @@ describe("ArtworkLists", () => {
           customArtworkLists,
         }),
       })
-
-      await flushPromiseQueue()
     })
 
-    expect(screen.getByText("Saved Artworks")).toBeTruthy()
+    expect(await screen.findByText("Saved Artworks")).toBeTruthy()
     expect(screen.getByText("Custom Artwork List 1")).toBeTruthy()
     expect(screen.getByText("Custom Artwork List 2")).toBeTruthy()
   })
@@ -44,12 +41,10 @@ describe("ArtworkLists", () => {
             customArtworkLists,
           }),
         })
-
-        await flushPromiseQueue()
       })
 
       // Saved Artworks
-      expect(screen.getByText("5 Artworks")).toBeTruthy()
+      expect(await screen.findByText("5 Artworks")).toBeTruthy()
 
       // Custom Artworks
       expect(screen.getByText("2 Artworks")).toBeTruthy()
@@ -65,12 +60,10 @@ describe("ArtworkLists", () => {
             customArtworkLists,
           }),
         })
-
-        await flushPromiseQueue()
       })
 
       // Custom Artworks
-      expect(screen.getByText("1 Artwork")).toBeTruthy()
+      expect(await screen.findByText("1 Artwork")).toBeTruthy()
     })
   })
 })

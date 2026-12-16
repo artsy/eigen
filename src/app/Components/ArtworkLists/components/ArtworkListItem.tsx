@@ -4,7 +4,7 @@ import { ArtworkListItem_item$key } from "__generated__/ArtworkListItem_item.gra
 import { ArtworkListImagePreview } from "app/Components/ArtworkLists/components/ArtworkListImagePreview"
 import { ArtworkListItemSelectedIcon } from "app/Components/ArtworkLists/views/SelectArtworkListsForArtworkView/components/ArtworkListItemSelectedIcon"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
-import { FC, memo } from "react"
+import { memo } from "react"
 import { TouchableOpacity } from "react-native"
 import { graphql, useFragment } from "react-relay"
 
@@ -22,7 +22,7 @@ interface ArtworkListItemProps {
   shareableWithPartners?: boolean
 }
 
-const Item: FC<ArtworkListItemProps> = (props) => {
+const Item: React.FC<ArtworkListItemProps> = (props) => {
   const artworkList = useFragment(ArtworkListItemFragment, props.item)
   const isArtworkListOfferabilityEnabled = useFeatureFlag("AREnableArtworkListOfferability")
   const imageURL = artworkList.representativeArtworks?.[0]?.image?.resized?.url ?? null

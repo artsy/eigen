@@ -1,6 +1,6 @@
 import { ContextModule, OwnerType } from "@artsy/cohesion"
 import { Box, Separator, SpacingUnit, useSpace } from "@artsy/palette-mobile"
-import { useNavigation } from "@react-navigation/native"
+import { useIsFocused, useNavigation } from "@react-navigation/native"
 import { ArtworkAboveTheFoldQuery } from "__generated__/ArtworkAboveTheFoldQuery.graphql"
 import { ArtworkBelowTheFoldQuery } from "__generated__/ArtworkBelowTheFoldQuery.graphql"
 import { ArtworkMarkAsRecentlyViewedQuery } from "__generated__/ArtworkMarkAsRecentlyViewedQuery.graphql"
@@ -24,14 +24,12 @@ import { AnalyticsContextProvider } from "app/system/analytics/AnalyticsContext"
 import { goBack, navigate, navigationEvents } from "app/system/navigation/navigate"
 import { getRelayEnvironment } from "app/system/relay/defaultEnvironment"
 import { AboveTheFoldQueryRenderer } from "app/utils/AboveTheFoldQueryRenderer"
-import { QAInfoPanel } from "app/utils/QAInfo"
 import {
   AuctionWebsocketChannelInfo,
   AuctionWebsocketContextProvider,
 } from "app/utils/Websockets/auctions/AuctionSocketContext"
 import { extractNodes } from "app/utils/extractNodes"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
-import { ProvidePlaceholderContext } from "app/utils/placeholders"
 import { promptForReview } from "app/utils/promptForReview"
 import { runAfterInteractions } from "app/utils/runAfterInteractions"
 import { ProvideScreenTracking, Schema } from "app/utils/track"
@@ -94,7 +92,6 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
   } = props
   const space = useSpace()
   const [refreshing, setRefreshing] = useState(false)
-  const [fetchingData, setFetchingData] = useState(false)
   const navigation = useNavigation()
 
   const isDeepZoomModalVisible = GlobalStore.useAppState(
@@ -189,6 +186,27 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
     }
   }, [])
 
+  // Closing the checkout web view with its X button doesn't go through `dismissModal`, so
+  // `modalDismissed` never fires on iOS. Refetch quietly when this screen regains focus, so the
+  // sold/on hold state is up to date. Only artworks that could have been bought can change in the
+  // checkout, so other back-navigations don't refetch.
+  const isFocused = useIsFocused()
+  const wasFocused = usePrevious(isFocused)
+  const couldHaveBeenBought =
+    !!artworkAboveTheFold?.isAcquireable ||
+    !!artworkAboveTheFold?.isOfferable ||
+    !!partnerOffer?.isActive
+
+  useEffect(() => {
+    if (!isFocused || wasFocused !== false || !couldHaveBeenBought) {
+      return
+    }
+
+    handleModalDismissed()
+    // Run only when focus changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isFocused])
+
   // This is a hack to make useEffect behave exactly like didComponentUpdate.
   const firstUpdate = useRef(true)
   const previousIsVisible = usePrevious(isVisible)
@@ -237,14 +255,19 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
 
     setRefreshing(true)
 
-    relay.refetch({ artistID: internalID }, null, () => {
+    // `{}` refetches with the route's own `artworkID` (Relay merges the root variables), the same
+    // value the page loaded with, so `me.partnerOffersConnection(artworkID:)` reads the same record
+    relay.refetch({}, null, () => {
       setRefreshing(false)
       cb?.()
     })
   }
 
   const refetch = (cb?: () => any) => {
-    relay.refetch({ artistID: internalID }, null, () => {
+    // A new refetch cancels a pull-to-refresh in flight without calling its callback, so stop the
+    // spinner here, or it stays on and blocks later pulls
+    setRefreshing(false)
+    relay.refetch({}, null, () => {
       cb?.()
     })
   }
@@ -255,8 +278,8 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
     if (isDeepZoomModalVisible) {
       return
     }
-    setFetchingData(true)
-    refetch(() => setFetchingData(false))
+    // Refetch quietly: the page stays on screen and updates when the response arrives
+    refetch()
     return true
   }
 
@@ -539,21 +562,6 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
     return sections
   }
 
-  const QAInfo = () => (
-    <QAInfoPanel
-      style={{ position: "absolute", top: 200, left: 10, backgroundColor: "grey" }}
-      info={[["id", internalID || ""]]}
-    />
-  )
-
-  if (fetchingData) {
-    return (
-      <ProvidePlaceholderContext>
-        <AboveTheFoldPlaceholder />
-      </ProvidePlaceholderContext>
-    )
-  }
-
   return (
     <>
       <FlatList<ArtworkPageSection>
@@ -591,8 +599,6 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
           partnerOffer={partnerOffer}
         />
       )}
-
-      <QAInfo />
     </>
   )
 }
@@ -630,7 +636,7 @@ const ArtworkProvidersContainer: React.FC<ArtworkProps> = (props) => {
     context_screen_owner_type: Schema.OwnerEntityTypes.Artwork,
     context_screen_owner_slug: artworkAboveTheFold?.slug,
     context_screen_owner_id: artworkAboveTheFold?.internalID,
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     availability: artworkAboveTheFold?.availability,
     acquireable: artworkAboveTheFold?.isAcquireable,
     inquireable: artworkAboveTheFold?.isInquireable,
@@ -802,6 +808,9 @@ export const ArtworkContainer = createRefetchContainer(
       artworkResult(id: $artworkID) {
         ...Artwork_artworkAboveTheFold
         ...Artwork_artworkBelowTheFold
+      }
+      me {
+        ...Artwork_me @arguments(artworkID: $artworkID)
       }
     }
   `

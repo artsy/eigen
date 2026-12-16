@@ -84,7 +84,7 @@ describe(migrate, () => {
     expect(() => {
       migrate({
         state: {
-          // @ts-ignore
+          // @ts-expect-error still needed: type mismatch
           version: "0",
         },
         toVersion: 1,
@@ -1383,6 +1383,43 @@ describe("App version Versions.AddInfiniteDiscoveryModel", () => {
       }) as any
 
       expect(migratedState.lastSavedList).toEqual({ lastSavedList: null })
+    })
+  })
+
+  describe("App version Versions.AddSavedAtToLastSavedList", () => {
+    const migrationToTest = Versions.AddSavedAtToLastSavedList
+
+    it("marks a pre-existing remembered list as expired", () => {
+      const previousState = migrate({
+        state: { version: 0 },
+        toVersion: migrationToTest - 1,
+      }) as any
+      previousState.lastSavedList.lastSavedList = {
+        internalID: "list-123",
+        name: "My List",
+        default: false,
+      }
+
+      const migratedState = migrate({
+        state: previousState,
+        toVersion: migrationToTest,
+      }) as any
+
+      expect(migratedState.lastSavedList.lastSavedList.savedAt).toEqual(0)
+    })
+
+    it("leaves a null remembered list untouched", () => {
+      const previousState = migrate({
+        state: { version: 0 },
+        toVersion: migrationToTest - 1,
+      }) as any
+
+      const migratedState = migrate({
+        state: previousState,
+        toVersion: migrationToTest,
+      }) as any
+
+      expect(migratedState.lastSavedList.lastSavedList).toBeNull()
     })
   })
 })

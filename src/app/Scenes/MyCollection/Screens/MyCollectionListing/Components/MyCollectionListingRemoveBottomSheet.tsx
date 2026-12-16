@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 interface MyCollectionListingRemoveBottomSheetProps {
   visible: boolean
+  isMarketplace: boolean
   removing: boolean
   onConfirm: () => void
   onDismiss: () => void
@@ -12,7 +13,7 @@ interface MyCollectionListingRemoveBottomSheetProps {
 
 export const MyCollectionListingRemoveBottomSheet: React.FC<
   MyCollectionListingRemoveBottomSheetProps
-> = ({ visible, removing, onConfirm, onDismiss }) => {
+> = ({ visible, isMarketplace, removing, onConfirm, onDismiss }) => {
   const { bottom } = useSafeAreaInsets()
   const space = useSpace()
   const color = useColor()
@@ -28,11 +29,12 @@ export const MyCollectionListingRemoveBottomSheet: React.FC<
         <Flex pt={1} gap={2}>
           <Flex gap={1}>
             <Text variant="lg-display" textAlign="center">
-              Remove this listing?
+              {isMarketplace ? "Remove this listing?" : "Withdraw this submission?"}
             </Text>
             <Text variant="sm" color="mono60" textAlign="center">
-              The work stays in your collection but will no longer be listed for sale. You can list
-              it again at any time.
+              {isMarketplace
+                ? "The work stays in your collection but will no longer be listed for sale. You can list it again at any time."
+                : "The work stays in your collection. Our specialists won’t review it unless you submit it again."}
             </Text>
           </Flex>
 
@@ -45,10 +47,10 @@ export const MyCollectionListingRemoveBottomSheet: React.FC<
               disabled={removing}
               onPress={onConfirm}
             >
-              Remove listing
+              {isMarketplace ? "Remove listing" : "Withdraw submission"}
             </Button>
             <Button block haptic variant="outline" disabled={removing} onPress={onDismiss}>
-              Keep listing
+              {isMarketplace ? "Keep listing" : "Keep submission"}
             </Button>
           </Flex>
         </Flex>

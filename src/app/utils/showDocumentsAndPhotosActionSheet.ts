@@ -1,5 +1,4 @@
-import { ActionSheetOptions } from "@expo/react-native-action-sheet"
-import { DocumentPickerResponse, pick, types } from "@react-native-documents/picker"
+import { DocumentPickerResponse } from "@react-native-documents/picker"
 import { LegacyNativeModules } from "app/NativeModules/LegacyNativeModules"
 import { isArray } from "lodash"
 import { Platform } from "react-native"
@@ -19,49 +18,6 @@ export async function requestPhotos(allowMultiple = true): Promise<Image[]> {
     }
     return [images]
   }
-}
-
-export async function showDocumentsAndPhotosActionSheet(
-  showActionSheet: (options: ActionSheetOptions, callback: (i?: number) => void) => void,
-  useModal = false,
-  allowMultiple = true
-): Promise<Image[] | DocumentPickerResponse[]> {
-  return new Promise((resolve, reject) => {
-    showActionSheet(
-      {
-        options: ["Documents", "Photo Library", "Take Photo", "Cancel"],
-        cancelButtonIndex: 3,
-        useModal,
-      },
-      async (buttonIndex) => {
-        let photos = null
-        try {
-          if (buttonIndex === 0) {
-            const results = await pick({
-              mode: "import",
-              type: [types.images, types.pdf, types.docx, types.doc],
-              allowMultiSelection: true,
-            })
-
-            resolve(results)
-          }
-          if (buttonIndex === 1) {
-            photos = await requestPhotos(allowMultiple)
-            resolve(photos)
-          }
-          if (buttonIndex === 2) {
-            const photo = await ImagePicker.openCamera({
-              mediaType: "photo",
-            })
-            photos = [photo]
-            resolve(photos)
-          }
-        } catch (error) {
-          reject(error)
-        }
-      }
-    )
-  })
 }
 
 export const isImage = (type: Image | DocumentPickerResponse): type is Image => {

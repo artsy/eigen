@@ -4,7 +4,7 @@ import { NavigationHeader } from "app/Components/NavigationHeader"
 import { ManageArtworkListView } from "app/Scenes/ArtworkList/ManageArtworkListView"
 import { ShareArtworkListView } from "app/Scenes/ArtworkList/views/ShareArtworkListView/ShareArtworkListView"
 import { goBack } from "app/system/navigation/navigate"
-import { FC, useCallback, useState } from "react"
+import { useCallback, useState } from "react"
 import { graphql, useFragment } from "react-relay"
 import { useTracking } from "react-tracking"
 import { tracks } from "./tracks"
@@ -14,7 +14,7 @@ export interface ArtworkListHeaderProps {
   me: ArtworkListHeader_me$key | null | undefined
 }
 
-export const ArtworkListHeader: FC<ArtworkListHeaderProps> = ({ me }) => {
+export const ArtworkListHeader: React.FC<ArtworkListHeaderProps> = ({ me }) => {
   const [isManageViewVisible, setIsManageViewVisible] = useState(false)
   const [isShareViewVisible, setIsShareViewVisible] = useState(false)
   const { trackEvent } = useTracking()

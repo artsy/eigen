@@ -4,11 +4,13 @@ import { BidButton_artwork$data } from "__generated__/BidButton_artwork.graphql"
 import { BidButton_me$data } from "__generated__/BidButton_me.graphql"
 import { AuctionTimerState } from "app/Components/Bidding/Components/Timer"
 import { ThemeAwareClassTheme } from "app/Components/DarkModeClassTheme"
+import { lotIsClosed } from "app/Scenes/Artwork/utils/lotIsClosed"
 // eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
 import { bidderNeedsIdentityVerification } from "app/utils/auction/bidderNeedsIdentityVerification"
 import { Schema } from "app/utils/track"
 import { compact } from "lodash"
+import { DateTime } from "luxon"
 import React from "react"
 import { createFragmentContainer, graphql, RelayProp } from "react-relay"
 import { useTracking } from "react-tracking"
@@ -25,6 +27,19 @@ export interface BidButtonProps {
 
 const watchOnly = (sale: BidButton_artwork$data["sale"]) =>
   !!sale?.isRegistrationClosed && !sale?.registrationStatus?.qualifiedForBidding
+
+const isLotEnded = (artwork: BidButton_artwork$data) => {
+  const { sale, saleArtwork } = artwork
+
+  // Also true when the lot has no sale artwork, since there is nothing to bid on
+  if (lotIsClosed(sale, saleArtwork)) {
+    return true
+  }
+
+  const endAt = saleArtwork?.extendedBiddingEndAt ?? saleArtwork?.endAt
+
+  return !!endAt && DateTime.now() > DateTime.fromISO(endAt)
+}
 
 const getMyLotStanding = (artwork: BidButton_artwork$data) =>
   artwork.myLotStanding && artwork.myLotStanding.length && artwork.myLotStanding[0]
@@ -92,7 +107,7 @@ export const BidButton: React.FC<BidButtonProps> = (props) => {
     }
   }
 
-  const redirectToBid = (firstIncrement: number) => {
+  const redirectToBid = (firstIncrement: number | null | undefined) => {
     const myLotStanding = getMyLotStanding(artwork)
     const hasBid = getHasBid(myLotStanding)
 
@@ -192,7 +207,8 @@ export const BidButton: React.FC<BidButtonProps> = (props) => {
 
   const { registrationStatus } = sale
 
-  if (sale.isClosed) {
+  // A lot can be over while its sale is still open (lot-level close), so check the lot too
+  if (sale.isClosed || auctionState === AuctionTimerState.CLOSED || isLotEnded(artwork)) {
     return null
   }
 
@@ -259,7 +275,6 @@ export const BidButton: React.FC<BidButtonProps> = (props) => {
         size="large"
         variant={variant}
         block
-        // @ts-expect-error STRICTNESS_MIGRATION --- 🚨 Unsafe legacy code 🚨 Please delete this and fix any type errors if you have time 🙏
         onPress={() => redirectToBid(incrementCents)}
         haptic
       >
@@ -292,6 +307,9 @@ export const BidButtonFragmentContainer = createFragmentContainer(BidButton, {
         }
       }
       saleArtwork {
+        endedAt
+        endAt
+        extendedBiddingEndAt
         increments {
           cents
         }

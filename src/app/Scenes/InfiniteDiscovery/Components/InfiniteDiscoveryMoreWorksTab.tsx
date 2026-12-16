@@ -15,7 +15,7 @@ import { NUM_COLUMNS_MASONRY, ON_END_REACHED_THRESHOLD_MASONRY } from "app/utils
 import { AnimatedMasonryListFooter } from "app/utils/masonryHelpers/AnimatedMasonryListFooter"
 import { PlaceholderGrid } from "app/utils/placeholderGrid"
 import { ExtractNodeType } from "app/utils/relayHelpers"
-import { FC, useCallback, useMemo } from "react"
+import { useCallback, useMemo } from "react"
 import { Platform } from "react-native"
 import { graphql, useLazyLoadQuery, usePaginationFragment } from "react-relay"
 
@@ -27,7 +27,7 @@ type MoreWorksArtwork = ExtractNodeType<
   InfiniteDiscoveryMoreWorksTab_artworks$data["artworksConnection"]
 >
 
-export const MoreWorksTab: FC<MoreWorksTabProps> = ({ artworks: _artworks }) => {
+export const MoreWorksTab: React.FC<MoreWorksTabProps> = ({ artworks: _artworks }) => {
   const { data, hasNext, isLoadingNext, loadNext } = usePaginationFragment(fragment, _artworks)
   const space = useSpace()
   const { width } = useScreenDimensions()
@@ -154,7 +154,7 @@ interface InfiniteDiscoveryMoreWorksTabProps {
   artistIDs: string[]
 }
 
-export const InfiniteDiscoveryMoreWorksTab: FC<InfiniteDiscoveryMoreWorksTabProps> = withSuspense({
+export const InfiniteDiscoveryMoreWorksTab: React.FC<InfiniteDiscoveryMoreWorksTabProps> = withSuspense({
   Component: ({ artistIDs }) => {
     const data = useLazyLoadQuery<InfiniteDiscoveryMoreWorksTabQuery>(
       infiniteDiscoveryMoreWorksQuery,

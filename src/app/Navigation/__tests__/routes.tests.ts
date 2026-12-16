@@ -1,8 +1,7 @@
 import { artsyDotNetRoutes } from "app/Navigation/routes"
-import { addRoute, addWebViewRoute } from "app/Navigation/utils/addRoute"
+import { addRoute } from "app/Navigation/utils/addRoute"
 import { matchRoute } from "app/system/navigation/utils/matchRoute"
 import { replaceParams } from "app/system/navigation/utils/replaceParams"
-import { View } from "react-native"
 
 describe("artsy.net routes", () => {
   it("routes to Home", () => {
@@ -1120,6 +1119,16 @@ describe("artsy.net routes", () => {
     expect(sellRoute?.options?.alwaysPresentModally).toBe(true)
   })
 
+  it("routes a resale submission’s edit URL to the edit listing screen, presented modally", () => {
+    expect(matchRoute("/my-collection/resale-submissions/abc123/edit")).toEqual({
+      module: "SellEditListing",
+      params: { resaleSubmissionID: "abc123" },
+      type: "match",
+    })
+    const editRoute = artsyDotNetRoutes.find((route) => route.name === "SellEditListing")
+    expect(editRoute?.options?.alwaysPresentModally).toBe(true)
+  })
+
   it("routes a resale submission to its listing screen", () => {
     expect(matchRoute("/my-collection/resale-submissions/abc123")).toEqual({
       module: "MyCollectionListing",
@@ -1422,6 +1431,36 @@ describe("artsy.net routes", () => {
     `)
   })
 
+  it("routes /framed/:year to a web view that keeps the query string", () => {
+    expect(
+      matchRoute("/framed/2026?utm_source=artsy-app&utm_campaign=artsy-framed-2026")
+    ).toEqual({
+      module: "ReactWebView",
+      params: {
+        ignoreBottomSafeArea: true,
+        isPresentedModally: false,
+        url: "/framed/2026?utm_campaign=artsy-framed-2026&utm_source=artsy-app",
+        // matchRoute also passes query params through on their own
+        utm_campaign: "artsy-framed-2026",
+        utm_source: "artsy-app",
+      },
+      type: "match",
+    })
+  })
+
+  it("routes /framed/:year/stories to a modal web view, without the tab bar", () => {
+    expect(matchRoute("/framed/2026/stories")).toEqual({
+      module: "ModalWebView",
+      params: {
+        alwaysPresentModally: true,
+        ignoreBottomSafeArea: true,
+        isPresentedModally: true,
+        url: "/framed/2026/stories",
+      },
+      type: "match",
+    })
+  })
+
   it("routes /privacy to a web view", () => {
     expect(matchRoute("/privacy")).toMatchInlineSnapshot(`
       {
@@ -1534,47 +1573,11 @@ describe("replaceParams", () => {
   })
 })
 
-describe("addWebViewRoute", () => {
-  it("returns a route matcher for web views", () => {
-    const matcher = addWebViewRoute("/conditions-of-sale")
-    expect(matcher.module).toBe("ReactWebView")
-    expect(matcher.match(["conditions-of-sale"])).toEqual({
-      isPresentedModally: false,
-      url: "/conditions-of-sale",
-    })
-  })
-
-  it("inlines params and wildcards in the original route", () => {
-    const matcher = addWebViewRoute("/artist/:artistID/*")
-    expect(matcher.match(["artist", "banksy", "auction-results", "8907"])).toEqual({
-      isPresentedModally: false,
-      url: "/artist/banksy/auction-results/8907",
-    })
-  })
-
-  it("inlines params in the original order history route", () => {
-    const matcher = addWebViewRoute("/user/purchases/:orderID")
-    expect(matcher.match(["user", "purchases", "8907"])).toEqual({
-      isPresentedModally: false,
-      url: "/user/purchases/8907",
-    })
-  })
-
-  it("inlines params in the original article route", () => {
-    const matcher = addWebViewRoute("/article/:orderID")
-    expect(matcher.match(["article", "article-article"])).toEqual({
-      isPresentedModally: false,
-      url: "/article/article-article",
-    })
-  })
-})
-
 describe("addRoute", () => {
   it("returns a route matcher for a route", () => {
     expect(
       addRoute("/home/:id/thing/:slug/other_thing/:slug2", {
         name: "Home",
-        Component: View,
       }).match(["home", "mounir", "thing", "blah", "other_thing", "blah2"])
     ).toEqual({ id: "mounir", slug: "blah", slug2: "blah2" })
   })

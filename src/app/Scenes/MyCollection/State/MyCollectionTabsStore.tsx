@@ -1,5 +1,5 @@
-import { MyCollectionBottomSheetModalKind } from "app/Scenes/MyCollection/Components/MyCollectionBottomSheetModals/MyCollectionBottomSheetModals"
 import { Action, action, createContextStore } from "easy-peasy"
+import type { MyCollectionBottomSheetModalKind } from "app/Scenes/MyCollection/Components/MyCollectionBottomSheetModals/MyCollectionBottomSheetModals"
 
 export type CollectedTab = "Artworks" | "Artists" | null
 

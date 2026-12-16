@@ -2,7 +2,6 @@ import { Tabs } from "@artsy/palette-mobile"
 import { act, screen, waitFor } from "@testing-library/react-native"
 import { artistInsightsQuery } from "app/Components/Artist/ArtistInsights/ArtistInsights"
 import { ArtistQueryRenderer } from "app/Scenes/Artist/Artist"
-import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
 import { getRelayEnvironment } from "app/system/relay/defaultEnvironment"
 import { prefetchQuery } from "app/utils/queryPrefetching"
 import { flushPromiseQueue } from "app/utils/tests/flushPromiseQueue"
@@ -19,6 +18,16 @@ jest.mock("app/utils/queryPrefetching", () => ({
   prefetchQuery: jest.fn(),
 }))
 
+let mockEnableArtistStory = false
+const mockTrackArtistStoryExperiment = jest.fn()
+
+jest.mock("app/utils/hooks/useEnableArtistStory", () => ({
+  useEnableArtistStory: () => ({
+    enableArtistStory: mockEnableArtistStory,
+    trackExperiment: mockTrackArtistStoryExperiment,
+  }),
+}))
+
 type ArtistQueries =
   | "SearchCriteriaQuery"
   | "ArtistAboveTheFoldQuery"
@@ -31,6 +40,7 @@ describe("Artist", () => {
 
   beforeEach(() => {
     mockEnvironment = createMockEnvironment()
+    mockEnableArtistStory = false
   })
 
   afterEach(() => {
@@ -79,11 +89,11 @@ describe("Artist", () => {
     expect(screen.getByText("Overview")).toBeTruthy()
   })
 
-  describe("AREnableArtistStory", () => {
+  describe("artist story", () => {
     const requestedVariables = () => mockEnvironment.mock.getMostRecentOperation().request.variables
 
-    it("leaves the Story out of the above-the-fold query with AREnableArtistStory off", async () => {
-      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtistStory: false })
+    it("leaves the Story out of the above-the-fold query with the artist story off", async () => {
+      mockEnableArtistStory = false
       await renderWithHookWrappersTL(<TestWrapper />, getRelayEnvironment(), {
         includeNavigation: true,
       })
@@ -91,24 +101,52 @@ describe("Artist", () => {
       expect(requestedVariables()).toMatchObject({ enableArtistStory: false })
     })
 
-    it("asks for the Story with AREnableArtistStory on", async () => {
-      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtistStory: true })
+    it("asks for the Story with the artist story on", async () => {
+      mockEnableArtistStory = true
       await renderWithHookWrappersTL(<TestWrapper />, getRelayEnvironment(), {
         includeNavigation: true,
       })
 
       expect(requestedVariables()).toMatchObject({ enableArtistStory: true })
     })
+
+    it("tracks the experiment once for the artist", async () => {
+      await renderWithHookWrappersTL(<TestWrapper />, getRelayEnvironment(), {
+        includeNavigation: true,
+      })
+      await mockMostRecentOperation("ArtistAboveTheFoldQuery", {
+        Artist: () => ({ internalID: "artist-internal-id", slug: "artist-slug" }),
+      })
+
+      expect(await screen.findByText("Artworks")).toBeOnTheScreen()
+      expect(mockTrackArtistStoryExperiment).toHaveBeenCalledTimes(1)
+      expect(mockTrackArtistStoryExperiment.mock.calls[0]).toMatchInlineSnapshot(`
+        [
+          {
+            "context_owner_id": "artist-internal-id",
+            "context_owner_slug": "artist-slug",
+            "context_owner_type": "artist",
+          },
+        ]
+      `)
+    })
   })
 
   describe("Auction Results tab", () => {
-    const renderArtist = async (props: Record<string, any> = {}, auctionLots = false) => {
+    const renderArtist = async (
+      props: Record<string, any> = {},
+      auctionLots = false,
+      hasAuctionResults = auctionLots
+    ) => {
       await renderWithHookWrappersTL(<TestWrapper {...props} />, getRelayEnvironment(), {
         includeNavigation: true,
       })
 
       await mockMostRecentOperation("ArtistAboveTheFoldQuery", {
         ArtistStatuses: () => ({ auctionLots }),
+        Artist: () => ({
+          auctionResultsConnection: { edges: hasAuctionResults ? [{ node: {} }] : [] },
+        }),
       })
     }
 
@@ -131,9 +169,9 @@ describe("Artist", () => {
       tabsWithHeaderSpy.mockRestore()
     })
 
-    describe("with AREnableArtistStory on", () => {
+    describe("with the artist story on", () => {
       beforeEach(() => {
-        __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtistStory: true })
+        mockEnableArtistStory = true
       })
 
       it("shows the tab when the artist has auction lots", async () => {
@@ -147,6 +185,13 @@ describe("Artist", () => {
 
         expect(await screen.findByText("Artworks")).toBeOnTheScreen()
         expect(screen.getByText("Overview")).toBeOnTheScreen()
+        expect(screen.queryByText("Insights")).not.toBeOnTheScreen()
+      })
+
+      it("hides the tab when the status reports auction lots but the results list is empty", async () => {
+        await renderArtist({}, true, false)
+
+        expect(await screen.findByText("Artworks")).toBeOnTheScreen()
         expect(screen.queryByText("Insights")).not.toBeOnTheScreen()
       })
 
@@ -179,9 +224,9 @@ describe("Artist", () => {
       })
     })
 
-    describe("with AREnableArtistStory off", () => {
+    describe("with the artist story off", () => {
       beforeEach(() => {
-        __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtistStory: false })
+        mockEnableArtistStory = false
       })
 
       it("shows the tab for an artist without auction lots", async () => {

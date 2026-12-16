@@ -13,7 +13,7 @@ import React, { useEffect, useState } from "react"
 import { Alert, Image, ImageSourcePropType, Platform } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import * as Yup from "yup"
-import { OnboardingNavigationStack } from "./Onboarding"
+import type { OnboardingNavigationStack } from "./Onboarding"
 
 const NAVBAR_HEIGHT = 44
 

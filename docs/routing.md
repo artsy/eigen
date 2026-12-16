@@ -1,6 +1,6 @@
 # Routing
 
-All app routes are specified in [routes.tsx].
+All app route paths and options are specified in [routes.tsx]. The screen each route opens, and the queries to prefetch for it, are in [routeScreens.ts]. See [Adding a new route](adding_a_new_route.md).
 
 ## RouterLink & Navigation
 
@@ -35,6 +35,7 @@ navigate("/my-route")
 ```
 
 [routes.tsx]: /src/app/Navigation/routes.tsx
+[routeScreens.ts]: /src/app/Navigation/routeScreens.ts
 [RouterLink]: /src/app/system/navigation/RouterLink.tsx
 [RouterButton]: /src/app/system/navigation/RouterButton.tsx
 [navigate]: /src/app/system/navigation/navigate.ts

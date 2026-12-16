@@ -2,6 +2,31 @@ const OFF = "off"
 const WARN = "warn"
 const ERR = "error"
 
+const APP_RESTRICTED_IMPORT_PATHS = [
+  {
+    name: "relay-runtime",
+    importNames: ["graphql"],
+    message: "Please import `graphql` from `react-relay`.",
+  },
+  {
+    name: "app/system/navigation/navigate",
+    importNames: ["navigate"],
+    message:
+      "Please use `RouterLink` instead of `navigate` (to support prefetching). If this is not possible, you can import `navigate` by adding a '// eslint-disable-next-line no-restricted-imports' comment.",
+  },
+  {
+    name: "react-native",
+    importNames: ["Keyboard"],
+    message: "Please use KeyboardController from 'react-native-keyboard-controller' instead.",
+  },
+  {
+    name: "@artsy/palette-mobile",
+    importNames: ["Popover"],
+    message:
+      "Please use `OnboardingPopover` from 'app/Components/ProgressiveOnboarding/OnboardingPopover' instead. Every palette `Popover` is a full-screen native <Modal>: two at once, or one left mounted, blocks all touches in the app. `OnboardingPopover` owns the shared lock and the watchdogs that recover a stuck one.",
+  },
+]
+
 module.exports = {
   root: true,
   plugins: [
@@ -136,35 +161,69 @@ module.exports = {
     "no-restricted-imports": [
       "error",
       {
-        paths: [
-          {
-            name: "relay-runtime",
-            importNames: ["graphql"],
-            message: "Please import `graphql` from `react-relay`.",
-          },
-          {
-            name: "app/system/navigation/navigate",
-            importNames: ["navigate"],
-            message:
-              "Please use `RouterLink` instead of `navigate` (to support prefetching). If this is not possible, you can import `navigate` by adding a '// eslint-disable-next-line no-restricted-imports' comment.",
-          },
-          {
-            name: "react-native",
-            importNames: ["Keyboard"],
-            message:
-              "Please use KeyboardController from 'react-native-keyboard-controller' instead.",
-          },
-          {
-            name: "@artsy/palette-mobile",
-            importNames: ["Popover"],
-            message:
-              "Please use `OnboardingPopover` from 'app/Components/ProgressiveOnboarding/OnboardingPopover' instead. Every palette `Popover` is a full-screen native <Modal>: two at once, or one left mounted, blocks all touches in the app. `OnboardingPopover` owns the shared lock and the watchdogs that recover a stuck one.",
-          },
-        ],
+        paths: APP_RESTRICTED_IMPORT_PATHS,
       },
     ],
   },
   overrides: [
+    {
+      // The route table and `navigate` are imported by nearly every file. If one of them imports a
+      // screen, Jest counts every test as related to that screen and CI runs far more tests than
+      // it needs to. Screens belong in `routeScreens.ts`. `queryPrefetching` is imported by every
+      // component that prefetches, so it gets the screens passed in at app start instead.
+      files: [
+        "src/app/Navigation/routes.tsx",
+        "src/app/Navigation/navigationRef.ts",
+        "src/app/Navigation/AuthenticatedRoutes/tabsConstants.ts",
+        "src/app/Navigation/AuthenticatedRoutes/tabsTracks.ts",
+        "src/app/Navigation/utils/addRoute.ts",
+        "src/app/Navigation/utils/getDomainMap.ts",
+        "src/app/Navigation/utils/moduleDefinitions.ts",
+        "src/app/system/navigation/navigate.ts",
+        "src/app/system/navigation/utils/matchRoute.ts",
+        "src/app/system/navigation/utils/RouteMatcher.ts",
+        "src/app/utils/queryPrefetching.ts",
+      ],
+      rules: {
+        "no-restricted-imports": [
+          ERR,
+          {
+            paths: APP_RESTRICTED_IMPORT_PATHS,
+            patterns: [
+              {
+                // gitignore-style: re-include the folder before the one file in it. `**/` also
+                // catches relative imports such as `../../Scenes/Artist/Artist`.
+                group: [
+                  "**/Scenes/*",
+                  "!**/Scenes/BottomTabs",
+                  "**/Scenes/BottomTabs/*",
+                  "!**/Scenes/BottomTabs/BottomTabType",
+                ],
+                message:
+                  "Don't import screens here: nearly every file imports this one, so every test would depend on them. Register screens in `routeScreens.ts`.",
+              },
+              {
+                // Relative forms are listed one by one: `**/Navigation` would also match the
+                // `app/Navigation` folder and so everything in it.
+                group: [
+                  "**/routeScreens",
+                  "**/Navigation/utils/modules",
+                  "**/Navigation/Navigation",
+                  "**/AuthenticatedRoutes/Tabs",
+                  "./modules",
+                  "./utils/modules",
+                  "./Navigation",
+                  "../Navigation",
+                  "./Tabs",
+                ],
+                message:
+                  "This file imports every screen. Use `moduleDefinitions`, `navigationRef`, `tabsConstants` or `tabsTracks` instead.",
+              },
+            ],
+          },
+        ],
+      },
+    },
     {
       files: ["*.tests.ts", "*.tests.tsx"],
       rules: {

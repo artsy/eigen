@@ -2,10 +2,9 @@ import { ChevronUpIcon } from "@artsy/icons/native"
 import { Flex, Text } from "@artsy/palette-mobile"
 import { BottomSheetDefaultHandleProps } from "@gorhom/bottom-sheet/lib/typescript/components/bottomSheetHandle/types"
 import { useBottomSheetAnimatedStyles } from "app/Components/ArtworkCard/useBottomSheetAnimatedStyles"
-import { FC } from "react"
 import Animated from "react-native-reanimated"
 
-export const ArtworkCardBottomSheetHandle: FC<BottomSheetDefaultHandleProps> = () => {
+export const ArtworkCardBottomSheetHandle: React.FC<BottomSheetDefaultHandleProps> = () => {
   const { opacityStyle, heightTextStyle } = useBottomSheetAnimatedStyles()
 
   return (

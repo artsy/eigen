@@ -16,7 +16,6 @@ import {
 import { HeaderMenuArtworkListEntity } from "app/Scenes/ArtworkList/types"
 import { GlobalStore } from "app/store/GlobalStore"
 import { FormikHelpers } from "formik"
-import { FC } from "react"
 import { useTracking } from "react-tracking"
 import { useEditArtworkList } from "./useEditArtworkList"
 
@@ -27,7 +26,7 @@ interface EditArtworkListViewProps extends Omit<AutoHeightBottomSheetProps, "chi
   onDismiss: () => void
 }
 
-export const EditArtworkListView: FC<EditArtworkListViewProps> = ({
+export const EditArtworkListView: React.FC<EditArtworkListViewProps> = ({
   artworkListEntity,
   ...rest
 }) => {

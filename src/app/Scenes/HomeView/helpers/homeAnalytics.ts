@@ -11,11 +11,11 @@ import {
   tappedEntityGroup,
 } from "@artsy/cohesion"
 import { ArtworkModuleRail_rail$data } from "__generated__/ArtworkModuleRail_rail.graphql"
-import { TrackableItemType } from "app/Scenes/HomeView/hooks/useImpressionsTracking"
 import {
   CollectorSignals,
   getArtworkSignalTrackingFields,
 } from "app/utils/getArtworkSignalTrackingFields"
+import type { TrackableItemType } from "app/Scenes/HomeView/hooks/useImpressionsTracking"
 
 type ValidHomeDestination =
   | OwnerType.auctions

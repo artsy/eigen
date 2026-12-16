@@ -15,7 +15,7 @@ import { CustomSizeInputs } from "./CustomSizeInputs"
 import { MultiSelectOptionScreen } from "./MultiSelectOption"
 import { localizeDimension, parseRange, Range, toIn } from "./helpers"
 import { useMultiSelect } from "./useMultiSelect"
-import { ArtworkFilterNavigationStack } from ".."
+import type { ArtworkFilterNavigationStack } from ".."
 
 export interface CustomSize {
   width: Range

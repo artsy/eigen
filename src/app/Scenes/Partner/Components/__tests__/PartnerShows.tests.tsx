@@ -41,9 +41,9 @@ describe("PartnerShows", () => {
 
   it("doesn't show non-displayable", async () => {
     const fixture = cloneDeep(PartnerShowsFixture)
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     fixture.pastShows.edges[0].node.isDisplayable = false
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     fixture.currentAndUpcomingShows.edges[0].node.isDisplayable = false
 
     await renderWithRelay({

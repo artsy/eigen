@@ -22,7 +22,7 @@ interface Props {
   /** The itinerary stop that led here, when there is one. Used to refresh memberships. */
   sourceStopID?: string
   sourceShareToken?: string | null
-  /** Forwarded to `CityGuideSaveButton`. The rail cards pass 18, per their designs. */
+  /** Forwarded to `CityGuideSaveButton`. The rail cards pass 22. */
   iconSize?: number
   /** Where this plus is rendered — every caller renders from a different screen, so this has
    *  no sensible default. */

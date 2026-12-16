@@ -7,21 +7,16 @@ jest.mock("react-native-haptic-feedback", () => ({
   trigger: jest.fn(),
 }))
 
-// Wrap the checkmark icons in host views we can query, so the test can tell which one rendered.
+// Wrap the filled bookmark in a host view we can query, so the test can tell which icon rendered.
 jest.mock("@artsy/icons/native", () => {
   const { View } = require("react-native")
   const actual = jest.requireActual("@artsy/icons/native")
 
   return {
     ...actual,
-    CheckmarkFillIcon: (props: any) => (
-      <View testID="mock-checkmark-fill-icon">
-        <actual.CheckmarkFillIcon {...props} />
-      </View>
-    ),
-    CheckmarkIcon: (props: any) => (
-      <View testID="mock-checkmark-icon">
-        <actual.CheckmarkIcon {...props} />
+    BookmarkFillIcon: (props: any) => (
+      <View testID="mock-bookmark-fill-icon">
+        <actual.BookmarkFillIcon {...props} />
       </View>
     ),
   }
@@ -42,11 +37,17 @@ describe("CityGuideSaveButton", () => {
     expect(screen.queryByTestId("city-guide-save-button-add-icon")).toBeNull()
   })
 
-  it("renders a filled checkmark when saved", async () => {
+  it("renders a filled bookmark when saved", async () => {
     await renderWithWrappers(<CityGuideSaveButton isSaved onPress={jest.fn()} />)
 
-    expect(screen.getByTestId("mock-checkmark-fill-icon")).toBeOnTheScreen()
-    expect(screen.queryByTestId("mock-checkmark-icon")).not.toBeOnTheScreen()
+    expect(screen.getByTestId("mock-bookmark-fill-icon")).toBeOnTheScreen()
+  })
+
+  it("renders an outlined bookmark, not the filled one, when not saved", async () => {
+    await renderWithWrappers(<CityGuideSaveButton isSaved={false} onPress={jest.fn()} />)
+
+    expect(screen.getByTestId("city-guide-save-button-add-icon")).toBeOnTheScreen()
+    expect(screen.queryByTestId("mock-bookmark-fill-icon")).not.toBeOnTheScreen()
   })
 
   it("calls onPress when tapped", async () => {

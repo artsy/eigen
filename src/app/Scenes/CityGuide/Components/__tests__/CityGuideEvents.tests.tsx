@@ -328,17 +328,17 @@ describe("CityGuideEvents", () => {
     )
   })
 
-  // The designs size the rails' add glyph at 18; CityGuideSaveButton defaults to the 24 the
-  // list rows use, so the rails have to ask for the smaller one.
-  it("renders the save glyph at the size the rail designs specify", async () => {
+  // The rails' bookmark glyph is 22; CityGuideSaveButton defaults to the 28 the list rows
+  // use, so the rails have to ask for the smaller one.
+  it("renders the save glyph at the size the rails specify", async () => {
     await renderWithRelay(resolvers, props)
 
     const icons = await screen.findAllByTestId("city-guide-save-button-add-icon")
 
     expect(icons.length).toBeGreaterThan(0)
     icons.forEach((icon) => {
-      expect(icon).toHaveProp("width", 18)
-      expect(icon).toHaveProp("height", 18)
+      expect(icon).toHaveProp("width", 22)
+      expect(icon).toHaveProp("height", 22)
     })
   })
 })

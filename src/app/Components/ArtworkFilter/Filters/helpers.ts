@@ -1,6 +1,6 @@
 import { LegacyNativeModules } from "app/NativeModules/LegacyNativeModules"
-import { Metric } from "app/Scenes/Search/UserPrefsModel"
 import { isNull, isUndefined, round as __round__ } from "lodash"
+import type { Metric } from "app/Scenes/Search/UserPrefsModel"
 
 export type Numeric = "*" | number
 

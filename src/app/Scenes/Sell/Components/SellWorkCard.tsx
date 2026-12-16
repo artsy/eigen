@@ -1,5 +1,5 @@
-import { Flex, Image, Pill, Text } from "@artsy/palette-mobile"
 import { SellWorkCard_artwork$key } from "__generated__/SellWorkCard_artwork.graphql"
+import { SellArtworkPreview } from "app/Components/SellArtworkPreview/SellArtworkPreview"
 import { getSellChannel } from "app/Scenes/Sell/utils/getSellChannel"
 import { ResaleSubmissionWithChannel } from "app/Scenes/Sell/utils/resaleSubmission"
 import { graphql, useFragment } from "react-relay"
@@ -21,27 +21,15 @@ export const SellWorkCard: React.FC<SellWorkCardProps> = ({ artwork, resaleSubmi
         `Estimated Value: ${resaleSubmission.recommendedPriceRange}`
 
   return (
-    <Flex flexDirection="row" gap={1}>
-      {image?.squareURL ? (
-        <Image src={image.squareURL} width={THUMBNAIL_SIZE} height={THUMBNAIL_SIZE} />
-      ) : (
-        <Flex width={THUMBNAIL_SIZE} height={THUMBNAIL_SIZE} bg="mono10" />
-      )}
-
-      <Flex flex={1} gap={0.5}>
-        <Text variant="sm-display">{artistNames}</Text>
-        <Text variant="sm" color="mono60">
-          {title}
-          {date ? `, ${date}` : ""}
-        </Text>
-        {!!status && <Text variant="xs">{status}</Text>}
-        <Flex flexDirection="row">
-          <Pill variant="badge" disabled>
-            {channel.name}
-          </Pill>
-        </Flex>
-      </Flex>
-    </Flex>
+    <SellArtworkPreview
+      imageURL={image?.squareURL}
+      thumbnailSize={THUMBNAIL_SIZE}
+      artistNames={artistNames}
+      title={title}
+      date={date}
+      status={status}
+      channel={channel.kind}
+    />
   )
 }
 

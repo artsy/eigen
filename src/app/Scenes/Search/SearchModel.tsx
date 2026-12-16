@@ -1,9 +1,8 @@
-import { AutosuggestResult } from "app/Components/AutosuggestResults/AutosuggestResults"
 import { GlobalStore } from "app/store/GlobalStore"
 import { Action, action } from "easy-peasy"
+import type { AutosuggestResult } from "app/Components/AutosuggestResults/AutosuggestResults"
 
 export const MAX_SAVED_RECENT_SEARCHES = 100
-export const MAX_SHOWN_RECENT_SEARCHES = 5
 
 export interface RecentSearch {
   type: "AUTOSUGGEST_RESULT_TAPPED"

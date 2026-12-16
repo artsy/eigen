@@ -49,7 +49,7 @@ const tracks = {
     context_owner_type: contextOwnerType,
     context_owner_id: contextOwnerId,
     context_owner_slug: contextOwnerSlug,
-    // @ts-ignore so far we don't support web and windows
+    // @ts-expect-error so far we don't support web and windows
     platform: Platform.OS,
   }),
 }

@@ -9,9 +9,11 @@ import {
 } from "app/Scenes/ArtAssistant/hooks/useArtAssistantImageAttachment"
 import { ART_ASSISTANT_ERRORS } from "app/Scenes/ArtAssistant/utils/artAssistantErrors"
 import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
+import { useAIContentStatus } from "app/utils/hooks/useIsAIContentEnabled"
 import { mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
 import { renderWithHookWrappersTL, renderWithWrappers } from "app/utils/tests/renderWithWrappers"
 import { ExpoSpeechRecognitionModule } from "expo-speech-recognition"
+import { TextInput } from "react-native"
 import { KeyboardController } from "react-native-keyboard-controller"
 import { createMockEnvironment } from "relay-test-utils"
 
@@ -21,6 +23,9 @@ jest.mock("app/Scenes/ArtAssistant/Components/ArtAssistantArtworkGrid", () => ({
 jest.mock("react-native-reanimated", () => ({
   ...require("react-native-reanimated/mock"),
   useReducedMotion: jest.fn(() => false),
+}))
+jest.mock("app/utils/hooks/useIsAIContentEnabled", () => ({
+  useAIContentStatus: jest.fn(),
 }))
 jest.mock("app/Scenes/ArtAssistant/hooks/useArtAssistantImageAttachment", () => ({
   useArtAssistantImageAttachment: jest.fn(),
@@ -49,6 +54,7 @@ describe("ArtAssistant", () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockImageAttachment(null)
+    jest.mocked(useAIContentStatus).mockReturnValue("enabled")
     __globalStoreTestUtils__?.injectState({
       auth: { userID: "user-id", userAccessToken: "access-token" },
     })
@@ -56,6 +62,27 @@ describe("ArtAssistant", () => {
 
   afterEach(() => {
     jest.useRealTimers()
+  })
+
+  describe("when AI content is not enabled", () => {
+    it("explains that Art Assistant is not available instead of rendering it", async () => {
+      jest.mocked(useAIContentStatus).mockReturnValue("blocked")
+
+      await renderWithWrappers(<ArtAssistant />)
+
+      expect(screen.getByText("Not available in your region")).toBeOnTheScreen()
+      expect(screen.getByText("Art Assistant isn’t available in your region.")).toBeOnTheScreen()
+      expect(screen.queryByLabelText("Art Assistant prompt")).not.toBeOnTheScreen()
+    })
+
+    it("renders nothing while the storefront is loading", async () => {
+      jest.mocked(useAIContentStatus).mockReturnValue("loading")
+
+      await renderWithWrappers(<ArtAssistant />)
+
+      expect(screen.queryByText("Not available in your region")).not.toBeOnTheScreen()
+      expect(screen.queryByLabelText("Art Assistant prompt")).not.toBeOnTheScreen()
+    })
   })
 
   it("renders the empty state and composer", async () => {
@@ -271,6 +298,45 @@ describe("ArtAssistant", () => {
 
       expect(screen.getByLabelText("Send")).toBeEnabled()
       expect(screen.queryByText("Art Assistant is AI and can make mistakes")).not.toBeOnTheScreen()
+    })
+  })
+
+  describe("tapping around the composer", () => {
+    it("focuses the prompt from the AI notice", async () => {
+      await renderWithWrappers(<ArtAssistant />)
+
+      await fireEvent.press(screen.getByText("Art Assistant is AI and can make mistakes"))
+
+      expect(TextInput.prototype.focus).toHaveBeenCalledTimes(1)
+    })
+
+    it("focuses the prompt from the gap below the composer", async () => {
+      await renderWithWrappers(<ArtAssistant />)
+
+      await fireEvent.press(screen.getByTestId("art-assistant-composer"))
+
+      expect(TextInput.prototype.focus).toHaveBeenCalledTimes(1)
+    })
+
+    it("starts dictation from the microphone without focusing the prompt", async () => {
+      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtAssistantVoiceInput: true })
+      await renderWithWrappers(<ArtAssistant />)
+
+      await fireEvent.press(screen.getByRole("button", { name: "Dictate a prompt" }))
+
+      await waitFor(() => expect(ExpoSpeechRecognitionModule.start).toHaveBeenCalledTimes(1))
+      expect(TextInput.prototype.focus).not.toHaveBeenCalled()
+    })
+
+    it("does not focus the prompt while listening to dictation", async () => {
+      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtAssistantVoiceInput: true })
+      await renderWithWrappers(<ArtAssistant />)
+
+      await fireEvent.press(screen.getByRole("button", { name: "Dictate a prompt" }))
+      await waitFor(() => expect(ExpoSpeechRecognitionModule.start).toHaveBeenCalled())
+      await fireEvent.press(screen.getByTestId("art-assistant-composer"))
+
+      expect(TextInput.prototype.focus).not.toHaveBeenCalled()
     })
   })
 
@@ -609,7 +675,11 @@ describe("ArtAssistant", () => {
     await fireEvent.press(screen.getByLabelText("Send"))
 
     expect(mockTrackEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ action: "sentArtAssistantMessage", type: "typed" })
+      expect.objectContaining({
+        action: "sentArtAssistantMessage",
+        has_image: false,
+        type: "typed",
+      })
     )
   })
 
@@ -645,6 +715,21 @@ describe("ArtAssistant", () => {
       await fireEvent.press(screen.getByRole("button", { name: "Add an image" }))
 
       expect(mockPickImage).toHaveBeenCalled()
+      expect(TextInput.prototype.focus).not.toHaveBeenCalled()
+    })
+
+    it("tracks the tap on the camera button", async () => {
+      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtAssistantImageSearch: true })
+      await renderWithWrappers(<ArtAssistant />)
+
+      await fireEvent.press(screen.getByRole("button", { name: "Add an image" }))
+
+      expect(mockTrackEvent).toHaveBeenCalledWith({
+        action: "tappedArtAssistantAddImage",
+        context_module: "artAssistant",
+        context_screen_owner_type: "artAssistant",
+        conversation_id: expect.any(String),
+      })
     })
 
     it("keeps Send disabled while the image uploads", async () => {
@@ -773,6 +858,22 @@ describe("ArtAssistant", () => {
       })
       expect(screen.getByTestId("art-assistant-attached-image")).toBeOnTheScreen()
       expect(mockRemoveImage).toHaveBeenCalled()
+    })
+
+    it("reports a sent image", async () => {
+      mockImageAttachment({ status: "ready", uri: image.uri, image })
+      const environment = createMockEnvironment()
+      await renderWithHookWrappersTL(<ArtAssistant />, environment)
+
+      await fireEvent.press(screen.getByLabelText("Send"))
+
+      expect(mockTrackEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: "sentArtAssistantMessage",
+          character_count: 0,
+          has_image: true,
+        })
+      )
     })
 
     it("removes the image", async () => {

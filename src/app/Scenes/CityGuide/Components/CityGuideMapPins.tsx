@@ -1,7 +1,6 @@
 import MapboxGL, { CircleLayerStyle, ShapeSource, SymbolLayerStyle } from "@rnmapbox/maps"
-import { BucketKey } from "app/Scenes/CityGuide/utils/bucketCityResults"
 import { ClusterRadius } from "app/Scenes/CityGuide/utils/mapZoomLevels"
-import { FilterData } from "app/Scenes/CityGuide/utils/types"
+import { FeatureCollections } from "app/Scenes/CityGuide/utils/types"
 import { memo, RefObject } from "react"
 import { StyleProp } from "react-native"
 
@@ -9,7 +8,7 @@ const SELECTED_CLUSTER_COLOR = "#6E1EFF"
 
 const CLUSTER_CIRCLE_RADIUS = 28
 interface Props {
-  featureCollections: { [key in BucketKey]: FilterData } | {}
+  featureCollections: FeatureCollections
   onPress?: (event: any) => void
   duration?: number
   filterID: string
@@ -64,8 +63,11 @@ export const CityGuideMapPins: React.FC<Props> = memo(
       textPitchAlignment: "map",
     }
 
-    // @ts-expect-error STRICTNESS_MIGRATION --- 🚨 Unsafe legacy code 🚨 Please delete this and fix any type errors if you have time 🙏
-    const collection: MapGeoFeatureCollection = featureCollections[filterID].featureCollection
+    const collection = featureCollections[filterID]?.featureCollection
+
+    if (!collection) {
+      return null
+    }
 
     return (
       <MapboxGL.ShapeSource

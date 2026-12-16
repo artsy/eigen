@@ -43,7 +43,7 @@ export const visualClueNames = Object.keys(visualClues)
 
 export const VisualCluesConstMap = (visualClueNames as [VisualClueName]).reduce(
   (obj, key) => {
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     obj[key] = key
     return obj
   },

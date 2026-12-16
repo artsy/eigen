@@ -1,7 +1,6 @@
 import { useToast } from "app/Components/Toast/toastHook"
-import { GlobalStore, unsafe__getEnvironment } from "app/store/GlobalStore"
+import { unsafe__getEnvironment } from "app/store/GlobalStore"
 import { setupSentry } from "app/system/errorReporting/setupSentry"
-import { echoLaunchJson } from "app/utils/jsonFiles"
 import Keys from "react-native-keys"
 
 interface FeatureDescriptorCommonTypes {
@@ -24,6 +23,11 @@ export interface FeatureDescriptorReadyForRelease {
    * Make sure to add the flag to echo before setting this value. Then run `./scripts/setup/update-echo`.
    */
   readonly echoFlagKey: string
+  /**
+   * Set longLived to `true` to keep a released flag as a remote switch, for example to turn
+   * something off without a release. The flag cleanup job never removes these flags.
+   */
+  readonly longLived?: boolean
 }
 
 interface FeatureDescriptorNotReadyForRelease {
@@ -55,21 +59,11 @@ export const features = {
     description: "Support dark mode",
     echoFlagKey: "ARDarkModeSupport",
   },
-  ARImpressionsTrackingHomeItemViews: {
-    description: "Enable Tracking Items views on Home Screen",
-    readyForRelease: true,
-    showInDevMenu: true,
-    echoFlagKey: "ARImpressionsTrackingHomeItemViews",
-  },
-  AREnableNewAuctionsRailCard: {
-    description: "Enable New Auctions Home Rail Card",
-    readyForRelease: true,
-    echoFlagKey: "AREnableNewAuctionsRailCard",
-  },
   AREnableAdditionalSiftAndroidTracking: {
     description: "Send additional events to Sift on Android",
     readyForRelease: true,
     echoFlagKey: "AREnableAdditionalSiftAndroidTracking",
+    longLived: true,
   },
   AREnableAuctionHeaderAlertCTA: {
     description: "Enable Auction Header Alert CTA",
@@ -86,16 +80,6 @@ export const features = {
     readyForRelease: true,
     showInDevMenu: true,
     echoFlagKey: "AREnabledDiscoverDailyNegativeSignals",
-  },
-  AREnablePartnerOffersNotificationSwitch: {
-    description: "Enable partner offers notification switch",
-    readyForRelease: true,
-    echoFlagKey: "AREnablePartnerOffersNotificationSwitch",
-  },
-  AREnablePartnerOffer: {
-    description: "Enable partner offer content in the app",
-    readyForRelease: true,
-    echoFlagKey: "AREnablePartnerOffer",
   },
   AREnableExpiredPartnerOffers: {
     description: "Enable expired partner offers handling",
@@ -133,6 +117,7 @@ export const features = {
     readyForRelease: true,
     showInDevMenu: true,
     echoFlagKey: "AREnableViewPortPrefetching",
+    longLived: true,
   },
   AREnableHidingDislikedArtworks: {
     description: "Enable hiding disliked artworks",
@@ -252,9 +237,15 @@ export const features = {
   },
   AREnableArtistStory: {
     description: "Show the artist's Story on the artist screen",
-    readyForRelease: false,
+    readyForRelease: true,
     showInDevMenu: true,
     echoFlagKey: "AREnableArtistStory",
+  },
+  AREnableCityGuideShowsSearch: {
+    description: "Search and sort the Current Shows list in the City Guide",
+    readyForRelease: true,
+    showInDevMenu: true,
+    echoFlagKey: "AREnableCityGuideShowsSearch",
   },
 } satisfies { [key: string]: FeatureDescriptor }
 
@@ -275,53 +266,23 @@ export const devToggles: { [key: string]: DevToggleDescriptor } = {
   DTShowPrefetchingIndicator: {
     description: "Show prefetching indicator",
   },
-  DTShowPlayground: {
-    description: "Show Playground",
-  },
-  DTShowQuickAccessInfo: {
-    description: "Quick Access Info",
-  },
-  DTDisableEchoRemoteFetch: {
-    description: "Disable fetching remote echo",
-    onChange: (value, { toast }) => {
-      if (value) {
-        GlobalStore.actions.artsyPrefs.echo.setEchoState(echoLaunchJson())
-        toast.show("Loaded bundled echo config", "middle")
-      } else {
-        GlobalStore.actions.artsyPrefs.echo.fetchRemoteEcho()
-        toast.show("Fetched remote echo config", "middle")
-      }
-    },
-  },
   DTShowAnalyticsVisualiser: {
     description: "Analytics visualiser",
-  },
-  DTLocationDetectionVisialiser: {
-    description: "Location detection visualiser",
   },
   DTCacheHitsVisialiser: {
     description: "Cache hits visualiser",
   },
-  DTShowNavigationVisualiser: {
-    description: "Navigation visualiser",
-  },
-  DTEasyMyCollectionArtworkCreation: {
-    description: "MyCollection artworks easy add",
-  },
   DTShowArtworkInternalIDOnRails: {
     description: "Show artwork internal ID on artwork rails",
   },
-  DTMyCollectionDeleteAllArtworks: {
-    description: "MyCollection delete all artworks",
+  DTShowResaleRejectionReasons: {
+    description: "Show rejection reasons on My Collection listings",
   },
   DTShowWebviewIndicator: {
     description: "Webview indicator",
   },
   DTHideAllOnboardingPopovers: {
     description: "Hide all onboarding popovers",
-  },
-  DTShowInstagramShot: {
-    description: "Instagram viewshot debug",
   },
   DTDebugSentry: {
     description: "Enable sentry debug mode and send exceptions to sentry",
@@ -355,12 +316,7 @@ export const devToggles: { [key: string]: DevToggleDescriptor } = {
   DTShowErrorInLoadFailureView: {
     description: "Show error in load failure view",
   },
-  DTDisableNavigationStateRehydration: {
-    description:
-      "Disable navigation state rehydration. This change only affects DEV builds. In release builds, navigation state is never rehydrated.",
+  DTSimulateChinaStorefront: {
+    description: "Simulate China App Store storefront (blocks AI content)",
   },
-}
-
-export const isDevToggle = (name: FeatureName | DevToggleName): name is DevToggleName => {
-  return Object.keys(devToggles).includes(name as string)
 }

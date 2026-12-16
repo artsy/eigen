@@ -1,5 +1,4 @@
 import { useCompleteMyProfileSteps_me$key } from "__generated__/useCompleteMyProfileSteps_me.graphql"
-import { Routes } from "app/Scenes/CompleteMyProfile/CompleteMyProfile"
 import { StepsResult } from "app/Scenes/CompleteMyProfile/hooks/useCompleteMyProfileSteps"
 import { LocationWithDetails } from "app/utils/googleMaps"
 import { Action, Computed, action, computed, createContextStore } from "easy-peasy"
@@ -12,13 +11,6 @@ export type ProgressState = {
 }
 
 type ActionPayload = { type: keyof ProgressState; value: ProgressState[keyof ProgressState] }
-
-export const ROUTE_ACTION_TYPES: Record<Exclude<Routes, "ChangesSummary">, keyof ProgressState> = {
-  LocationStep: "location",
-  ProfessionStep: "profession",
-  AvatarStep: "iconUrl",
-  IdentityVerificationStep: "isIdentityVerified",
-}
 
 export interface CompleteMyProfileStoreModel {
   meKey: useCompleteMyProfileSteps_me$key | null

@@ -1,7 +1,7 @@
 import { registerScreen, StackNavigator } from "app/Navigation/AuthenticatedRoutes/StackNavigator"
-import { AppModule } from "app/Navigation/routes"
 import { isModalScreen } from "app/Navigation/utils/isModalScreen"
 import { nonTabModules } from "app/Navigation/utils/modules"
+import type { AppModule } from "app/Navigation/routes"
 
 const nonModalModules = Object.entries(nonTabModules).filter(
   ([_, module]) => !isModalScreen(module)

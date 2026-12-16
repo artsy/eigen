@@ -28,7 +28,7 @@ jest.mock("@react-navigation/native", () => ({
 }))
 
 describe("ProgressiveOnboardingCityGuide", () => {
-  const renderTooltip = () =>
+  const renderTooltip = (variant?: "light" | "dark") =>
     renderWithWrappers(
       <ProgressiveOnboardingCityGuide
         onboardingKey="city-guide-curated-guides"
@@ -36,6 +36,7 @@ describe("ProgressiveOnboardingCityGuide", () => {
         description="Click to discover our art picks in cities across the globe."
         placement="bottom"
         contextModule={ContextModule.cityGuideCard}
+        variant={variant}
       >
         <Text>City Guides</Text>
       </ProgressiveOnboardingCityGuide>
@@ -56,6 +57,12 @@ describe("ProgressiveOnboardingCityGuide", () => {
     expect(
       screen.getByText("Click to discover our art picks in cities across the globe.")
     ).toBeOnTheScreen()
+  })
+
+  it("passes the light variant through so it can sit on a black section", async () => {
+    await renderTooltip("light")
+
+    expect(screen.getByTestId("popover-variant")).toHaveTextContent("light")
   })
 
   it("remembers the dismissal", async () => {
@@ -91,7 +98,14 @@ describe("ProgressiveOnboardingCityGuide", () => {
   })
 })
 
-const MockedPopover: React.FC<any> = ({ children, onDismiss, visible, title, content }) => {
+const MockedPopover: React.FC<any> = ({
+  children,
+  onDismiss,
+  visible,
+  title,
+  content,
+  variant,
+}) => {
   if (!visible) {
     return <>{children}</>
   }
@@ -100,6 +114,7 @@ const MockedPopover: React.FC<any> = ({ children, onDismiss, visible, title, con
     <>
       {title}
       {content}
+      <Text testID="popover-variant">{variant ?? "dark"}</Text>
       <Text onPress={onDismiss}>Dismiss</Text>
       {children}
     </>

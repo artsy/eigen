@@ -110,6 +110,22 @@ const SelectWorksContent: React.FC<SelectWorksContentProps> = withSuspense({
       }
     }
 
+    const selectAllSellableWorks = (selected: boolean) => {
+      if (verifying || !reviewedWorks) {
+        return
+      }
+
+      const sellableIDs = reviewedWorks
+        .filter((work) => isSellable(work.internalID))
+        .map((work) => work.internalID)
+
+      setSelectedWorkIDs(
+        selected
+          ? [...selectedWorkIDs, ...sellableIDs.filter((id) => !selectedWorkIDs.includes(id))]
+          : selectedWorkIDs.filter((id) => !sellableIDs.includes(id))
+      )
+    }
+
     const showVerifyError = () => {
       showToast("We couldn’t check your works. Please try again.", { backgroundColor: "red100" })
     }
@@ -201,6 +217,7 @@ const SelectWorksContent: React.FC<SelectWorksContentProps> = withSuspense({
             unsellableWorks={reviewedWorks.filter((work) => !isSellable(work.internalID))}
             selectedWorkIDs={selectedWorkIDs}
             onToggleWork={toggleWork}
+            onSelectAllWorks={selectAllSellableWorks}
             onProceed={() => {
               setReviewedWorks(undefined)
               onShowWorksSummary()

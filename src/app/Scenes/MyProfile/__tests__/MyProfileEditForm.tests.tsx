@@ -206,7 +206,6 @@ describe("MyProfileEditForm", () => {
                     column: 19,
                   },
                 ],
-                // @ts-ignore
                 path: [
                   "sendIdentityVerificationEmail",
                   "confirmationOrError",

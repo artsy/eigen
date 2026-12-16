@@ -1,4 +1,4 @@
-import { ArtworkFilterNavigationStack } from "./ArtworkFilterNavigator"
+import type { ArtworkFilterNavigationStack } from "./ArtworkFilterNavigator"
 
 export type FilterScreen =
   | "additionalGeneIDs"

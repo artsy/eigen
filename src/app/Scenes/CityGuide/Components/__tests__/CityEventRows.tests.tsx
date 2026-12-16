@@ -2,8 +2,8 @@ import { OwnerType } from "@artsy/cohesion"
 import { screen } from "@testing-library/react-native"
 import { AddToItineraryProvider } from "app/Scenes/CityGuide/Components/AddToItinerarySheet/AddToItineraryProvider"
 import { CityEventRowContext, renderFairRow } from "app/Scenes/CityGuide/Components/CityEventRows"
-import { Fair } from "app/Scenes/CityGuide/utils/types"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
+import type { Fair } from "app/Scenes/CityGuide/utils/types"
 
 const TEST_CONTEXT: CityEventRowContext = {
   contextScreenOwnerType: OwnerType.cityGuideEventList,

@@ -82,6 +82,102 @@ lane :report_e2e_failure do |options|
   )
 end
 
+desc "Reports an Eigen release to Datadog Change Tracking"
+lane :report_datadog_release do |options|
+  api_key = ENV['DATADOG_API_KEY']
+  if api_key.to_s.strip.empty?
+    UI.important("Skipping Datadog release event: DATADOG_API_KEY not set")
+    next
+  end
+
+  version       = options[:version]
+  build         = options[:build]
+  platform      = options[:platform]
+  release_type  = options[:release_type] # 'store' | 'ota'
+  env           = options[:env] || 'production'
+  channel       = options[:channel] # OTA channel (staging/production/canary); nil for store
+  timestamp     = options[:timestamp] # ISO 8601; omit to use receipt time. Datadog rejects >18h old.
+  site          = ENV['DATADOG_SITE'] || 'datadoghq.com'
+
+  # Resolve the commit of the *build being released*. Store promotions run locally off an older
+  # build, so HEAD is the wrong commit — resolve it from the ship tag (resolve_commit: true) and
+  # use 'unknown' rather than silently tagging HEAD if the tag can't be found. OTA publishes from
+  # HEAD, so HEAD is correct there. Done here (not at the call site) so the git fetch inside
+  # resolve_release_commit only runs when we're actually going to send the event.
+  commit_full =
+    if !options[:commit].to_s.strip.empty?
+      options[:commit]
+    elsif options[:resolve_commit]
+      resolve_release_commit(platform: platform, build_number: build) || 'unknown'
+    else
+      GIT_COMMIT_HASH
+    end
+  commit_short = commit_full[0, 10]
+
+  # iOS reports at submit-for-review and Android at the start of a staged rollout — neither is
+  # "released" at that moment — whereas an OTA update is already live when we report it.
+  action = release_type == 'ota' ? 'released' : 'submitted'
+
+  release_label = [platform, version, build].compact.join('-')
+  tags = [
+    'service:eigen',
+    "env:#{env}",
+    "version:#{version}",
+    "platform:#{platform}",
+    "release_type:#{release_type}",
+    "commit:#{commit_short}"
+  ]
+  tags << "build:#{build}" if build
+  tags << "channel:#{channel}" if channel
+
+  # Datadog rejects null values in new_value, so drop any unset keys (e.g. channel on store events).
+  new_value = {
+    version: version, build: build, platform: platform,
+    release_type: release_type, channel: channel, commit: commit_full
+  }.compact
+
+  payload = {
+    data: {
+      type: 'event',
+      attributes: {
+        category: 'change',
+        integration_id: 'custom-events',
+        title: "Eigen #{release_type} #{action}: #{release_label}",
+        message: "Eigen #{platform} #{version}#{build ? " (#{build})" : ''} #{action} via #{release_type}. Commit #{commit_short}.",
+        tags: tags,
+        attributes: {
+          author: { type: 'automation', name: 'fastlane' },
+          changed_resource: { type: 'configuration', name: 'eigen' },
+          impacted_resources: [{ type: 'service', name: 'eigen' }],
+          new_value: new_value
+        }
+      }
+    }
+  }
+  payload[:data][:attributes][:timestamp] = timestamp if timestamp
+
+  require 'net/http'
+  require 'uri'
+
+  begin
+    uri = URI("https://event-management-intake.#{site}/api/v2/events")
+    request = Net::HTTP::Post.new(uri)
+    request['Content-Type'] = 'application/json'
+    request['DD-API-KEY'] = api_key
+    request.body = JSON.generate(payload)
+
+    response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: true, open_timeout: 5, read_timeout: 10) { |http| http.request(request) }
+
+    if response.is_a?(Net::HTTPSuccess)
+      UI.success("✅ Reported release to Datadog: #{release_label}")
+    else
+      UI.important("⚠️ Datadog release event not accepted (#{response.code}): #{response.body}")
+    end
+  rescue StandardError => e
+    UI.important("⚠️ Failed to report release to Datadog: #{e.message}")
+  end
+end
+
 desc "Notifies in slack if a beta failed to deploy"
 lane :notify_beta_failed do |options|
   exception = options[:exception]
@@ -543,15 +639,29 @@ def current_expo_fingerprint
   hash
 end
 
-def resolve_promoted_fingerprint(platform:, build_number:)
-  # Looks up the ship-time tag for the exact build being promoted (ios-*-<build_number> /
-  # android-*-<build_number>) and reads back the fingerprint from its annotation message.
-  # Falls back to an interactive confirm-and-recompute if the tag can't be found unambiguously.
+def find_ship_tag(platform:, build_number:)
+  # Finds the single ship-time build tag for a promotion, e.g. ios-8.78.0-2026.12.04.16 /
+  # android-8.78.0-2026120416. Returns the tag, or nil if there isn't exactly one match.
+  # The [0-9] anchor after <platform> keeps the glob from also matching OTA tags
+  # (ios-expo-<channel>-<version>-<build_number>), whose segment there is a letter and whose
+  # build number shares the same hour format.
   `git fetch --tags 2>/dev/null`
-  ship_tags = `git tag -l '#{platform}-*-#{build_number}'`.split("\n")
+  tags = `git tag -l '#{platform}-[0-9]*-#{build_number}'`.split("\n")
+  if tags.length != 1
+    UI.important("⚠️ Expected exactly one ship tag for #{platform} build #{build_number}, found #{tags.length}: #{tags.join(', ')}")
+    return nil
+  end
+  tags.first
+end
+
+def resolve_promoted_fingerprint(platform:, build_number:)
+  # Looks up the ship-time tag for the exact build being promoted and reads back the fingerprint
+  # from its annotation message. Falls back to an interactive confirm-and-recompute if the tag
+  # can't be found unambiguously.
+  ship_tag = find_ship_tag(platform: platform, build_number: build_number)
   promoted_fingerprint = nil
-  if ship_tags.length == 1
-    tag_message = `git for-each-ref refs/tags/#{ship_tags.first} --format='%(contents)'`.strip
+  if ship_tag
+    tag_message = `git for-each-ref refs/tags/#{ship_tag} --format='%(contents)'`.strip
     if tag_message.start_with?('fingerprint:')
       candidate = tag_message.sub('fingerprint:', '').strip
       # Rejects malformed annotations (e.g. an error message baked in by a past bug) rather than
@@ -561,7 +671,7 @@ def resolve_promoted_fingerprint(platform:, build_number:)
   end
 
   if promoted_fingerprint.nil? || promoted_fingerprint.empty?
-    UI.important("⚠️ Could not find a fingerprint tag for build #{build_number} (found #{ship_tags.length} matching tag(s)).")
+    UI.important("⚠️ Could not find a fingerprint tag for build #{build_number}.")
     if UI.confirm("Is your current local checkout the exact release-candidate commit for this build? Only confirm if you're certain — this computes the fingerprint from whatever's currently checked out, as a fallback.")
       promoted_fingerprint = current_expo_fingerprint
       UI.important("Computed fallback fingerprint from current checkout: #{promoted_fingerprint}")
@@ -571,6 +681,18 @@ def resolve_promoted_fingerprint(platform:, build_number:)
   end
 
   promoted_fingerprint
+end
+
+def resolve_release_commit(platform:, build_number:)
+  # Resolves the commit of the exact build being promoted from its ship-time tag, so Change
+  # Tracking points at the code in the release rather than whatever HEAD happens to be on the
+  # machine running the promotion. Returns the full SHA, or nil if the tag can't be found
+  # unambiguously (the caller tags the release commit 'unknown').
+  ship_tag = find_ship_tag(platform: platform, build_number: build_number)
+  return nil unless ship_tag
+
+  commit = `git rev-list -n1 #{ship_tag} 2>/dev/null`.chomp
+  commit.match?(/\A[0-9a-f]{40}\z/) ? commit : nil
 end
 
 def should_silence_beta_failure?

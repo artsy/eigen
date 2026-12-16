@@ -22,11 +22,6 @@ export interface Country {
   shortName: string
 }
 
-export interface Bid {
-  display: string
-  cents: number
-}
-
 export interface BidderPositionResult {
   /*
    * Represents the status of a bidder position. The logic that determines the status is as follows:

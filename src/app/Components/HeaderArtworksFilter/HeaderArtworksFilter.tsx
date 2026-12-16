@@ -83,9 +83,9 @@ export const HeaderArtworksFilter: React.FC<FilterProps> = ({
     if (!animationValue || onLayoutCalled) {
       return
     }
-    // @ts-ignore
+    // @ts-expect-error still needed: type mismatch
     event.target.measure(
-      // @ts-ignore
+      // @ts-expect-error still needed: type mismatch
       (x: number, y: number, width: number, height: number, pageX: number, pageY: number) => {
         setPageY(pageY)
       }

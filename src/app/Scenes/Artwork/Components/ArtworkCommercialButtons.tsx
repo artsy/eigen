@@ -9,6 +9,7 @@ import { ArtworkStore } from "app/Scenes/Artwork/ArtworkStore"
 import { BuyNowButton } from "app/Scenes/Artwork/Components/CommercialButtons/BuyNowButton"
 import { ContactGalleryButton } from "app/Scenes/Artwork/Components/CommercialButtons/ContactGalleryButton"
 import { MakeOfferButtonFragmentContainer } from "app/Scenes/Artwork/Components/CommercialButtons/MakeOfferButton"
+import { useOrderLock } from "app/Scenes/Artwork/hooks/useOrderLock"
 import { getTimer } from "app/utils/getTimer"
 import { Children } from "react"
 import { useFragment, graphql } from "react-relay"
@@ -42,6 +43,8 @@ export const ArtworkCommercialButtons: React.FC<ArtworkCommercialButtonsProps> =
   const partnerOfferData = useFragment(partnerOfferFragment, partnerOffer)
   const selectedEditionId = ArtworkStore.useStoreState((state) => state.selectedEditionId)
   const auctionState = ArtworkStore.useStoreState((state) => state.auctionState)
+
+  const { orderButtonProps } = useOrderLock()
 
   const { hasEnded: partnerOfferEnded } = getTimer(partnerOfferData?.endAt || "")
 
@@ -100,11 +103,13 @@ export const ArtworkCommercialButtons: React.FC<ArtworkCommercialButtonsProps> =
           editionSetID={selectedEditionId}
           variant="outline"
           partnerOffer={partnerOfferData}
+          {...orderButtonProps("offer")}
         />
         <BuyNowButton
           partnerOffer={partnerOfferData}
           artwork={artworkData}
           editionSetID={selectedEditionId}
+          {...orderButtonProps("buy")}
         />
       </RowContainer>
     )
@@ -151,11 +156,13 @@ export const ArtworkCommercialButtons: React.FC<ArtworkCommercialButtonsProps> =
             editionSetID={selectedEditionId}
             variant="outline"
             partnerOffer={partnerOfferData}
+            {...orderButtonProps("offer")}
           />
           <BuyNowButton
             partnerOffer={partnerOfferData}
             artwork={artworkData}
             editionSetID={selectedEditionId}
+            {...orderButtonProps("buy")}
           />
         </RowContainer>
       )

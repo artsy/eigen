@@ -13,7 +13,6 @@ import { HomeViewSectionViewingRooms_section$key } from "__generated__/HomeViewS
 import { MEDIUM_CARD_HEIGHT, MEDIUM_CARD_WIDTH } from "app/Components/Cards"
 import { SectionTitle } from "app/Components/SectionTitle"
 import { HomeViewSectionSentinel } from "app/Scenes/HomeView/Components/HomeViewSectionSentinel"
-import { SectionSharedProps } from "app/Scenes/HomeView/Sections/Section"
 import { useHomeViewTracking } from "app/Scenes/HomeView/hooks/useHomeViewTracking"
 import {
   ViewingRoomsHomeRail as LegacyViewingRoomsHomeRail,
@@ -25,6 +24,7 @@ import { useMemoizedRandom } from "app/utils/placeholders"
 import { times } from "lodash"
 import { memo, Suspense } from "react"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
+import type { SectionSharedProps } from "app/Scenes/HomeView/Sections/Section"
 
 interface HomeViewSectionViewingRoomsProps extends FlexProps {
   section: HomeViewSectionViewingRooms_section$key

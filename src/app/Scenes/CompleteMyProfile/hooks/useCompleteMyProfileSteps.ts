@@ -1,8 +1,8 @@
 import { useCompleteMyProfileSteps_me$data } from "__generated__/useCompleteMyProfileSteps_me.graphql"
-import { Routes } from "app/Scenes/CompleteMyProfile/CompleteMyProfile"
 import { CompleteMyProfileStore } from "app/Scenes/CompleteMyProfile/CompleteMyProfileProvider"
 import { useCallback, useMemo } from "react"
 import { graphql, useFragment } from "react-relay"
+import type { Routes } from "app/Scenes/CompleteMyProfile/CompleteMyProfile"
 
 export const useCompleteMyProfileSteps = () => {
   const meKey = CompleteMyProfileStore.useStoreState((state) => state.meKey)

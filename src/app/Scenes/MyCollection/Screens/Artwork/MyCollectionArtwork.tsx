@@ -27,11 +27,6 @@ import { useTracking } from "react-tracking"
 import { MyCollectionArtworkHeader } from "./Components/MyCollectionArtworkHeader"
 import { MyCollectionArtworkInsights } from "./MyCollectionArtworkInsights"
 
-export enum Tab {
-  insights = "Insights",
-  about = "About",
-}
-
 const MyCollectionArtwork: React.FC<MyCollectionArtworkScreenProps> = ({
   artworkId,
   artistInternalID,

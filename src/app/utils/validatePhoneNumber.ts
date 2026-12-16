@@ -1,7 +1,6 @@
 import { validatePhoneNumberQuery } from "__generated__/validatePhoneNumberQuery.graphql"
 import { getRelayEnvironment } from "app/system/relay/defaultEnvironment"
 import { debounce } from "lodash"
-import { useCallback, useEffect, useState } from "react"
 import { fetchQuery, graphql } from "react-relay"
 
 type PhoneNumber = {
@@ -49,23 +48,4 @@ export const validatePhoneNumber = (phoneNumber: PhoneNumber): Promise<boolean> 
   return new Promise((resolve) => {
     validator(phoneNumber, resolve)
   })
-}
-
-export const useValidatePhoneNumber = ({ national, regionCode }: PhoneNumber) => {
-  const [isPhoneNumberValid, setIsPhoneNumberValid] = useState(true)
-
-  const validate = useCallback(async () => {
-    const isValid = await validatePhoneNumber({
-      national,
-      regionCode,
-    })
-
-    setIsPhoneNumberValid(isValid)
-  }, [national, regionCode])
-
-  useEffect(() => {
-    validate()
-  }, [national, regionCode, validate])
-
-  return isPhoneNumberValid
 }

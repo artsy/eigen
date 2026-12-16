@@ -1,7 +1,6 @@
 import { Flex, Pill } from "@artsy/palette-mobile"
 import { AlertArtworksPillsQuery } from "__generated__/AlertArtworksPillsQuery.graphql"
 import { PlaceholderRaggedText } from "app/utils/placeholders"
-import { FC } from "react"
 import { graphql, useLazyLoadQuery } from "react-relay"
 
 interface AlertArtworksPillsProps {
@@ -9,7 +8,7 @@ interface AlertArtworksPillsProps {
   fetchKey?: number
 }
 
-export const AlertArtworksPills: FC<AlertArtworksPillsProps> = ({ alertId, fetchKey }) => {
+export const AlertArtworksPills: React.FC<AlertArtworksPillsProps> = ({ alertId, fetchKey }) => {
   const data = useLazyLoadQuery<AlertArtworksPillsQuery>(
     alertArtworksPillsQuery,
     {
@@ -55,7 +54,7 @@ const alertArtworksPillsQuery = graphql`
   }
 `
 
-export const AlertArtworksPillsPlaceholder: FC = () => {
+export const AlertArtworksPillsPlaceholder: React.FC = () => {
   return (
     <Flex testID="pills-placeholder">
       <PlaceholderRaggedText numLines={2} textHeight={20} />

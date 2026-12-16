@@ -34,7 +34,7 @@ export const Providers: React.FC<{ children: React.ReactNode }> = ({ children })
       SafeAreaProvider,
       ProvideScreenDimensions, // uses: SafeAreaProvider
       // FIXME: Only use one from palette-mobile
-      // @ts-ignore
+      // @ts-expect-error still needed: type mismatch
       ScreenDimensionsProvider,
       RelayDefaultEnvProvider,
       ThemeWithDarkModeSupport, // uses: GlobalStoreProvider
@@ -71,7 +71,7 @@ export const TestProviders: React.FC<
       PortalProvider,
       ProvideScreenDimensions,
       // FIXME: Only use one from palette-mobile
-      // @ts-ignore
+      // @ts-expect-error still needed: type mismatch
       ScreenDimensionsProvider,
       !skipRelay && RelayDefaultEnvProvider,
       Theme,

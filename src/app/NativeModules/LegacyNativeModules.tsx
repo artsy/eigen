@@ -1,8 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage"
-import { NativeState } from "app/store/NativeModel"
 import { PushAuthorizationStatus } from "app/system/notifications/getNotificationsPermissions"
 import { NativeModules as AllNativeModules, Platform } from "react-native"
 import { getLocales, getTimeZone } from "react-native-localize"
+import type { NativeState } from "app/store/NativeModel"
 import type { Image as RNCImage } from "react-native-image-crop-picker"
 
 const noop: any = (name: string) => () =>

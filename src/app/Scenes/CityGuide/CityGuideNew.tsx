@@ -97,6 +97,22 @@ const CityGuideNewWithCities: React.FC<CityGuideNewProps> = ({ citySlug: presele
     () => cities.find((option) => option.slug === initialCitySlug) ?? fallbackCity
   )
 
+  // The map's city picker saves its choice to the store while this screen waits underneath,
+  // so follow later changes to it. Only changes: on mount a city from the URL still wins.
+  const storedCitySlug = GlobalStore.useAppState(
+    (state) => state.userPrefs.previouslySelectedCitySlug
+  )
+  const [lastStoredCitySlug, setLastStoredCitySlug] = useState(storedCitySlug)
+
+  if (storedCitySlug !== lastStoredCitySlug) {
+    setLastStoredCitySlug(storedCitySlug)
+
+    const storedCity = cities.find((option) => option.slug === storedCitySlug)
+    if (storedCity && storedCity.slug !== city?.slug) {
+      setCity(storedCity)
+    }
+  }
+
   const environment = useRelayEnvironment()
   const [isRefreshing, setIsRefreshing] = useState(false)
   const forYou = useShowsForYou()

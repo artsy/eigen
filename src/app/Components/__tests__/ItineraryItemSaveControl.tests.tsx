@@ -111,14 +111,15 @@ describe("ItineraryItemSaveControl", () => {
       return { view, operation }
     }
 
-    // Fetching every city's itineraries and filtering here would miss the ones past the first
-    // page, and Done would then create a duplicate.
-    it("asks the server for that city's itineraries only", async () => {
+    it("lists itineraries from other cities too, without filtering by city", async () => {
       const { operation } = await openSheet([
         { internalID: "paris", title: "Paris trip", isCurated: false, stopsCount: 0 },
+        { internalID: "london", title: "London trip", isCurated: false, stopsCount: 0 },
       ])
 
-      expect(operation.request.variables).toMatchObject({ citySlug: "paris-france" })
+      expect(operation.request.variables).not.toHaveProperty("citySlug")
+      expect(await screen.findByText("Paris trip")).toBeOnTheScreen()
+      expect(screen.getByText("London trip")).toBeOnTheScreen()
     })
 
     it("adds to the city's existing itinerary on Done, rather than creating another", async () => {
@@ -205,9 +206,6 @@ describe("ItineraryItemSaveControl", () => {
         "AddToItinerarySheetQuery"
       )
     )
-    expect(view.env.mock.getMostRecentOperation().request.variables).toMatchObject({
-      citySlug: null,
-    })
     await view.mockResolveLastOperation({
       Me: () => ({
         itinerariesConnection: {

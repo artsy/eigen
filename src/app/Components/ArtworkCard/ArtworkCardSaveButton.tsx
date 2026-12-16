@@ -1,13 +1,12 @@
 import { Flex, Text, Touchable, useColor } from "@artsy/palette-mobile"
 import { ArtworkSaveIconWrapper } from "app/Components/ArtworkGrids/ArtworkSaveIconWrapper"
-import { FC } from "react"
 
 interface ArtworkCardSaveButtonProps {
   isSaved: boolean
   onPress: () => void
 }
 
-export const ArtworkCardSaveButton: FC<ArtworkCardSaveButtonProps> = ({ onPress, isSaved }) => {
+export const ArtworkCardSaveButton: React.FC<ArtworkCardSaveButtonProps> = ({ onPress, isSaved }) => {
   const color = useColor()
 
   return (

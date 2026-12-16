@@ -67,10 +67,9 @@ export const uploadFileToS3 = ({
         : file?.item,
     }
 
-    for (const key in data) {
+    for (const key of Object.keys(data) as Array<keyof typeof data>) {
       // eslint-disable-next-line no-prototype-builtins
       if (data.hasOwnProperty(key)) {
-        // @ts-expect-error STRICTNESS_MIGRATION --- 🚨 Unsafe legacy code 🚨 Please delete this and fix any type errors if you have time 🙏
         formData.append(key, data[key])
       }
     }

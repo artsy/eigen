@@ -1,13 +1,13 @@
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs"
 import { useNavigation } from "@react-navigation/native"
 import { RetryErrorBoundary } from "app/Components/RetryErrorBoundary"
-import { internal_navigationRef } from "app/Navigation/Navigation"
-import { AppModule } from "app/Navigation/routes"
-import { modules } from "app/Navigation/utils/modules"
+import { internal_navigationRef } from "app/Navigation/navigationRef"
+import { moduleDefinitions } from "app/Navigation/utils/moduleDefinitions"
 import { MotiView } from "moti"
 import { memo, useEffect } from "react"
 import { StyleProp, ViewStyle } from "react-native"
 import { useAnimatedStyle, useSharedValue } from "react-native-reanimated"
+import type { AppModule } from "app/Navigation/routes"
 
 export interface ScreenWrapperProps {
   readonly hidesBottomTabs?: boolean
@@ -31,7 +31,7 @@ export const ScreenWrapper: React.FC<React.PropsWithChildren<ScreenWrapperProps>
         const nextRoute = internal_navigationRef.current?.getCurrentRoute()?.name
 
         const nextRoutehidesBottomTabs = !!(
-          nextRoute && modules[nextRoute as AppModule]?.options?.hidesBottomTabs
+          nextRoute && moduleDefinitions[nextRoute as AppModule]?.options?.hidesBottomTabs
         )
 
         // We need to remove the bottom padding before leaving the screen

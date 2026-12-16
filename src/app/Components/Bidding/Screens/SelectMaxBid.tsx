@@ -1,5 +1,5 @@
 import { OwnerType } from "@artsy/cohesion"
-import { Button, Flex, useScreenDimensions } from "@artsy/palette-mobile"
+import { Button, Flex, Text, useScreenDimensions } from "@artsy/palette-mobile"
 import { NativeStackScreenProps } from "@react-navigation/native-stack"
 import { SelectMaxBidQuery } from "__generated__/SelectMaxBidQuery.graphql"
 import { SelectMaxBid_me$key } from "__generated__/SelectMaxBid_me.graphql"
@@ -7,14 +7,15 @@ import { SelectMaxBid_saleArtwork$key } from "__generated__/SelectMaxBid_saleArt
 import { BidFlowContextStore } from "app/Components/Bidding/Context/BidFlowContextProvider"
 import { NavigationHeader } from "app/Components/NavigationHeader"
 import { Select } from "app/Components/Select"
-import { BiddingNavigationStackParams } from "app/Navigation/AuthenticatedRoutes/BiddingNavigator"
 import { dismissModal } from "app/system/navigation/navigate"
 import { NoFallback, SpinnerFallback, withSuspense } from "app/utils/hooks/withSuspense"
 import { ProvideScreenTrackingWithCohesionSchema } from "app/utils/track"
 import { screen } from "app/utils/track/helpers"
 import { compact } from "lodash"
 import React, { useEffect, useMemo } from "react"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { graphql, useFragment, useLazyLoadQuery, useRefetchableFragment } from "react-relay"
+import type { BiddingNavigationStackParams } from "app/Navigation/AuthenticatedRoutes/BiddingNavigator"
 
 interface SelectMaxBidProps
   extends NativeStackScreenProps<BiddingNavigationStackParams, "SelectMaxBid"> {
@@ -23,6 +24,7 @@ interface SelectMaxBidProps
 }
 
 export const SelectMaxBid: React.FC<SelectMaxBidProps> = ({ me, saleArtwork, navigation }) => {
+  const { bottom } = useSafeAreaInsets()
   const setBids = BidFlowContextStore.useStoreActions((actions) => actions.setSaleArtworkIncrements)
   const setSelectedBidIndex = BidFlowContextStore.useStoreActions(
     (actions) => actions.setSelectedBidIndex
@@ -63,7 +65,7 @@ export const SelectMaxBid: React.FC<SelectMaxBidProps> = ({ me, saleArtwork, nav
   )
 
   return (
-    <Flex flex={1} mx={2}>
+    <Flex flex={1} mx={2} style={{ paddingBottom: bottom }} testID="select-max-bid-container">
       <Flex flexGrow={1} justifyContent="center">
         <Select
           testID="max-bid"
@@ -92,7 +94,19 @@ export const SelectMaxBidQueryRenderer = withSuspense<
     })
 
     if (!initialData || !initialData.artwork?.saleArtwork || !initialData.me) {
-      return null
+      // Never leave users on a blank, un-dismissable modal
+      return (
+        <>
+          <NavigationHeader useXButton onLeftButtonPress={() => dismissModal()}>
+            Place a max bid
+          </NavigationHeader>
+          <Flex flex={1} mx={2} justifyContent="center" testID="select-max-bid-unavailable">
+            <Text variant="sm-display" textAlign="center">
+              Bidding on this lot isn’t available right now.
+            </Text>
+          </Flex>
+        </>
+      )
     }
 
     return (

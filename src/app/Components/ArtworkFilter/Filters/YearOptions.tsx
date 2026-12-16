@@ -1,7 +1,6 @@
 import { Check, Flex, range, Separator, Text, useColor } from "@artsy/palette-mobile"
 import MultiSlider from "@ptomasroos/react-native-multi-slider"
 import { StackScreenProps } from "@react-navigation/stack"
-import { ArtworkFilterNavigationStack } from "app/Components/ArtworkFilter"
 import {
   aggregationForFilter,
   FilterData,
@@ -16,6 +15,7 @@ import { TouchableRow } from "app/Components/TouchableRow"
 import { useScreenDimensions } from "app/utils/hooks"
 import React, { useState } from "react"
 import Haptic from "react-native-haptic-feedback"
+import type { ArtworkFilterNavigationStack } from "app/Components/ArtworkFilter"
 
 type YearOptionsScreenProps = StackScreenProps<ArtworkFilterNavigationStack, "YearOptionsScreen">
 

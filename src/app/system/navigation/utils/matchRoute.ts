@@ -1,9 +1,9 @@
 import { parse } from "url"
-import { AppModule } from "app/Navigation/routes"
 import { getDomainMap } from "app/Navigation/utils/getDomainMap"
 import { unsafe__getEnvironment } from "app/store/GlobalStore"
 import { parse as parseQueryString } from "query-string"
 import { GraphQLTaggedNode } from "react-relay"
+import type { AppModule } from "app/Navigation/routes"
 
 export function matchRoute(
   url: string

@@ -1,6 +1,25 @@
 #!/usr/bin/env bash
-set -euxo pipefail
+set -euo pipefail
 
+# Downloads the latest Echo config into ios/Artsy/App/EchoNew.json. Runs on every `yarn install`.
+# echo.artsy.net can be slow or unreachable (it once failed main's macOS CI job), so each attempt
+# has a connect timeout and an overall time limit, and failed attempts are retried. The download
+# goes to a temporary file first, so a failure never leaves a truncated or empty EchoNew.json.
 
-curl https://echo.artsy.net/Echo.json > ios/Artsy/App/EchoNew.json
-npx prettier -w ios/Artsy/App/EchoNew.json
+ECHO_URL="https://echo.artsy.net/Echo.json"
+ECHO_FILE="ios/Artsy/App/EchoNew.json"
+TMP_FILE="$(mktemp)"
+trap 'rm -f "$TMP_FILE"' EXIT
+
+if curl --fail --silent --show-error --location \
+  --connect-timeout 15 --max-time 120 \
+  --retry 4 --retry-delay 5 --retry-all-errors \
+  --output "$TMP_FILE" "$ECHO_URL"; then
+  cat "$TMP_FILE" > "$ECHO_FILE"
+  npx prettier -w "$ECHO_FILE"
+elif [ -s "$ECHO_FILE" ]; then
+  echo "Couldn't download $ECHO_URL, keeping the existing $ECHO_FILE." >&2
+else
+  echo "Couldn't download $ECHO_URL, and there's no existing $ECHO_FILE to fall back on." >&2
+  exit 1
+fi

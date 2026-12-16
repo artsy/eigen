@@ -23,10 +23,10 @@ import React, { useMemo } from "react"
 import { TouchableOpacity } from "react-native"
 import { useTracking } from "react-tracking"
 import styled from "styled-components/native"
-import { ArtworkFilterNavigationStack } from "./ArtworkFilterNavigator"
 import { ArtworkFilterOptionCheckboxItem } from "./components/ArtworkFilterOptionCheckboxItem"
 import { ArtworkFilterOptionItem } from "./components/ArtworkFilterOptionItem"
 import { FilterConfigTypes, FilterDisplayConfig, FilterScreen } from "./types"
+import type { ArtworkFilterNavigationStack } from "./ArtworkFilterNavigator"
 
 export enum FilterModalMode {
   ArtistArtworks = "ArtistArtworks",

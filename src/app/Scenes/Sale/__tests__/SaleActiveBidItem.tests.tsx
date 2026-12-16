@@ -14,9 +14,7 @@ describe("SaleActiveBidItem", () => {
   const futureDate = () => DateTime.now().plus({ year: 1 }).toISO()
 
   const lotStanding = {
-    activeBid: {
-      isWinning: true,
-    },
+    isLeadingBidder: true,
     mostRecentBid: {
       maxBid: {
         display: "CHF 375",
@@ -76,9 +74,7 @@ describe("SaleActiveBidItem", () => {
 
     const highestBidLot = {
       ...lotStanding,
-      activeBid: {
-        isWinning: true,
-      },
+      isLeadingBidder: true,
     }
     const mockProps = {
       Me: () => ({
@@ -97,9 +93,7 @@ describe("SaleActiveBidItem", () => {
 
     const highestBidLot = {
       ...lotStanding,
-      activeBid: {
-        isWinning: true,
-      },
+      isLeadingBidder: true,
     }
     const mockProps = {
       Me: () => ({
@@ -112,13 +106,14 @@ describe("SaleActiveBidItem", () => {
     expect(screen.getAllByText("Highest bid")).toHaveLength(1)
   })
 
-  it("renders ReserveNotMet if the reserve has not been met", async () => {
+  it("renders ReserveNotMet if the user is the leading bidder but the reserve has not been met", async () => {
     await renderWithWrappers(<TestRenderer />)
 
     const reserveNotMetBidLot = {
       ...lotStanding,
+      isLeadingBidder: true,
       saleArtwork: {
-        reserveStatus: "ReserveNotMet",
+        reserveStatus: "reserve_not_met",
         counts: {
           bidderPositions: 1,
         },
@@ -136,6 +131,34 @@ describe("SaleActiveBidItem", () => {
     await resolveMostRecentRelayOperation(mockEnvironment, mockProps)
 
     expect(screen.getAllByText("Reserve not met")).toHaveLength(1)
+    expect(screen.queryByText("Outbid")).not.toBeOnTheScreen()
+  })
+
+  it("renders Outbid if the reserve has not been met and the user is not the leading bidder", async () => {
+    await renderWithWrappers(<TestRenderer />)
+
+    const outbidReserveNotMetLot = {
+      ...lotStanding,
+      isLeadingBidder: false,
+      saleArtwork: {
+        reserveStatus: "reserve_not_met",
+        counts: {
+          bidderPositions: 2,
+        },
+        currentBid: {
+          display: "CHF 375",
+        },
+      },
+    }
+    const mockProps = {
+      Me: () => ({
+        lotStandings: [outbidReserveNotMetLot],
+      }),
+    }
+
+    await resolveMostRecentRelayOperation(mockEnvironment, mockProps)
+
+    expect(screen.getAllByText("Outbid")).toHaveLength(1)
   })
 
   it("renders Outbid if the user has been outbid", async () => {
@@ -143,9 +166,7 @@ describe("SaleActiveBidItem", () => {
 
     const outbidBidLot = {
       ...lotStanding,
-      activeBid: {
-        isWinning: false,
-      },
+      isLeadingBidder: false,
     }
     const mockProps = {
       Me: () => ({

@@ -1,7 +1,7 @@
 import { Box, Flex, Image, Text, useColor } from "@artsy/palette-mobile"
-import { Fair } from "app/Scenes/CityGuide/utils/types"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { Dimensions } from "react-native"
+import type { Fair } from "app/Scenes/CityGuide/utils/types"
 
 const CARD_WIDTH_OFFSET = 50
 const CARD_HEIGHT = 310

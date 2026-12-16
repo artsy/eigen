@@ -1,7 +1,7 @@
 import { bucketCityResults } from "app/Scenes/CityGuide/utils/bucketCityResults"
-import { Fair, Show } from "app/Scenes/CityGuide/utils/types"
 import { CityFixture } from "app/__fixtures__/CityFixture"
 import { uniq } from "lodash"
+import type { Fair, Show } from "app/Scenes/CityGuide/utils/types"
 
 describe(bucketCityResults, () => {
   const results = bucketCityResults(

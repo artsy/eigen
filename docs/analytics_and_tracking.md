@@ -218,8 +218,7 @@ const { onViewableItemsChanged, viewabilityConfig } = useItemsImpressionsTrackin
 })
 ```
 
-`contextScreenOwnerType` defaults to `OwnerType.home`. That's right for a rail on the Home screen, which is why `HomeViewSectionArtworks.tsx` leaves it out. Pass it on any other screen, or every impression logs `context_screen: "home"`. The hook remembers which item ids it has tracked, so scrolling back never fires the same impression twice. It only fires while the `ARImpressionsTrackingHomeItemViews` feature flag is on.
-
+`contextScreenOwnerType` defaults to `OwnerType.home`. That's right for a rail on the Home screen, which is why `HomeViewSectionArtworks.tsx` leaves it out. Pass it on any other screen, or every impression logs `context_screen: "home"`. The hook remembers which item ids it has tracked, so scrolling back never fires the same impression twice.
 The hook lives in `Scenes/HomeView`, so the cross-scene import rule in [AGENTS.md](../AGENTS.md) keeps other scenes from importing it. `HomeViewSectionScreenArtworks.tsx` imports it from `Scenes/HomeViewSectionScreen` anyway, which is a known exception. Move the hook to `app/utils/hooks` before another scene uses it.
 
 > Under `__TEST__`, the hook tracks viewability with plain `useState` and `useEffect` instead of Reanimated, so a list can behave differently in a test than on device.

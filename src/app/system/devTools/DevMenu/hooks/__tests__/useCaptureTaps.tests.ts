@@ -1,5 +1,5 @@
 import { renderHook } from "@testing-library/react-native"
-import { internal_navigationRef } from "app/Navigation/Navigation"
+import { internal_navigationRef } from "app/Navigation/navigationRef"
 import { GlobalStore } from "app/store/GlobalStore"
 import { useCaptureTaps } from "app/system/devTools/DevMenu/hooks/useCaptureTaps"
 
@@ -9,7 +9,7 @@ jest.mock("app/store/GlobalStore", () => ({
   },
 }))
 
-jest.mock("app/Navigation/Navigation", () => ({
+jest.mock("app/Navigation/navigationRef", () => ({
   internal_navigationRef: {
     current: {
       navigate: jest.fn(),

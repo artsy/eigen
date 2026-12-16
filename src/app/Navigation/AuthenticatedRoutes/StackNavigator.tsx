@@ -3,12 +3,12 @@ import { DEFAULT_HIT_SLOP, THEMES, Touchable } from "@artsy/palette-mobile"
 import { createNativeStackNavigator } from "@react-navigation/native-stack"
 import { DEFAULT_SCREEN_ANIMATION_DURATION } from "app/Components/constants"
 import { ScreenWrapper } from "app/Navigation/AuthenticatedRoutes/ScreenWrapper"
-import { AuthenticatedRoutesParams } from "app/Navigation/AuthenticatedRoutes/Tabs"
-import { AppModule, ModuleDescriptor } from "app/Navigation/routes"
 import { isModalScreen } from "app/Navigation/utils/isModalScreen"
 import { goBack } from "app/system/navigation/navigate"
 import { defaultScreenOrientation } from "app/utils/screenOrientation"
 import { Platform } from "react-native"
+import type { AuthenticatedRoutesParams } from "app/Navigation/AuthenticatedRoutes/Tabs"
+import type { AppModule, ModuleDescriptor } from "app/Navigation/routes"
 
 export const StackNavigator = createNativeStackNavigator<AuthenticatedRoutesParams>()
 

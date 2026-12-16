@@ -37,17 +37,13 @@ export interface MapTab {
   getFairs: (buckets: BucketResults) => Fair[]
 }
 
-/** Interface for the current state of Relay queries/errors. */
-export interface RelayErrorState {
-  isRetrying: boolean
-  retry: () => void
-  error: Error
-}
-
 export interface FilterData {
   filter: string
   featureCollection: GeoJSON.FeatureCollection
 }
+
+/** Feature collections keyed by tab id (a tab may be missing until the buckets are built). */
+export type FeatureCollections = Partial<Record<string, FilterData>>
 
 /** Position of the City Guide bottom sheet drawer, shared between `CityGuideMap` and `CityGuideBottomSheet`. */
 export enum DrawerPosition {
