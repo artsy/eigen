@@ -106,7 +106,8 @@ const resaleSubmissionFor = (artworkID: string) => ({
   conditionPhotos: [],
   notes: null,
   condition: null,
-  hasCertificateOfAuthenticity: null,
+  // Answered, so tests that don’t touch the question can continue
+  hasCertificateOfAuthenticity: false,
   priceListed: null,
   phoneNumber: null,
   packaging: null,
@@ -365,6 +366,7 @@ describe("Sell", () => {
         id: "resaleSubmission-id-a2",
         condition: "GOOD",
         notes: "Signed on the back",
+        hasCertificateOfAuthenticity: false,
         priceListed: "3500",
         phoneNumber: "+12125550123",
         userAddressID: "address-2",
@@ -383,6 +385,19 @@ describe("Sell", () => {
       await saveChanges()
 
       expect(await resolveSave(view)).toMatchObject({ phoneNumber: "+1 (212) 555-0199" })
+    })
+
+    it("needs a certificate of authenticity answer when the submission has none", async () => {
+      const view = await renderEditListing({ hasCertificateOfAuthenticity: null })
+
+      expect(await screen.findByRole("radio", { name: /^Yes\./ })).not.toBeChecked()
+      expect(screen.getByRole("radio", { name: /^No\./ })).not.toBeChecked()
+      expect(screen.getByText("Save changes")).toBeDisabled()
+
+      await fireEvent.press(screen.getByRole("radio", { name: /^Yes\./ }))
+      await saveChanges()
+
+      expect(await resolveSave(view)).toMatchObject({ hasCertificateOfAuthenticity: true })
     })
 
     it("needs a phone number when the submission has none", async () => {
@@ -436,6 +451,7 @@ describe("Sell", () => {
         id: "resaleSubmission-id-a2",
         condition: "FAIR",
         notes: "Signed on the back",
+        hasCertificateOfAuthenticity: false,
         phoneNumber: "+12125550123",
         userAddressID: "address-2",
       })
@@ -517,6 +533,7 @@ describe("Sell", () => {
       id: "resaleSubmission-id-a2",
       condition: "GOOD",
       notes: "Signed on the back",
+      hasCertificateOfAuthenticity: false,
       priceListed: "3200",
     })
 
@@ -742,7 +759,9 @@ describe("Sell", () => {
     expect(screen.getByText("Estimated Value: US$2,800–3,600")).toBeOnTheScreen()
     expect(screen.getByText("US$2,800–3,600")).toBeOnTheScreen()
     expect(screen.getByText("Confirm Listing Price")).toBeDisabled()
-    expect(screen.queryByText(/Certificate of Authenticity/)).not.toBeOnTheScreen()
+    expect(
+      screen.getByText("Do you have a Certificate of Authenticity for the work?")
+    ).toBeOnTheScreen()
 
     await fireEvent.press(screen.getByRole("radio", { name: /^Excellent\./ }))
     await waitFor(() => expect(screen.getByRole("radio", { name: /^Excellent\./ })).toBeChecked())
@@ -757,6 +776,7 @@ describe("Sell", () => {
       id: "resaleSubmission-id-a2",
       condition: "EXCELLENT",
       notes: "Small tear at the corner",
+      hasCertificateOfAuthenticity: false,
       priceListed: "3200",
     })
     await resolveLocationStep(view, {
@@ -940,6 +960,7 @@ describe("Sell", () => {
         id: "resaleSubmission-id-b4",
         condition: "FAIR",
         notes: "Signed on the back",
+        hasCertificateOfAuthenticity: false,
       })
       await resolveLocationStep(view, { internalID: "id-b4", artistNames: "Artist C" })
       expect(await screen.findByText("Step 3 · Location & Contact")).toBeOnTheScreen()
@@ -968,6 +989,44 @@ describe("Sell", () => {
       })
     })
 
+    it("keeps Continue disabled until the certificate question is answered", async () => {
+      const view = await renderWithRelay(
+        activeWorkResolvers(
+          { internalID: "id-b4", artistNames: "Artist C" },
+          { hasCertificateOfAuthenticity: null }
+        ),
+        { resaleSubmissionID: "resaleSubmission-id-b4" }
+      )
+
+      await fireEvent.press(await screen.findByRole("radio", { name: /^Fair\./ }))
+      await waitFor(() => expect(screen.getByRole("radio", { name: /^Fair\./ })).toBeChecked())
+      expect(screen.getByText("Continue")).toBeDisabled()
+
+      await fireEvent.press(screen.getByRole("radio", { name: /^No\./ }))
+      await waitFor(() => expect(screen.getByText("Continue")).toBeEnabled())
+      await fireEvent.press(screen.getByText("Continue"))
+
+      expect(await resolveSave(view)).toMatchObject({ hasCertificateOfAuthenticity: false })
+    })
+
+    it("keeps Confirm Listing Price disabled until the certificate question is answered", async () => {
+      await renderWithRelay(
+        activeWorkResolvers(
+          { internalID: "id-a2", artistNames: "Artist A" },
+          { hasCertificateOfAuthenticity: null }
+        ),
+        { resaleSubmissionID: "resaleSubmission-id-a2" }
+      )
+
+      await fireEvent.press(await screen.findByRole("radio", { name: /^Excellent\./ }))
+      await fireEvent.changeText(screen.getByLabelText("Asking price"), "3200")
+      await waitFor(() => expect(screen.getByLabelText("Asking price")).toHaveDisplayValue("3,200"))
+      expect(screen.getByText("Confirm Listing Price")).toBeDisabled()
+
+      await fireEvent.press(screen.getByRole("radio", { name: /^Yes\./ }))
+      await waitFor(() => expect(screen.getByText("Confirm Listing Price")).toBeEnabled())
+    })
+
     it("sends empty notes when the field is blank", async () => {
       const view = await renderSell()
       await openAuctionConditionStep(view)
@@ -981,6 +1040,7 @@ describe("Sell", () => {
         id: "resaleSubmission-id-b4",
         condition: "FAIR",
         notes: "",
+        hasCertificateOfAuthenticity: false,
       })
     })
   })
@@ -1018,6 +1078,7 @@ describe("Sell", () => {
         id: "resaleSubmission-id-b4",
         condition: "FAIR",
         notes: "",
+        hasCertificateOfAuthenticity: false,
         externalImageUrls: ["https://s3.example.com/a.jpg", "https://s3.example.com/b.jpg"],
       })
       expect(getConvertedImageUrlFromS3).toHaveBeenCalledWith("file:///a.jpg")
@@ -1205,6 +1266,7 @@ describe("Sell", () => {
         id: "resaleSubmission-id-b4",
         condition: "FAIR",
         notes: "",
+        hasCertificateOfAuthenticity: false,
         externalImageUrls: ["https://s3.example.com/new.jpg"],
       })
       expect(getConvertedImageUrlFromS3).toHaveBeenCalledTimes(1)
@@ -1240,6 +1302,7 @@ describe("Sell", () => {
         id: "resaleSubmission-id-b4",
         condition: "FAIR",
         notes: "",
+        hasCertificateOfAuthenticity: false,
       })
     })
 
@@ -1310,6 +1373,7 @@ describe("Sell", () => {
         id: "resaleSubmission-id-b4",
         condition: "FAIR",
         notes: "",
+        hasCertificateOfAuthenticity: false,
         externalImageUrls: ["https://s3.example.com/b.jpg"],
       })
       expect(getConvertedImageUrlFromS3).toHaveBeenCalledTimes(1)
@@ -1343,6 +1407,7 @@ describe("Sell", () => {
         id: "resaleSubmission-id-b4",
         condition: "FAIR",
         notes: "",
+        hasCertificateOfAuthenticity: false,
       })
       expect(operationNames(view)).not.toContain("useDeleteResaleSubmissionImageMutation")
     })
@@ -1419,6 +1484,7 @@ describe("Sell", () => {
         id: "resaleSubmission-id-b4",
         condition: "FAIR",
         notes: "Signed on the back",
+        hasCertificateOfAuthenticity: false,
       })
     })
 

@@ -1,6 +1,7 @@
 import { Flex, Text } from "@artsy/palette-mobile"
 import { EditListingQuery } from "__generated__/EditListingQuery.graphql"
 import { useToast } from "app/Components/Toast/toastHook"
+import { SellCertificateQuestion } from "app/Scenes/Sell/Components/SellCertificateQuestion"
 import { SellConditionSection } from "app/Scenes/Sell/Components/SellConditionSection"
 import { SellContactFields } from "app/Scenes/Sell/Components/SellContactFields"
 import { SellFormLayout } from "app/Scenes/Sell/Components/SellFormLayout"
@@ -127,7 +128,7 @@ const EditListingForm: React.FC<{
   }, [saving, hasChanges, setEditStatus])
 
   const saveChanges = () => {
-    const { rating, askingPrice } = conditionAnswers
+    const { rating, askingPrice, hasCertificate } = conditionAnswers
     const { address, phoneNumber, packaging, packer, courierHandoff } = locationAnswers
 
     save(
@@ -135,6 +136,7 @@ const EditListingForm: React.FC<{
         id: resaleSubmission.internalID,
         condition: rating,
         notes: conditionAnswers.notes.trim(),
+        hasCertificateOfAuthenticity: hasCertificate,
         phoneNumber: phoneNumber.trim(),
         userAddressID: address?.internalID,
         ...(isMarketplace && { priceListed: askingPrice, packaging, packer, courierHandoff }),
@@ -164,6 +166,7 @@ const EditListingForm: React.FC<{
           />
         </Flex>
       )}
+      <SellCertificateQuestion />
 
       <Flex px={2} pt={4} pb={4} gap={2}>
         <Text variant="md" weight="medium">

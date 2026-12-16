@@ -19,7 +19,7 @@ const CERTIFICATE_OPTIONS: SellOption<CertificateAnswer>[] = [
 const toAnswer = (hasCertificate: boolean | null): CertificateAnswer | null =>
   hasCertificate === null ? null : hasCertificate ? "YES" : "NO"
 
-/** Step 2’s optional question for an auction work */
+/** Step 2’s certificate question. Gravity requires an answer before a work can sell. */
 export const SellCertificateQuestion: React.FC = () => {
   const hasCertificate = SellConditionStore.useStoreState((state) => state.hasCertificate)
   const setHasCertificate = SellConditionStore.useStoreActions(
