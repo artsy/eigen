@@ -45,4 +45,13 @@ describe("getValidTargetURL", () => {
     const result = await getValidTargetURL(originalUrl)
     expect(result).toEqual(redirectedUrl)
   })
+
+  it("follows a login redirect to the page it was going to", async () => {
+    const originalUrl = "https://click.artsy.net/redirect"
+    const loginUrl = "https://www.artsy.net/login?redirectTo=%2Fframed%2F2026%2Fstories"
+    fetchMock.mockResponseOnce("", { url: loginUrl })
+
+    const result = await getValidTargetURL(originalUrl)
+    expect(result).toEqual("https://www.artsy.net/framed/2026/stories")
+  })
 })
