@@ -1717,6 +1717,34 @@ describe("Sell", () => {
     )
   })
 
+  it("only closes the Sell flow on “View submission” when it opened from that listing", async () => {
+    const artwork = { internalID: "id-b4", artistNames: "Artist C", title: "Auction Work" }
+    const view = await renderWithRelay(activeWorkResolvers(artwork), {
+      resaleSubmissionID: "resaleSubmission-id-b4",
+    })
+    await screen.findByText("Step 2 · Condition")
+    await fireEvent.press(screen.getByRole("radio", { name: /^Fair\./ }))
+    await fireEvent.press(screen.getByText("Continue"))
+    await resolveSave(view)
+    await resolveLocationStep(view, artwork, { condition: { value: "VERY_GOOD" } })
+    await screen.findByText("Step 3 · Location & Contact")
+    await waitFor(() =>
+      expect(
+        within(screen.getByTestId("sell-selected-address")).getByText(/^401 Broadway/)
+      ).toBeOnTheScreen()
+    )
+    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "212 555 0199")
+    await waitFor(() => expect(screen.getByText("Submit for review")).toBeEnabled())
+    await fireEvent.press(screen.getByText("Submit for review"))
+    await resolveSave(view)
+    await screen.findByText("Submitted!")
+
+    await fireEvent.press(screen.getByText("View submission"))
+    expect(dismissModal).toHaveBeenCalledTimes(1)
+    expect(jest.mocked(dismissModal).mock.calls[0]).toEqual([])
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
   it("prefills the phone number saved on the submission", async () => {
     const view = await renderSell()
     await openAuctionConditionStep(view)

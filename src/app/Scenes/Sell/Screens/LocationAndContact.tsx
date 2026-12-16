@@ -136,6 +136,16 @@ const SubmittedConfirmation: React.FC<{
 }) => {
   const address = SellLocationStore.useStoreState((state) => state.address)
   const phoneNumber = SellLocationStore.useStoreState((state) => state.phoneNumber)
+  const openedFromListingID = SellFlowStore.useStoreState((state) => state.openedFromListingID)
+
+  const viewSubmission = () => {
+    // The listing underneath refreshes when the Sell flow unmounts, so it needs no second copy
+    if (openedFromListingID === resaleSubmissionID) {
+      dismissModal()
+      return
+    }
+    dismissModal(() => navigate(`/my-collection/resale-submissions/${resaleSubmissionID}`))
+  }
 
   return (
     <SellSubmittedBottomSheet
@@ -144,9 +154,7 @@ const SubmittedConfirmation: React.FC<{
       message={message}
       action={{
         label: actionLabel,
-        // The Sell flow is a modal, so it closes before the listing opens behind it
-        onPress: () =>
-          dismissModal(() => navigate(`/my-collection/resale-submissions/${resaleSubmissionID}`)),
+        onPress: viewSubmission,
       }}
       onDismiss={onDismiss}
     >
