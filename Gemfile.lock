@@ -194,7 +194,7 @@ GEM
       fastlane (>= 2.232.0)
       google-apis-firebaseappdistribution_v1 (>= 0.9.0)
       google-apis-firebaseappdistribution_v1alpha (>= 0.12.0)
-    fastlane-plugin-sentry (2.8.1)
+    fastlane-plugin-sentry (2.9.0)
       os (~> 1.1, >= 1.1.4)
     fastlane-sirp (1.1.0)
     ffi (1.17.2)
