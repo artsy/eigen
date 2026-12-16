@@ -49,24 +49,31 @@ export const ArticleSlideShowImage: React.FC<ArticleSlideShowImageProps> = ({ fi
   }
 
   return (
-    <Flex
-      flex={1}
-      justifyContent="center"
-      alignItems="center"
-      onLayout={handleLayout}
-      testID="image-container"
-    >
-      {viewSize.height === 0 || viewSize.width === 0 ? (
-        <Spinner />
-      ) : (
-        <Image
-          src={image}
-          width={size.width}
-          height={size.height}
-          resizeMode="contain"
-          testID="slide-image"
-        />
-      )}
+    <Flex flex={1} onLayout={handleLayout} testID="image-container">
+      {/* Absolutely positioned so the image never adds to the slide's height: a horizontal FlashList
+          only gives the slide a minimum height, so a tall image would push the caption (and its
+          "View Artwork" button) off the screen */}
+      <Flex
+        position="absolute"
+        top={0}
+        right={0}
+        bottom={0}
+        left={0}
+        justifyContent="center"
+        alignItems="center"
+      >
+        {viewSize.height === 0 || viewSize.width === 0 ? (
+          <Spinner />
+        ) : (
+          <Image
+            src={image}
+            width={size.width}
+            height={size.height}
+            resizeMode="contain"
+            testID="slide-image"
+          />
+        )}
+      </Flex>
     </Flex>
   )
 }
