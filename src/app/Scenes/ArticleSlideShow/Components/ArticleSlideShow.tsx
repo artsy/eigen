@@ -10,10 +10,15 @@ import { ArticleSlideShowImage } from "app/Scenes/ArticleSlideShow/Components/Ar
 import { goBack } from "app/system/navigation/navigate"
 import { compact } from "lodash"
 import { MotiView } from "moti"
-import { useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { graphql, useFragment } from "react-relay"
 
 const TITLE_MIN_HEIGHT = 140
+
+const VIEWABILITY_CONFIG = {
+  waitForInteraction: true,
+  itemVisiblePercentThreshold: 55,
+}
 
 interface ArticleSlideShowProps {
   coverId: string
@@ -38,20 +43,24 @@ export const ArticleSlideShow: React.FC<ArticleSlideShowProps> = ({ article, cov
     }
   })
 
-  const currentIndex = currentSlide ?? initialCursor
+  // Start at the first slide when the cover isn't in the list (e.g. opened without a coverId)
+  const initialIndex = Math.max(initialCursor, 0)
+  const currentIndex = currentSlide ?? initialIndex
   const currentFigure = figures[currentIndex]
+
+  // Keep this callback stable: it must not depend on state
+  const onViewableItemsChanged = useCallback(
+    ({ viewableItems }: { viewableItems: ViewToken<unknown>[] }) => {
+      const index = viewableItems[0]?.index
+      if (index !== null && index !== undefined) {
+        setCurrentSlide(index)
+      }
+    },
+    []
+  )
 
   if (!data) {
     return null
-  }
-
-  const onViewableItemsChanged = (info: { viewableItems: ViewToken<unknown>[] }) => {
-    if (info.viewableItems.length > 0) {
-      const index = info.viewableItems[0].index
-      if (!!index && currentSlide !== index) {
-        setCurrentSlide(index)
-      }
-    }
   }
 
   const title =
@@ -78,34 +87,40 @@ export const ArticleSlideShow: React.FC<ArticleSlideShowProps> = ({ article, cov
         </Touchable>
       </Flex>
 
-      <Flex flexDirection="row" flex={1}>
-        <FlashList
-          accessibilityLabel="Image and description rail"
-          data={figures}
-          horizontal
-          keyExtractor={({ id }) => `ArticleSlideShowItem-${id}`}
-          snapToInterval={width}
-          pagingEnabled
-          initialScrollIndex={currentIndex}
-          viewabilityConfig={{
-            waitForInteraction: true,
-            itemVisiblePercentThreshold: 55,
-          }}
-          onViewableItemsChanged={onViewableItemsChanged}
-          renderItem={({ item, index }) => {
-            return (
-              <Flex flex={1} width={width}>
-                <ArticleSlideShowImage figure={item} />
+      <FlashList
+        accessibilityLabel="Image and description rail"
+        // A horizontal FlashList doesn't take its parent's size on its own (no flex: 1)
+        style={{ flex: 1 }}
+        data={figures}
+        horizontal
+        pagingEnabled
+        // Without these, a quick swipe on Android carries the list past several slides
+        disableIntervalMomentum
+        decelerationRate="fast"
+        // On by default in FlashList v2, for lists that get items added at the top. Slides never do,
+        // and keeping it on makes the pager jump back to an earlier slide
+        maintainVisibleContentPosition={{ disabled: true }}
+        showsHorizontalScrollIndicator={false}
+        keyExtractor={({ id }) => `ArticleSlideShowItem-${id}`}
+        initialScrollIndex={initialIndex}
+        viewabilityConfig={VIEWABILITY_CONFIG}
+        onViewableItemsChanged={onViewableItemsChanged}
+        renderItem={({ item, index }) => {
+          // Horizontal cells are rows whose height is the list's height (minHeight). A slide with a
+          // width stretches to that height; don't add flex={1}: in a row its flexBasis: 0 overrides
+          // the width, so every slide measures 0 wide and they all render on top of each other
+          return (
+            <Flex width={width} testID="slideshow-slide">
+              <ArticleSlideShowImage figure={item} />
 
-                <Flex p={4} flexDirection="row" alignItems="center" justifyContent="space-between">
-                  <ArticleSlideShowCaption figure={item} />
-                  <Text>{`${index + 1} of ${figures.length}`}</Text>
-                </Flex>
+              <Flex p={4} flexDirection="row" alignItems="center" justifyContent="space-between">
+                <ArticleSlideShowCaption figure={item} />
+                <Text>{`${index + 1} of ${figures.length}`}</Text>
               </Flex>
-            )
-          }}
-        />
-      </Flex>
+            </Flex>
+          )
+        }}
+      />
     </Flex>
   )
 }

@@ -14,7 +14,12 @@ export const ArticleSlideShowCaption: React.FC<ArticleSlideShowCaptionProps> = (
 
   switch (data?.__typename) {
     case "Artwork":
-      return <ArticleSectionArtworkCaption artwork={data} showViewArtworkCTA />
+      return (
+        // Lets long artwork titles wrap instead of pushing the slide counter off the screen
+        <Flex flex={1} mr={2}>
+          <ArticleSectionArtworkCaption artwork={data} showViewArtworkCTA />
+        </Flex>
+      )
     case "ArticleImageSection":
       if (!data.caption) {
         return null

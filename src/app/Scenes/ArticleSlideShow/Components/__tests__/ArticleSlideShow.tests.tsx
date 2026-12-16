@@ -35,6 +35,32 @@ describe("ArticleSlideShow", () => {
 
     expect(screen.getByText("Test Title")).toBeOnTheScreen()
   })
+
+  it("sizes the list and gives every slide the screen width", async () => {
+    await renderWithRelay({ Article: () => article })
+
+    expect(screen.getByLabelText("Image and description rail")).toHaveStyle({ flex: 1 })
+
+    const slides = screen.getAllByTestId("slideshow-slide")
+    expect(slides.length).toBeGreaterThan(0)
+    slides.forEach((slide) => {
+      expect(slide).toHaveStyle({ width: 750 })
+      // flex={1} would set flexBasis: 0, which overrides the width in a horizontal FlashList cell
+      expect(slide).not.toHaveStyle({ flexBasis: 0 })
+    })
+  })
+
+  it("starts at the first slide when the cover isn't in the slideshow", async () => {
+    coverId = "unknown-image"
+    await renderWithRelay({
+      Article: () => ({
+        sections: [{ ...article.sections[1], title: "First Title" }, article.sections[0]],
+      }),
+    })
+
+    expect(screen.getByText("First Title")).toBeOnTheScreen()
+    expect(screen.getByText("1 of 2")).toBeOnTheScreen()
+  })
 })
 
 const article = {
