@@ -1,5 +1,5 @@
 import { OwnerType } from "@artsy/cohesion"
-import { Button, Flex, useScreenDimensions } from "@artsy/palette-mobile"
+import { Button, Flex, Text, useScreenDimensions } from "@artsy/palette-mobile"
 import { NativeStackScreenProps } from "@react-navigation/native-stack"
 import { SelectMaxBidQuery } from "__generated__/SelectMaxBidQuery.graphql"
 import { SelectMaxBid_me$key } from "__generated__/SelectMaxBid_me.graphql"
@@ -94,7 +94,19 @@ export const SelectMaxBidQueryRenderer = withSuspense<
     })
 
     if (!initialData || !initialData.artwork?.saleArtwork || !initialData.me) {
-      return null
+      // Never leave users on a blank, un-dismissable modal
+      return (
+        <>
+          <NavigationHeader useXButton onLeftButtonPress={() => dismissModal()}>
+            Place a max bid
+          </NavigationHeader>
+          <Flex flex={1} mx={2} justifyContent="center" testID="select-max-bid-unavailable">
+            <Text variant="sm-display" textAlign="center">
+              Bidding on this lot isn’t available right now.
+            </Text>
+          </Flex>
+        </>
+      )
     }
 
     return (
