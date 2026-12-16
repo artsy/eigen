@@ -127,7 +127,7 @@ describe("MyCollectionListing", () => {
   it("shows a rejected submission with its heading and no actions", async () => {
     await render({ state: "REJECTED", statusMessage: "Previously rejected", channel: null })
 
-    expect(await screen.findByText("Not able to sell yet")).toBeOnTheScreen()
+    expect(await screen.findByText("We can’t take this to auction yet")).toBeOnTheScreen()
     expect(screen.queryByText("Previously rejected")).not.toBeOnTheScreen()
     expect(screen.queryByText("Edit")).not.toBeOnTheScreen()
     expect(screen.queryByText("View listing")).not.toBeOnTheScreen()
@@ -138,7 +138,11 @@ describe("MyCollectionListing", () => {
   describe("headings", () => {
     it.each([
       ["ACCEPTED", "Finish your listing", "Add the remaining details to submit it."],
-      ["REJECTED", "Not able to sell yet", "We can’t help with this work yet."],
+      [
+        "REJECTED",
+        "We can’t take this to auction yet",
+        "Our auction specialists reviewed your submission and can’t include it in our current sales. We’ll let you know if that changes.",
+      ],
       ["CANCELED", "Listing no longer available", "This work is no longer listed for sale."],
     ] as const)(
       "shows the %s heading instead of the status message",
@@ -253,23 +257,32 @@ describe("MyCollectionListing", () => {
     it("hides them with the dev toggle off", async () => {
       await render(REJECTED)
 
-      expect(await screen.findByText("Not able to sell yet")).toBeOnTheScreen()
+      expect(await screen.findByText("We can’t take this to auction yet")).toBeOnTheScreen()
       expect(screen.queryByTestId("rejection-reasons")).not.toBeOnTheScreen()
     })
   })
 
-  it("shows Progress as not yet implemented on a live listing", async () => {
+  it("has no Progress section", async () => {
     await render()
 
-    expect(await screen.findByText("Progress")).toBeOnTheScreen()
-    expect(screen.getByText("Not yet implemented")).toBeOnTheScreen()
+    expect(await screen.findByText("View listing")).toBeOnTheScreen()
+    expect(screen.queryByText("Progress")).not.toBeOnTheScreen()
+    expect(screen.queryByText("Not yet implemented")).not.toBeOnTheScreen()
   })
 
-  it("leaves out Progress on a rejected submission", async () => {
+  it("goes back to My Collection from a rejected submission", async () => {
     await render({ state: "REJECTED", statusMessage: "Previously rejected", channel: null })
 
-    expect(await screen.findByText("Not able to sell yet")).toBeOnTheScreen()
-    expect(screen.queryByText("Progress")).not.toBeOnTheScreen()
+    await fireEvent.press(await screen.findByText("Back to My Collection"))
+
+    expect(goBack).toHaveBeenCalled()
+  })
+
+  it("offers no Back to My Collection button outside the rejected state", async () => {
+    await render()
+
+    expect(await screen.findByText("View listing")).toBeOnTheScreen()
+    expect(screen.queryByText("Back to My Collection")).not.toBeOnTheScreen()
   })
 
   it("leaves out Your submission when there are no details to show", async () => {
@@ -283,7 +296,7 @@ describe("MyCollectionListing", () => {
       userAddress: null,
     })
 
-    expect(await screen.findByText("Not able to sell yet")).toBeOnTheScreen()
+    expect(await screen.findByText("We can’t take this to auction yet")).toBeOnTheScreen()
     expect(screen.queryByText("Your submission")).not.toBeOnTheScreen()
   })
 

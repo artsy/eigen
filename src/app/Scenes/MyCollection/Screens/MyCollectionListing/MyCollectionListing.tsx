@@ -45,8 +45,9 @@ const HEADINGS: Partial<Record<ResaleSubmissionState, { title: string; message: 
     message: "Add the remaining details to submit it.",
   },
   REJECTED: {
-    title: "Not able to sell yet",
-    message: "We can’t help with this work yet.",
+    title: "We can’t take this to auction yet",
+    message:
+      "Our auction specialists reviewed your submission and can’t include it in our current sales. We’ll let you know if that changes.",
   },
   CANCELED: {
     title: "Listing no longer available",
@@ -64,9 +65,6 @@ const MARKETPLACE_ACCEPTED_HEADING = {
 }
 
 const NOT_IMPLEMENTED = "Not yet implemented"
-
-/** States still moving through the sale, which have progress to show */
-const IN_PROGRESS_STATES: ResaleSubmissionState[] = ["ACCEPTED", "AUCTION_REVIEW", "LISTED"]
 
 /** A grey bordered box for notes that sit apart from the listing’s details */
 const ListingCallout: React.FC<React.PropsWithChildren<{ testID?: string }>> = ({
@@ -172,7 +170,6 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
       : state === "ACCEPTED" && isMarketplace
         ? MARKETPLACE_ACCEPTED_HEADING
         : HEADINGS[state]
-  const showProgress = IN_PROGRESS_STATES.includes(state)
   const showRejectionReasons = useDevToggle("DTShowResaleRejectionReasons")
   const payout = priceListed?.major ? getListingPayout(priceListed.major) : null
   const photos = conditionPhotos.flatMap(({ internalID, url, largeUrl }) =>
@@ -239,6 +236,7 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
                 date={submittedArtwork?.date}
                 status={!heading && <ListingStatus state={state} statusMessage={statusMessage} />}
                 channel={channel}
+                channelAbove
               />
 
               {channel === "MARKETPLACE" && !!priceListed?.display && (
@@ -269,17 +267,6 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
                   </Text>
                 ))}
               </ListingCallout>
-            )}
-
-            {!!showProgress && (
-              <Flex gap={1}>
-                <Text variant="sm-display">Progress</Text>
-                <ListingCallout>
-                  <Text variant="xs" color="mono60">
-                    {NOT_IMPLEMENTED}
-                  </Text>
-                </ListingCallout>
-              </Flex>
             )}
 
             {!!hasSubmissionDetails && (
@@ -348,6 +335,12 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
               {state === "ACCEPTED" && !!isEditable && missingRequirements.length > 0 && (
                 <Button block haptic variant="fillSuccess" onPress={openSellFlow}>
                   {isMarketplace ? "Continue listing" : "Continue submission"}
+                </Button>
+              )}
+
+              {state === "REJECTED" && (
+                <Button block haptic onPress={() => goBack()}>
+                  Back to My Collection
                 </Button>
               )}
 

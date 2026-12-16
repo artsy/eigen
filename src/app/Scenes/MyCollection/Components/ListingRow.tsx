@@ -1,8 +1,10 @@
-import { Flex, Text } from "@artsy/palette-mobile"
+import { Button, Flex, Text } from "@artsy/palette-mobile"
 import { ListingRow_resaleSubmission$key } from "__generated__/ListingRow_resaleSubmission.graphql"
 import { SellArtworkPreview } from "app/Components/SellArtworkPreview/SellArtworkPreview"
 import { ListingStatus } from "app/Scenes/MyCollection/Components/ListingStatus"
 import { RouterLink } from "app/system/navigation/RouterLink"
+// eslint-disable-next-line no-restricted-imports
+import { navigate } from "app/system/navigation/navigate"
 import { graphql, useFragment } from "react-relay"
 
 const THUMBNAIL_SIZE = 102
@@ -13,7 +15,18 @@ interface ListingRowProps {
 
 export const ListingRow: React.FC<ListingRowProps> = ({ resaleSubmission }) => {
   const data = useFragment(fragment, resaleSubmission)
-  const { internalID, channel, priceListed, state, statusMessage, submittedArtwork } = data
+  const {
+    internalID,
+    channel,
+    isEditable,
+    missingRequirements,
+    priceListed,
+    state,
+    statusMessage,
+    submittedArtwork,
+  } = data
+
+  const canContinue = state === "ACCEPTED" && !!isEditable && missingRequirements.length > 0
 
   const askingPrice =
     channel === "MARKETPLACE" && priceListed?.display ? `${priceListed.display} asking price` : null
@@ -43,9 +56,26 @@ export const ListingRow: React.FC<ListingRowProps> = ({ resaleSubmission }) => {
                   {askingPrice}
                 </Text>
               )}
+
+              {!!canContinue && (
+                <Flex flexDirection="row" mt={0.5}>
+                  <Button
+                    size="small"
+                    haptic
+                    onPress={() =>
+                      navigate("/my-collection/sell", {
+                        passProps: { resaleSubmissionID: internalID },
+                      })
+                    }
+                  >
+                    Continue submission
+                  </Button>
+                </Flex>
+              )}
             </>
           }
           channel={channel}
+          channelAbove
         />
       </Flex>
     </RouterLink>
@@ -56,6 +86,8 @@ const fragment = graphql`
   fragment ListingRow_resaleSubmission on ResaleSubmission {
     internalID
     channel
+    isEditable
+    missingRequirements
     priceListed {
       display
     }

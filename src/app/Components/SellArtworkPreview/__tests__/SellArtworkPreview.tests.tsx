@@ -50,6 +50,16 @@ describe("SellArtworkPreview", () => {
     expect(tree.indexOf("Artsy Listing")).toBeGreaterThan(tree.indexOf("In review"))
   })
 
+  it("puts the channel above the artist with channelAbove", async () => {
+    await renderWithWrappers(
+      <SellArtworkPreview {...defaultProps} status="In review" channelAbove />
+    )
+
+    const tree = JSON.stringify(screen.toJSON())
+    expect(tree.indexOf("Artsy Listing")).toBeLessThan(tree.indexOf("Amoako Boafo"))
+    expect(screen.getAllByText("Artsy Listing")).toHaveLength(1)
+  })
+
   it("leaves out the channel when it is unknown", async () => {
     await renderWithWrappers(<SellArtworkPreview {...defaultProps} channel={null} />)
 
