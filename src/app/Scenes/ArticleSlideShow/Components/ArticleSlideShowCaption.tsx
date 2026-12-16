@@ -1,9 +1,8 @@
-import { Flex, Text } from "@artsy/palette-mobile"
+import { Flex, Text, useColor } from "@artsy/palette-mobile"
 import { ArticleSlideShowCaption_figure$key } from "__generated__/ArticleSlideShowCaption_figure.graphql"
 import { HTML } from "app/Components/HTML"
 import { ArticleSectionArtworkCaption } from "app/Scenes/Article/Components/Sections/ArticleSectionImageCollection/ArticleSectionArtworkCaption"
 import { graphql, useFragment } from "react-relay"
-import { color } from "styled-system"
 
 interface ArticleSlideShowCaptionProps {
   figure: ArticleSlideShowCaption_figure$key
@@ -11,6 +10,7 @@ interface ArticleSlideShowCaptionProps {
 
 export const ArticleSlideShowCaption: React.FC<ArticleSlideShowCaptionProps> = ({ figure }) => {
   const data = useFragment(fragment, figure)
+  const color = useColor()
 
   switch (data?.__typename) {
     case "Artwork":
