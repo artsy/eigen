@@ -33,6 +33,7 @@ import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 const IMAGE_WIDTH = 58
 const PHOTO_SIZE = 40
 const REMOVE_ERROR = "We couldn’t remove this listing. Please try again."
+const WITHDRAW_ERROR = "We couldn’t withdraw this submission. Please try again."
 /** The title and message at the top. States without one show `statusMessage` instead. */
 const HEADINGS: Partial<Record<ResaleSubmissionState, { title: string; message: string }>> = {
   AUCTION_REVIEW: {
@@ -40,7 +41,7 @@ const HEADINGS: Partial<Record<ResaleSubmissionState, { title: string; message: 
     message: "We’ll let you know if it’s selected for an upcoming sale.",
   },
   ACCEPTED: {
-    title: "Finish your listing",
+    title: "Finish your submission",
     message: "Add the remaining details to submit it.",
   },
   REJECTED: {
@@ -55,6 +56,11 @@ const HEADINGS: Partial<Record<ResaleSubmissionState, { title: string; message: 
     title: "Live on Artsy",
     message: "Buyers can buy at your asking price or make an offer.",
   },
+}
+
+const MARKETPLACE_ACCEPTED_HEADING = {
+  title: "Finish your listing",
+  message: "Add the remaining details to submit it.",
 }
 
 const NOT_IMPLEMENTED = "Not yet implemented"
@@ -158,9 +164,14 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
   const [viewedPhotoUrl, setViewedPhotoUrl] = useState<string | null>(null)
 
   const inReview = state === "AUCTION_REVIEW"
-  // “Finish your listing” only fits while answers are missing; a complete one shows its status
+  const isMarketplace = channel === "MARKETPLACE"
+  // “Finish your submission” only fits while answers are missing; a complete one shows its status
   const heading =
-    state === "ACCEPTED" && missingRequirements.length === 0 ? undefined : HEADINGS[state]
+    state === "ACCEPTED" && missingRequirements.length === 0
+      ? undefined
+      : state === "ACCEPTED" && isMarketplace
+        ? MARKETPLACE_ACCEPTED_HEADING
+        : HEADINGS[state]
   const showProgress = IN_PROGRESS_STATES.includes(state)
   const showRejectionReasons = useDevToggle("DTShowResaleRejectionReasons")
   const payout = priceListed?.major ? getListingPayout(priceListed.major) : null
@@ -194,7 +205,9 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
       })
       .catch(() => {
         setConfirming(false)
-        toast.show(REMOVE_ERROR, "bottom", { backgroundColor: "red100" })
+        toast.show(isMarketplace ? REMOVE_ERROR : WITHDRAW_ERROR, "bottom", {
+          backgroundColor: "red100",
+        })
       })
       .finally(() => setRemoving(false))
   }
@@ -334,7 +347,7 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
             <Flex gap={1}>
               {state === "ACCEPTED" && !!isEditable && missingRequirements.length > 0 && (
                 <Button block haptic variant="fillSuccess" onPress={openSellFlow}>
-                  Continue listing
+                  {isMarketplace ? "Continue listing" : "Continue submission"}
                 </Button>
               )}
 
@@ -352,7 +365,7 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
                     onPress={() => setConfirming(true)}
                   >
                     <Text variant="sm-display" underline>
-                      Remove listing
+                      {isMarketplace ? "Remove listing" : "Withdraw submission"}
                     </Text>
                   </Touchable>
                 </Flex>
@@ -367,6 +380,7 @@ export const MyCollectionListing: React.FC<MyCollectionListingProps> = ({
       {!!isCancelable && (
         <MyCollectionListingRemoveBottomSheet
           visible={confirming}
+          isMarketplace={isMarketplace}
           removing={removing}
           onConfirm={removeListing}
           onDismiss={() => setConfirming(false)}

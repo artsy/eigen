@@ -66,6 +66,9 @@ describe("SellCertificateQuestion", () => {
       await screen.findByText(/A Certificate of Authenticity \(COA\) is a document/)
     ).toBeOnTheScreen()
     expect(screen.getByText(/It typically includes the artist’s name/)).toBeOnTheScreen()
+    expect(
+      screen.getByText(/If you don’t have one, you can still sell the work\./)
+    ).toBeOnTheScreen()
 
     await fireEvent.press(screen.getByText("Got it"))
     await waitFor(() =>
