@@ -32561,6 +32561,11 @@ type PartnerList {
   publications: [PartnerListPublication!]
 
   """
+  How many viewing rooms this list has. Null if unknown.
+  """
+  publicationsCount: Int
+
+  """
   Whether this list's first viewing room is live. Null if no publication exists yet.
   """
   published: Boolean
