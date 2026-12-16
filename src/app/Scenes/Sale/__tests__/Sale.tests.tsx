@@ -83,6 +83,19 @@ describe("Sale", () => {
     )
   })
 
+  it("shows a not-found state instead of the skeleton when the sale doesn’t exist", async () => {
+    await renderWithWrappers(<TestRenderer />)
+
+    mockEnvironment.mock.resolveMostRecentOperation((operation) =>
+      MockPayloadGenerator.generate(operation, {
+        Query: () => ({ sale: null }),
+      })
+    )
+
+    expect(await screen.findByText("Auction not found")).toBeOnTheScreen()
+    expect(screen.getByText("Back")).toBeOnTheScreen()
+  })
+
   it("doesn't switch to live auction view when sale is closed", async () => {
     await renderWithWrappers(<TestRenderer />)
 
