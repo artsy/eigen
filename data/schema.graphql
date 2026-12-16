@@ -10461,6 +10461,10 @@ type CommerceBuyOrder implements CommerceOrder {
     thousand: String = ","
   ): String
   artsyTotalCents: Int
+
+  """
+  Private sales are retired. Only present on historical private sale orders.
+  """
   artworkDetails: String
   availablePaymentMethods: [CommercePaymentMethodEnum!]!
   bankAccountId: String
@@ -10487,6 +10491,10 @@ type CommerceBuyOrder implements CommerceOrder {
   ): String
   commissionFeeCents: Int
   commissionRate: Float
+
+  """
+  Private sales are retired. Only present on historical private sale orders.
+  """
   conditionsOfSale: String
   conversation: Conversation
   createdAt(
@@ -11526,6 +11534,10 @@ type CommerceOfferOrder implements CommerceOrder {
     thousand: String = ","
   ): String
   artsyTotalCents: Int
+
+  """
+  Private sales are retired. Only present on historical private sale orders.
+  """
   artworkDetails: String
   availablePaymentMethods: [CommercePaymentMethodEnum!]!
   awaitingResponseFrom: CommerceOrderParticipantEnum
@@ -11558,6 +11570,10 @@ type CommerceOfferOrder implements CommerceOrder {
   ): String
   commissionFeeCents: Int
   commissionRate: Float
+
+  """
+  Private sales are retired. Only present on historical private sale orders.
+  """
   conditionsOfSale: String
   conversation: Conversation
   createdAt(
@@ -11985,6 +12001,10 @@ interface CommerceOrder {
     thousand: String = ","
   ): String
   artsyTotalCents: Int
+
+  """
+  Private sales are retired. Only present on historical private sale orders.
+  """
   artworkDetails: String
   availablePaymentMethods: [CommercePaymentMethodEnum!]!
   bankAccountId: String
@@ -12011,6 +12031,10 @@ interface CommerceOrder {
   ): String
   commissionFeeCents: Int
   commissionRate: Float
+
+  """
+  Private sales are retired. Only present on historical private sale orders.
+  """
   conditionsOfSale: String
   createdAt(
     format: String
@@ -12379,7 +12403,7 @@ enum CommerceOrderSourceEnum {
   partner_offer
 
   """
-  The order was originated from a private sale
+  The order was originated from a private sale. Private sales are retired; kept for historical orders.
   """
   private_sale
 }
@@ -30189,6 +30213,10 @@ enum OrderSourceEnum {
   ARTWORK_PAGE
   INQUIRY
   PARTNER_OFFER
+
+  """
+  The order was originated from a private sale. Private sales are retired; kept for historical orders.
+  """
   PRIVATE_SALE
 }
 
