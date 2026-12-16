@@ -1,3 +1,4 @@
+import { captureException } from "@sentry/react-native"
 import { useUpdateResaleSubmissionConditionPhotosQuery } from "__generated__/useUpdateResaleSubmissionConditionPhotosQuery.graphql"
 import {
   useUpdateResaleSubmissionMutation,
@@ -8,6 +9,7 @@ import { SellConditionPhoto } from "app/Scenes/Sell/Components/SellConditionPhot
 import { useDeleteResaleSubmissionImage } from "app/Scenes/Sell/hooks/useDeleteResaleSubmissionImage"
 import { toSavedConditionPhotos } from "app/Scenes/Sell/utils/conditionPhotos"
 import { getConvertedImageUrlFromS3 } from "app/utils/getConvertedImageUrlFromS3"
+import { prepareImageForUpload } from "app/utils/prepareImageForUpload"
 import { useMutation } from "app/utils/useMutation"
 import { useRef, useState } from "react"
 import { fetchQuery, graphql, useRelayEnvironment } from "react-relay"
@@ -154,10 +156,16 @@ export const useSaveResaleSubmission = ({ onSaved, onPhotosReloaded }: SaveOptio
       .then((photoPaths) =>
         Promise.all(
           photoPaths.map((path) =>
-            getConvertedImageUrlFromS3(path).then((url) => {
-              countUploaded()
-              return url
-            })
+            prepareImageForUpload(path)
+              .catch((error) => {
+                captureException(error)
+                return path
+              })
+              .then(getConvertedImageUrlFromS3)
+              .then((url) => {
+                countUploaded()
+                return url
+              })
           )
         )
       )
