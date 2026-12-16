@@ -7,7 +7,7 @@ const JPEG_COMPRESS_QUALITY = 0.8
 /**
  * Re-encodes a picked photo as a JPEG no larger than `MAX_DIMENSION` on its long side.
  * `uploadFileToS3` labels every image `image/jpeg`, so a HEIC from the library would otherwise
- * reach S3 mislabeled, and a full-resolution photo is far more than image search needs.
+ * reach S3 mislabeled, and a full-resolution photo is far larger than any upload here needs.
  */
 export async function prepareImageForUpload(uri: string): Promise<string> {
   const { width, height } = await getImageSize(uri)

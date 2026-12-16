@@ -4,6 +4,7 @@ import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
 import { dismissModal, goBack, navigate } from "app/system/navigation/navigate"
 import { getConvertedImageUrlFromS3 } from "app/utils/getConvertedImageUrlFromS3"
 import { getLocationDetails, getLocationPredictions } from "app/utils/googleMaps"
+import { prepareImageForUpload } from "app/utils/prepareImageForUpload"
 import { refreshMyCollection } from "app/utils/refreshHelpers"
 import { showPhotoActionSheet } from "app/utils/requestPhotos"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
@@ -24,6 +25,9 @@ jest.mock("app/utils/getConvertedImageUrlFromS3", () => ({
 }))
 
 jest.mock("app/utils/requestPhotos", () => ({ showPhotoActionSheet: jest.fn() }))
+jest.mock("app/utils/prepareImageForUpload", () => ({
+  prepareImageForUpload: jest.fn((path: string) => Promise.resolve(path)),
+}))
 // PhoneInput checks numbers with a query of its own, which would take the place of the step’s
 // queries in the mock environment. A full US number passes.
 jest.mock("app/utils/validatePhoneNumber", () => ({
@@ -1137,6 +1141,24 @@ describe("Sell", () => {
       })
       expect(getConvertedImageUrlFromS3).toHaveBeenCalledWith("file:///a.jpg")
       expect(getConvertedImageUrlFromS3).toHaveBeenCalledWith("file:///b.jpg")
+    })
+
+    it("uploads a downscaled copy of each photo, or the original when that fails", async () => {
+      jest
+        .mocked(prepareImageForUpload)
+        .mockResolvedValueOnce("file:///a-small.jpg")
+        .mockRejectedValueOnce(new Error("unreadable"))
+      jest
+        .mocked(getConvertedImageUrlFromS3)
+        .mockImplementation(async (path) => `https://s3.example.com/${path.split("/").pop()}`)
+      const view = await renderSell()
+      await openStepWithPhotos(view)
+
+      await fireEvent.press(screen.getByText("Continue"))
+
+      expect(await resolveSave(view)).toMatchObject({
+        externalImageUrls: ["https://s3.example.com/a-small.jpg", "https://s3.example.com/b.jpg"],
+      })
     })
 
     it("stays on step 2 without saving when an upload fails", async () => {

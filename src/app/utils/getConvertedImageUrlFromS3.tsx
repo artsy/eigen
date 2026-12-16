@@ -16,10 +16,13 @@ export async function getConvertedImageUrlFromS3(
     name: convectionKey || "",
   })
   const bucket = assetCredentials.policyDocument.conditions.bucket
+  // The name ends up in the returned URL, so keep it URL-safe
+  const filename = (imagePath.split("/").pop() || "photo.jpg").replace(/[^\w.-]/g, "_")
   const s3 = await uploadFileToS3({
     filePath: imagePath,
     acl,
     assetCredentials,
+    filename,
     updateProgress: onProgress,
   })
   return `https://${bucket}.s3.amazonaws.com/${s3.key}`
