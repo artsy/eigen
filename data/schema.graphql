@@ -8628,6 +8628,7 @@ enum CRMActivityKind {
   INTEREST
   MEETING
   NOTE
+  PURCHASE
 }
 
 enum CRMActivitySort {
@@ -8736,6 +8737,11 @@ type CRMContact {
   The phone number, as entered
   """
   phone: String
+
+  """
+  How many purchases the contact has, voided ones left out. Use `crmPurchasesConnection` to list them.
+  """
+  purchasesCount: Int!
   status: CRMContactStatus
   updatedAt(
     format: String
@@ -9286,6 +9292,140 @@ enum CRMEmailIgnoreRuleKind {
   The pattern is found in the sender's address, ignoring case
   """
   SENDER_CONTAINS
+}
+
+"""
+A sale of an artwork to a CRM contact, logged by the gallery. Logging one does not change the artwork’s availability.
+"""
+type CRMPurchase {
+  """
+  Null if the artwork was deleted
+  """
+  artwork: Artwork
+  artworkID: String!
+  createdAt(
+    format: String
+
+    """
+    A tz database time zone, otherwise falls back to "X-TIMEZONE" header. See http://www.iana.org/time-zones, https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+    """
+    timezone: String
+  ): String
+  crmContactID: String!
+
+  """
+  ISO 4217 currency code the work sold in, e.g. USD
+  """
+  currency: String!
+
+  """
+  The edition of the artwork that was bought, if any
+  """
+  editionSetID: String
+
+  """
+  A globally unique ID.
+  """
+  id: ID!
+
+  """
+  A type-specific ID likely used as a database ID.
+  """
+  internalID: ID!
+
+  """
+  List price in minor units (e.g. cents) of `currency`
+  """
+  listPriceMinor: Float
+  notes: String
+  partnerID: String!
+
+  """
+  Sale price in minor units (e.g. cents) of `currency`
+  """
+  salePriceMinor: Float!
+
+  """
+  The internal ID of the partner user who made the sale
+  """
+  soldBy: String
+
+  """
+  Date of the sale, as YYYY-MM-DD
+  """
+  soldOn: String!
+  source: CRMPurchaseSource
+
+  """
+  Identifies the purchase in its source, e.g. an order ID. Null for manual purchases.
+  """
+  sourceID: String
+  updatedAt(
+    format: String
+
+    """
+    A tz database time zone, otherwise falls back to "X-TIMEZONE" header. See http://www.iana.org/time-zones, https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+    """
+    timezone: String
+  ): String
+
+  """
+  When the purchase was voided. Null if it counts.
+  """
+  voidedAt(
+    format: String
+
+    """
+    A tz database time zone, otherwise falls back to "X-TIMEZONE" header. See http://www.iana.org/time-zones, https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+    """
+    timezone: String
+  ): String
+}
+
+"""
+A connection to a list of items.
+"""
+type CRMPurchaseConnection {
+  """
+  A list of edges.
+  """
+  edges: [CRMPurchaseEdge]
+  pageCursors: PageCursors!
+
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+An edge in a connection.
+"""
+type CRMPurchaseEdge {
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+
+  """
+  The item at the end of the edge
+  """
+  node: CRMPurchase
+}
+
+enum CRMPurchaseSort {
+  SOLD_ON_ASC
+  SOLD_ON_DESC
+}
+
+"""
+Where a purchase came from
+"""
+enum CRMPurchaseSource {
+  IMPORT
+  MANUAL
+  ORDER
 }
 
 type CalculatedCost {
@@ -14373,6 +14513,65 @@ type CreateCRMEmailIgnoreRuleSuccess {
   crmEmailIgnoreRule: CRMEmailIgnoreRule
 }
 
+type CreateCRMPurchaseFailure {
+  mutationError: GravityMutationError
+}
+
+input CreateCRMPurchaseInput {
+  """
+  The internal ID of the partner’s artwork that was bought
+  """
+  artworkID: String!
+  clientMutationId: String
+  crmContactID: String!
+
+  """
+  ISO 4217 currency code the work sold in, e.g. USD
+  """
+  currency: String!
+
+  """
+  The edition of the artwork that was bought
+  """
+  editionSetID: String
+
+  """
+  List price in minor units (e.g. cents) of the currency
+  """
+  listPriceMinor: Float
+  notes: String
+
+  """
+  Sale price in minor units (e.g. cents) of the currency
+  """
+  salePriceMinor: Float!
+
+  """
+  Defaults to the current user if they belong to the partner. null leaves it unset.
+  """
+  soldBy: String
+
+  """
+  Date of the sale, as YYYY-MM-DD
+  """
+  soldOn: String!
+}
+
+type CreateCRMPurchasePayload {
+  clientMutationId: String
+
+  """
+  On success: the created purchase
+  """
+  crmPurchaseOrError: CreateCRMPurchaseResponseOrError
+}
+
+union CreateCRMPurchaseResponseOrError = CreateCRMPurchaseFailure | CreateCRMPurchaseSuccess
+
+type CreateCRMPurchaseSuccess {
+  crmPurchase: CRMPurchase
+}
+
 type CreateCanonicalArtistFailure {
   mutationError: GravityMutationError
 }
@@ -16772,6 +16971,34 @@ union DeleteCRMEmailIgnoreRuleResponseOrError =
 
 type DeleteCRMEmailIgnoreRuleSuccess {
   crmEmailIgnoreRule: CRMEmailIgnoreRule
+}
+
+type DeleteCRMPurchaseFailure {
+  mutationError: GravityMutationError
+}
+
+input DeleteCRMPurchaseInput {
+  clientMutationId: String
+
+  """
+  The internal ID of the purchase
+  """
+  id: String!
+}
+
+type DeleteCRMPurchasePayload {
+  clientMutationId: String
+
+  """
+  On success: the removed purchase
+  """
+  crmPurchaseOrError: DeleteCRMPurchaseResponseOrError
+}
+
+union DeleteCRMPurchaseResponseOrError = DeleteCRMPurchaseFailure | DeleteCRMPurchaseSuccess
+
+type DeleteCRMPurchaseSuccess {
+  crmPurchase: CRMPurchase
 }
 
 type DeleteCareerHighlightFailure {
@@ -27225,6 +27452,11 @@ type Mutation {
   createCRMEmailIgnoreRule(input: CreateCRMEmailIgnoreRuleInput!): CreateCRMEmailIgnoreRulePayload
 
   """
+  Log a purchase for a CRM contact. It also appears on the contact’s timeline. Does not change the artwork’s availability.
+  """
+  createCRMPurchase(input: CreateCRMPurchaseInput!): CreateCRMPurchasePayload
+
+  """
   Create a canonical artist
   """
   createCanonicalArtist(
@@ -27607,6 +27839,11 @@ type Mutation {
   Delete an email ignore rule.
   """
   deleteCRMEmailIgnoreRule(input: DeleteCRMEmailIgnoreRuleInput!): DeleteCRMEmailIgnoreRulePayload
+
+  """
+  Delete a purchase and its timeline entry. Does not change the artwork’s availability.
+  """
+  deleteCRMPurchase(input: DeleteCRMPurchaseInput!): DeleteCRMPurchasePayload
 
   """
   Delete an artist career highlight
@@ -28458,6 +28695,11 @@ type Mutation {
   Change a location. The primary can't be unset: make another location primary instead.
   """
   updateCRMContactLocation(input: UpdateCRMContactLocationInput!): UpdateCRMContactLocationPayload
+
+  """
+  Change a purchase and its timeline entry. Does not change the artwork’s availability.
+  """
+  updateCRMPurchase(input: UpdateCRMPurchaseInput!): UpdateCRMPurchasePayload
 
   """
   Updates Artist Career Highlight.
@@ -35107,6 +35349,41 @@ type Query {
     first: Int
     last: Int
   ): CRMEmailIgnoreRuleConnection
+
+  """
+  A purchase logged for a CRM contact
+  """
+  crmPurchase(
+    """
+    The internal ID of the purchase
+    """
+    id: String!
+  ): CRMPurchase
+
+  """
+  A connection of the purchases of a CRM contact
+  """
+  crmPurchasesConnection(
+    after: String
+
+    """
+    Only purchases of this artwork
+    """
+    artworkID: String
+    before: String
+
+    """
+    The internal ID of the CRM contact
+    """
+    crmContactID: String!
+    first: Int
+    last: Int
+
+    """
+    Defaults to SOLD_ON_DESC (newest first)
+    """
+    sort: CRMPurchaseSort
+  ): CRMPurchaseConnection
 
   """
   Curated Marketing Collections
@@ -42241,6 +42518,69 @@ type UpdateCRMContactSuccess {
   crmContact: CRMContact
 }
 
+type UpdateCRMPurchaseFailure {
+  mutationError: GravityMutationError
+}
+
+input UpdateCRMPurchaseInput {
+  """
+  The internal ID of the partner’s artwork that was bought
+  """
+  artworkID: String
+  clientMutationId: String
+
+  """
+  ISO 4217 currency code the work sold in, e.g. USD
+  """
+  currency: String
+
+  """
+  The edition of the artwork that was bought. null clears it.
+  """
+  editionSetID: String
+
+  """
+  The internal ID of the purchase
+  """
+  id: String!
+
+  """
+  List price in minor units (e.g. cents) of the currency. null clears it.
+  """
+  listPriceMinor: Float
+  notes: String
+
+  """
+  Sale price in minor units (e.g. cents) of the currency
+  """
+  salePriceMinor: Float
+
+  """
+  null clears it
+  """
+  soldBy: String
+
+  """
+  Date of the sale, as YYYY-MM-DD
+  """
+  soldOn: String
+}
+
+type UpdateCRMPurchasePayload {
+  clientMutationId: String
+
+  """
+  On success: the updated purchase
+  """
+  crmPurchaseOrError: UpdateCRMPurchaseResponseOrError
+}
+
+union UpdateCRMPurchaseResponseOrError = UpdateCRMPurchaseFailure | UpdateCRMPurchaseSuccess
+
+type UpdateCRMPurchaseSuccess {
+  crmPurchase: CRMPurchase
+}
+
 type UpdateCareerHighlightFailure {
   mutationError: GravityMutationError
 }
@@ -46445,6 +46785,41 @@ type Viewer {
     first: Int
     last: Int
   ): CRMEmailIgnoreRuleConnection
+
+  """
+  A purchase logged for a CRM contact
+  """
+  crmPurchase(
+    """
+    The internal ID of the purchase
+    """
+    id: String!
+  ): CRMPurchase
+
+  """
+  A connection of the purchases of a CRM contact
+  """
+  crmPurchasesConnection(
+    after: String
+
+    """
+    Only purchases of this artwork
+    """
+    artworkID: String
+    before: String
+
+    """
+    The internal ID of the CRM contact
+    """
+    crmContactID: String!
+    first: Int
+    last: Int
+
+    """
+    Defaults to SOLD_ON_DESC (newest first)
+    """
+    sort: CRMPurchaseSort
+  ): CRMPurchaseConnection
 
   """
   Curated Marketing Collections
