@@ -105,7 +105,6 @@ const ConditionForm: React.FC<{
 
   const channelKind = resaleSubmission.channel
   const isMarketplace = channelKind === "MARKETPLACE"
-  const isAuction = channelKind === "AUCTION"
   const canContinue = sellConditionSchema(channelKind).isValidSync(answers)
 
   const saveAndContinue = () => {
@@ -117,9 +116,8 @@ const ConditionForm: React.FC<{
         id: resaleSubmission.internalID,
         condition: rating,
         notes,
+        hasCertificateOfAuthenticity: hasCertificate,
         ...(isMarketplace && { priceListed: askingPrice }),
-        ...(isAuction &&
-          hasCertificate !== null && { hasCertificateOfAuthenticity: hasCertificate }),
       },
       store.getState
     )
@@ -141,8 +139,6 @@ const ConditionForm: React.FC<{
 
       <SellConditionSection photosDisabled={saving} />
 
-      {!!isAuction && <SellCertificateQuestion />}
-
       {!!isMarketplace && (
         <Flex px={2} pt={4}>
           <SellPriceSection
@@ -151,6 +147,8 @@ const ConditionForm: React.FC<{
           />
         </Flex>
       )}
+
+      <SellCertificateQuestion />
     </SellFormLayout>
   )
 }
