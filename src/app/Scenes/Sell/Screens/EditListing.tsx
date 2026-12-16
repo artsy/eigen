@@ -29,7 +29,8 @@ import { SpinnerFallback, withSuspense } from "app/utils/hooks/withSuspense"
 import { useEffect } from "react"
 import { graphql, useLazyLoadQuery } from "react-relay"
 
-const SAVED_MESSAGE = "Your listing has been updated."
+const MARKETPLACE_SAVED_MESSAGE = "Your listing has been updated."
+const AUCTION_SAVED_MESSAGE = "Your submission has been updated."
 
 type Me = NonNullable<EditListingQuery["response"]["me"]>
 type Artwork = NonNullable<NonNullable<Me["resaleSubmission"]>["submittedArtwork"]>
@@ -97,14 +98,14 @@ const EditListingForm: React.FC<{
   savedShipping: SavedShippingAnswers
 }> = ({ artwork, me, resaleSubmission, savedShipping }) => {
   const toast = useToast()
-  const setEditStatus = SellFlowStore.useStoreActions((actions) => actions.setEditStatus)
+  const { setEditStatus, setEditChannel } = SellFlowStore.useStoreActions((actions) => actions)
   const conditionAnswers = SellConditionStore.useStoreState((state) => state)
   const locationAnswers = SellLocationStore.useStoreState((state) => state)
   const { restoreSavedPhotos } = SellConditionStore.useStoreActions((actions) => actions)
   const conditionStore = SellConditionStore.useStore()
   const { save, saving, uploadProgress } = useSaveResaleSubmission({
     onSaved: () => {
-      toast.show(SAVED_MESSAGE, "bottom")
+      toast.show(isMarketplace ? MARKETPLACE_SAVED_MESSAGE : AUCTION_SAVED_MESSAGE, "bottom")
       dismissModal()
     },
     onPhotosReloaded: restoreSavedPhotos,
@@ -122,6 +123,10 @@ const EditListingForm: React.FC<{
     locationAnswers.packaging !== savedShipping.packaging ||
     locationAnswers.packer !== savedShipping.packer ||
     locationAnswers.courierHandoff !== savedShipping.courierHandoff
+
+  useEffect(() => {
+    setEditChannel(channelKind)
+  }, [channelKind, setEditChannel])
 
   useEffect(() => {
     setEditStatus({ saving, hasChanges })

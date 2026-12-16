@@ -35,7 +35,7 @@ export const SellCertificateInfoBottomSheet: React.FC<SellCertificateInfoBottomS
             <Text variant="sm" color="mono60">
               It typically includes the artist’s name, the title, year, medium and dimensions, and
               is often signed. Buyers value it as proof of provenance, so including it can help your
-              work sell. If you don’t have one, you can still list the work.
+              work sell. If you don’t have one, you can still sell the work.
             </Text>
           </Flex>
 

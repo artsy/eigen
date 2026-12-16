@@ -31,6 +31,7 @@ export const SellHeader: React.FC<SellHeaderProps> = ({ route, navigationRef }) 
   const isFirstScreen = !isWorksSummary && !navigationRef.canGoBack()
   const isEditing = route.name === "EditListing"
   const editStatus = SellFlowStore.useStoreState((state) => state.editStatus)
+  const isMarketplace = SellFlowStore.useStoreState((state) => state.editChannel) === "MARKETPLACE"
   // Only Step 1 holds no answers yet, so it’s the only first screen that closes without asking
   const closesWithoutAsking = isFirstScreen && route.name === "SelectWorks"
 
@@ -56,10 +57,14 @@ export const SellHeader: React.FC<SellHeaderProps> = ({ route, navigationRef }) 
         return
       }
 
-      Alert.alert("Leave without saving?", "Your changes to this listing won’t be saved.", [
-        { text: "Keep editing", style: "cancel" },
-        { text: "Leave", style: "destructive", onPress: () => dismissModal() },
-      ])
+      Alert.alert(
+        "Leave without saving?",
+        `Your changes to this ${isMarketplace ? "listing" : "submission"} won’t be saved.`,
+        [
+          { text: "Keep editing", style: "cancel" },
+          { text: "Leave", style: "destructive", onPress: () => dismissModal() },
+        ]
+      )
       return
     }
 
@@ -67,7 +72,7 @@ export const SellHeader: React.FC<SellHeaderProps> = ({ route, navigationRef }) 
       { text: "Keep going", style: "cancel" },
       { text: "Leave", style: "destructive", onPress: () => dismissModal() },
     ])
-  }, [isEditing, editStatus])
+  }, [isEditing, isMarketplace, editStatus])
 
   // Android back on a first screen skips the inner stack’s beforeRemove and closes the modal
   const handleHardwareBack = useCallback(() => {
@@ -84,7 +89,9 @@ export const SellHeader: React.FC<SellHeaderProps> = ({ route, navigationRef }) 
   return (
     <Flex bg="mono0" px={2} pb={1} gap={2} style={{ paddingTop: top + space(1) }}>
       <Flex flexDirection="row" justifyContent="center" alignItems="center" gap={1} px={4}>
-        <Text variant="sm-display">{isEditing ? "Edit listing" : "Sell"}</Text>
+        <Text variant="sm-display">
+          {isEditing ? (isMarketplace ? "Edit listing" : "Edit submission") : "Sell"}
+        </Text>
 
         {!isEditing && <SellBadge>Beta</SellBadge>}
 

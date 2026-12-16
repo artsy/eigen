@@ -378,6 +378,39 @@ describe("Sell", () => {
       expect(mockShowToast).toHaveBeenCalledWith("Your listing has been updated.", "bottom")
     })
 
+    describe("for an auction submission", () => {
+      const auction = { channel: "AUCTION", priceListed: null }
+
+      it("words the title and the saved toast as a submission", async () => {
+        const view = await renderEditListing(auction)
+
+        expect(await screen.findByText("Edit submission")).toBeOnTheScreen()
+        expect(screen.queryByText("Edit listing")).not.toBeOnTheScreen()
+
+        await fireEvent.press(await screen.findByRole("radio", { name: /^Fair\./ }))
+        await saveChanges()
+        await resolveSave(view)
+
+        await waitFor(() =>
+          expect(mockShowToast).toHaveBeenCalledWith("Your submission has been updated.", "bottom")
+        )
+      })
+
+      it("asks before closing with unsaved changes, in submission wording", async () => {
+        const alertSpy = jest.spyOn(Alert, "alert")
+        await renderEditListing(auction)
+
+        await fireEvent.press(await screen.findByRole("radio", { name: /^Fair\./ }))
+        await fireEvent.press(screen.getByLabelText("Close"))
+
+        expect(alertSpy).toHaveBeenCalledWith(
+          "Leave without saving?",
+          "Your changes to this submission won’t be saved.",
+          expect.any(Array)
+        )
+      })
+    })
+
     it("sends the phone number the seller types", async () => {
       const view = await renderEditListing()
 

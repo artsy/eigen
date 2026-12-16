@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react-native"
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native"
 import { MyCollectionListing_resaleSubmission$data } from "__generated__/MyCollectionListing_resaleSubmission.graphql"
 import { MyCollectionListingQueryRenderer } from "app/Scenes/MyCollection/Screens/MyCollectionListing/MyCollectionListing"
 import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
@@ -154,6 +154,83 @@ describe("MyCollectionListing", () => {
         expect(screen.queryByText("Status from Metaphysics")).not.toBeOnTheScreen()
       }
     )
+  })
+
+  describe("auction wording", () => {
+    const AUCTION_IN_PROGRESS = { ...MISSING_ANSWERS, channel: "AUCTION" } as const
+
+    it("says submission, not listing, for an auction submission in progress", async () => {
+      await render(AUCTION_IN_PROGRESS)
+
+      expect(await screen.findByText("Finish your submission")).toBeOnTheScreen()
+      expect(screen.getByText("Add the remaining details to submit it.")).toBeOnTheScreen()
+      expect(screen.getByText("Continue submission")).toBeOnTheScreen()
+      expect(
+        within(screen.getByTestId("remove-listing-button")).getByText("Withdraw submission")
+      ).toBeOnTheScreen()
+      expect(screen.queryByText("Finish your listing")).not.toBeOnTheScreen()
+      expect(screen.queryByText("Continue listing")).not.toBeOnTheScreen()
+    })
+
+    it("says submission when the channel is unknown", async () => {
+      await render({ ...MISSING_ANSWERS, channel: null })
+
+      expect(await screen.findByText("Finish your submission")).toBeOnTheScreen()
+      expect(
+        within(screen.getByTestId("remove-listing-button")).getByText("Withdraw submission")
+      ).toBeOnTheScreen()
+    })
+
+    it("keeps the listing wording for a marketplace listing in progress", async () => {
+      await render({ ...MISSING_ANSWERS, channel: "MARKETPLACE" })
+
+      expect(await screen.findByText("Finish your listing")).toBeOnTheScreen()
+      expect(screen.getByText("Continue listing")).toBeOnTheScreen()
+      expect(
+        within(screen.getByTestId("remove-listing-button")).getByText("Remove listing")
+      ).toBeOnTheScreen()
+      expect(screen.queryByText("Finish your submission")).not.toBeOnTheScreen()
+    })
+
+    it("asks to withdraw the submission", async () => {
+      const view = await render(AUCTION_IN_PROGRESS)
+
+      await fireEvent.press(await screen.findByTestId("remove-listing-button"))
+
+      expect(screen.getByText("Withdraw this submission?")).toBeOnTheScreen()
+      expect(
+        screen.getByText(
+          "The work stays in your collection. Our specialists won’t review it unless you submit it again."
+        )
+      ).toBeOnTheScreen()
+      expect(screen.getAllByText("Withdraw submission")).toHaveLength(2)
+      expect(screen.getByText("Keep submission")).toBeOnTheScreen()
+      expect(screen.queryByText("Remove this listing?")).not.toBeOnTheScreen()
+      expect(view.env.mock.getAllOperations()).toHaveLength(0)
+    })
+
+    it("tells the seller the submission couldn’t be withdrawn", async () => {
+      const view = await render(AUCTION_IN_PROGRESS)
+
+      await fireEvent.press(await screen.findByTestId("remove-listing-button"))
+      await fireEvent.press(screen.getByTestId("confirm-remove-listing-button"))
+      await view.mockResolveLastOperation({
+        CancelResaleSubmissionPayload: () => ({
+          resaleSubmissionOrError: {
+            __typename: "CancelResaleSubmissionFailure",
+            mutationError: { message: "Nope" },
+          },
+        }),
+      })
+
+      await waitFor(() =>
+        expect(mockShowToast).toHaveBeenCalledWith(
+          "We couldn’t withdraw this submission. Please try again.",
+          "bottom",
+          expect.objectContaining({ backgroundColor: "red100" })
+        )
+      )
+    })
   })
 
   describe("rejection reasons", () => {
@@ -398,11 +475,12 @@ describe("MyCollectionListing", () => {
     expect(screen.queryByText("Continue listing")).not.toBeOnTheScreen()
   })
 
-  it("shows the status, not “Finish your listing”, once nothing is missing", async () => {
+  it("shows the status, not the finish heading, once nothing is missing", async () => {
     await render({ ...IN_PROGRESS, statusMessage: "In progress" })
 
     expect(await screen.findByText("In progress")).toBeOnTheScreen()
     expect(screen.queryByText("Finish your listing")).not.toBeOnTheScreen()
+    expect(screen.queryByText("Finish your submission")).not.toBeOnTheScreen()
   })
 
   it("leaves out Continue listing when the submission can’t be edited", async () => {
