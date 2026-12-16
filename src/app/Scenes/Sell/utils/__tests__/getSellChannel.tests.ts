@@ -5,7 +5,7 @@ describe("getSellChannel", () => {
     expect(getSellChannel("MARKETPLACE")).toEqual({
       kind: "MARKETPLACE",
       name: "Artsy Listing",
-      actionLabel: "Start Listing",
+      actionLabel: "Start listing",
     })
   })
 
@@ -13,7 +13,7 @@ describe("getSellChannel", () => {
     expect(getSellChannel("AUCTION")).toEqual({
       kind: "AUCTION",
       name: "Artnet Auction",
-      actionLabel: "Start Submission",
+      actionLabel: "Start submission",
     })
   })
 })

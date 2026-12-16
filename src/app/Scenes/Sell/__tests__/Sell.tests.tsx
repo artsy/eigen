@@ -249,25 +249,28 @@ const resolveLocationStep = (view: SellView, artwork: ActiveArtwork, submission:
 
 const openAuctionConditionStep = async (view: SellView) => {
   await fireEvent.press(screen.getByTestId("artworkGridItem-Auction Work"))
-  await fireEvent.press(screen.getByText("Verify If Sellable"))
+  await fireEvent.press(screen.getByText("Verify if sellable"))
   await resolveVerify(view)
-  await fireEvent.press(await screen.findByText("Proceed to Listing"))
-  await fireEvent.press(await screen.findByText("Start Submission"))
+  await fireEvent.press(await screen.findByText("Continue"))
+  await fireEvent.press(await screen.findByText("Start submission"))
   await resolveActiveArtwork(view, { internalID: "id-b4", artistNames: "Artist C" })
   await screen.findByText("Step 2 · Condition")
 }
 
 const openWorksSummary = async (view: SellView) => {
   await fireEvent.press(screen.getByTestId("artworkGridItem-Sellable Work"))
-  await fireEvent.press(screen.getByText("Verify If Sellable"))
+  await fireEvent.press(screen.getByText("Verify if sellable"))
   await resolveVerify(view)
-  await fireEvent.press(await screen.findByText("Proceed to Listing"))
-  await screen.findByText("Start Listing")
+  await fireEvent.press(await screen.findByText("Continue"))
+  await screen.findByText("Start listing")
 }
 
 describe("Sell", () => {
   beforeEach(() => {
-    __globalStoreTestUtils__?.injectFeatureFlags({ AREnableSellMyCollectionArtwork: true })
+    __globalStoreTestUtils__?.injectFeatureFlags({
+      AREnableSellMyCollectionArtwork: true,
+      AREnableSellMarketplaceChannel: true,
+    })
   })
 
   afterEach(() => {
@@ -582,7 +585,7 @@ describe("Sell", () => {
   it("hides a work verified on an earlier visit when the flow opens again", async () => {
     const view = await renderSell()
     await fireEvent.press(screen.getByTestId("artworkGridItem-Sellable Work"))
-    await fireEvent.press(screen.getByText("Verify If Sellable"))
+    await fireEvent.press(screen.getByText("Verify if sellable"))
     await resolveVerify(view)
     await view.unmount()
 
@@ -603,14 +606,14 @@ describe("Sell", () => {
   it("keeps the verify button disabled until a work is selected", async () => {
     await renderSell()
 
-    expect(screen.getByText("Verify If Sellable")).toBeDisabled()
+    expect(screen.getByText("Verify if sellable")).toBeDisabled()
 
     await fireEvent.press(screen.getByTestId("artworkGridItem-Sellable Work"))
-    expect(screen.getByText("Verify If Sellable")).toBeEnabled()
+    expect(screen.getByText("Verify if sellable")).toBeEnabled()
     expect(navigate).not.toHaveBeenCalled()
 
     await fireEvent.press(screen.getByTestId("artworkGridItem-Sellable Work"))
-    expect(screen.getByText("Verify If Sellable")).toBeDisabled()
+    expect(screen.getByText("Verify if sellable")).toBeDisabled()
   })
 
   it("previews only the sellable works still ticked, each with its sales channel", async () => {
@@ -619,19 +622,44 @@ describe("Sell", () => {
     await fireEvent.press(screen.getByTestId("artworkGridItem-Sellable Work"))
     await fireEvent.press(screen.getByTestId("artworkGridItem-Unsellable Work"))
     await fireEvent.press(screen.getByTestId("artworkGridItem-Auction Work"))
-    await fireEvent.press(screen.getByText("Verify If Sellable"))
+    await fireEvent.press(screen.getByText("Verify if sellable"))
     expect(await resolveVerify(view)).toEqual(["id-a2", "id-c3", "id-b4"])
     expect(await screen.findByText("Not able to sell today")).toBeOnTheScreen()
 
     await fireEvent.press(await screen.findByRole("checkbox", { name: "Artist C, Auction Work" }))
-    await fireEvent.press(screen.getByText("Proceed to Listing"))
+    await fireEvent.press(screen.getByText("Continue"))
 
     expect(await screen.findByText("Artsy Listing")).toBeOnTheScreen()
     expect(screen.getByText("Artist A")).toBeOnTheScreen()
-    expect(screen.getByText("Start Listing")).toBeOnTheScreen()
+    expect(screen.getByText("Start listing")).toBeOnTheScreen()
     expect(screen.queryByText("Artist B")).not.toBeOnTheScreen()
     expect(screen.queryByText("Artist C")).not.toBeOnTheScreen()
-    expect(screen.queryByText("Start Submission")).not.toBeOnTheScreen()
+    expect(screen.queryByText("Start submission")).not.toBeOnTheScreen()
+  })
+
+  it("puts a marketplace work under “Not able to sell today” while the Artsy Listing channel is off", async () => {
+    __globalStoreTestUtils__?.injectFeatureFlags({ AREnableSellMarketplaceChannel: false })
+    const view = await renderSell()
+
+    await fireEvent.press(screen.getByTestId("artworkGridItem-Sellable Work"))
+    await fireEvent.press(screen.getByTestId("artworkGridItem-Auction Work"))
+    await fireEvent.press(screen.getByText("Verify if sellable"))
+    await resolveVerify(view)
+
+    expect(await screen.findByRole("checkbox", { name: "Artist C, Auction Work" })).toBeChecked()
+    expect(
+      screen.queryByRole("checkbox", { name: "Artist A, Sellable Work" })
+    ).not.toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByText("Not able to sell today"))
+    expect(screen.getAllByText("Sellable Work")).toHaveLength(2)
+
+    await fireEvent.press(screen.getByText("Continue"))
+
+    expect(await screen.findByText("Artnet Auction")).toBeOnTheScreen()
+    expect(screen.getByText("Start submission")).toBeOnTheScreen()
+    expect(screen.queryByText("Artsy Listing")).not.toBeOnTheScreen()
+    expect(screen.queryByLabelText("About sales channels")).not.toBeOnTheScreen()
   })
 
   it("unticks and reticks every sellable work with Select all", async () => {
@@ -639,7 +667,7 @@ describe("Sell", () => {
 
     await fireEvent.press(screen.getByTestId("artworkGridItem-Sellable Work"))
     await fireEvent.press(screen.getByTestId("artworkGridItem-Auction Work"))
-    await fireEvent.press(screen.getByText("Verify If Sellable"))
+    await fireEvent.press(screen.getByText("Verify if sellable"))
     await resolveVerify(view)
 
     const selectAll = await screen.findByRole("checkbox", { name: "Select all" })
@@ -648,11 +676,11 @@ describe("Sell", () => {
     await fireEvent.press(selectAll)
     expect(screen.getByRole("checkbox", { name: "Select all" })).not.toBeChecked()
     expect(screen.getByRole("checkbox", { name: "Artist A, Sellable Work" })).not.toBeChecked()
-    expect(screen.getByText("Proceed to Listing")).toBeDisabled()
+    expect(screen.getByText("Continue")).toBeDisabled()
 
     await fireEvent.press(screen.getByRole("checkbox", { name: "Select all" }))
     expect(screen.getByRole("checkbox", { name: "Artist A, Sellable Work" })).toBeChecked()
-    expect(screen.getByText("Proceed to Listing")).toBeEnabled()
+    expect(screen.getByText("Continue")).toBeEnabled()
   })
 
   it("sends a work only once, even when verified again", async () => {
@@ -661,10 +689,10 @@ describe("Sell", () => {
 
     await fireEvent.press(screen.getByLabelText("Go back"))
     await fireEvent.press(await screen.findByTestId("artworkGridItem-Auction Work"))
-    await fireEvent.press(screen.getByText("Verify If Sellable"))
+    await fireEvent.press(screen.getByText("Verify if sellable"))
 
     expect(await resolveVerify(view)).toEqual(["id-b4"])
-    expect(await screen.findByText("Proceed to Listing")).toBeOnTheScreen()
+    expect(await screen.findByText("Continue")).toBeOnTheScreen()
   })
 
   it("keeps the sheet closed when a work fails, then retries only that work", async () => {
@@ -672,7 +700,7 @@ describe("Sell", () => {
 
     await fireEvent.press(screen.getByTestId("artworkGridItem-Sellable Work"))
     await fireEvent.press(screen.getByTestId("artworkGridItem-Auction Work"))
-    await fireEvent.press(screen.getByText("Verify If Sellable"))
+    await fireEvent.press(screen.getByText("Verify if sellable"))
     await resolveVerify(view, ["id-b4"])
 
     await waitFor(() =>
@@ -682,20 +710,20 @@ describe("Sell", () => {
         expect.objectContaining({ backgroundColor: "red100" })
       )
     )
-    expect(screen.queryByText("Proceed to Listing")).not.toBeOnTheScreen()
+    expect(screen.queryByText("Continue")).not.toBeOnTheScreen()
 
     // The toast shows a moment before the button stops loading, and a loading button ignores presses
-    await waitFor(() => expect(screen.getByText("Verify If Sellable")).toBeVisible())
-    await fireEvent.press(screen.getByText("Verify If Sellable"))
+    await waitFor(() => expect(screen.getByText("Verify if sellable")).toBeVisible())
+    await fireEvent.press(screen.getByText("Verify if sellable"))
     expect(await resolveVerify(view)).toEqual(["id-b4"])
-    expect(await screen.findByText("Proceed to Listing")).toBeOnTheScreen()
+    expect(await screen.findByText("Continue")).toBeOnTheScreen()
   })
 
   it("shows an error when the request fails", async () => {
     const view = await renderSell()
 
     await fireEvent.press(screen.getByTestId("artworkGridItem-Sellable Work"))
-    await fireEvent.press(screen.getByText("Verify If Sellable"))
+    await fireEvent.press(screen.getByText("Verify if sellable"))
     await waitFor(() =>
       expect(operationNames(view)).toContain("useCreateResaleSubmissionsMutation")
     )
@@ -708,14 +736,14 @@ describe("Sell", () => {
         expect.objectContaining({ backgroundColor: "red100" })
       )
     )
-    expect(screen.getByText("Verify If Sellable")).toBeEnabled()
+    expect(screen.getByText("Verify if sellable")).toBeEnabled()
   })
 
   it("ignores taps on the grid while the works are being checked", async () => {
     const view = await renderSell()
 
     await fireEvent.press(screen.getByTestId("artworkGridItem-Sellable Work"))
-    await fireEvent.press(screen.getByText("Verify If Sellable"))
+    await fireEvent.press(screen.getByText("Verify if sellable"))
     await fireEvent.press(screen.getByTestId("artworkGridItem-Auction Work"))
 
     expect(await resolveVerify(view)).toEqual(["id-a2"])
@@ -730,7 +758,7 @@ describe("Sell", () => {
     expect(screen.getByLabelText("Step 1 of 3")).toBeOnTheScreen()
     expect(screen.getByText(/We reviewed demand for these works/)).toBeOnTheScreen()
 
-    await fireEvent.press(screen.getByText("Start Listing"))
+    await fireEvent.press(screen.getByText("Start listing"))
     await resolveActiveArtwork(view, {
       internalID: "id-a2",
       artistNames: "Artist A",
@@ -842,10 +870,10 @@ describe("Sell", () => {
   it("shows an error on step 2 when the submission is no longer accepted", async () => {
     const view = await renderSell()
     await fireEvent.press(screen.getByTestId("artworkGridItem-Auction Work"))
-    await fireEvent.press(screen.getByText("Verify If Sellable"))
+    await fireEvent.press(screen.getByText("Verify if sellable"))
     await resolveVerify(view)
-    await fireEvent.press(await screen.findByText("Proceed to Listing"))
-    await fireEvent.press(await screen.findByText("Start Submission"))
+    await fireEvent.press(await screen.findByText("Continue"))
+    await fireEvent.press(await screen.findByText("Start submission"))
 
     const artwork = { internalID: "id-b4", artistNames: "Artist C" }
     const resolvers = activeWorkResolvers(artwork)
@@ -880,7 +908,7 @@ describe("Sell", () => {
   describe("saving step 2", () => {
     const openPriceStep = async (view: SellView) => {
       await openWorksSummary(view)
-      await fireEvent.press(screen.getByText("Start Listing"))
+      await fireEvent.press(screen.getByText("Start listing"))
       await resolveActiveArtwork(view, { internalID: "id-a2", artistNames: "Artist A" })
       await fireEvent.press(await screen.findByRole("radio", { name: /^Excellent\./ }))
       await fireEvent.changeText(screen.getByLabelText("Asking price"), "3200")
@@ -1155,10 +1183,10 @@ describe("Sell", () => {
       submission: { notes?: string } = {}
     ) => {
       await fireEvent.press(screen.getByTestId("artworkGridItem-Auction Work"))
-      await fireEvent.press(screen.getByText("Verify If Sellable"))
+      await fireEvent.press(screen.getByText("Verify if sellable"))
       await resolveVerify(view)
-      await fireEvent.press(await screen.findByText("Proceed to Listing"))
-      await fireEvent.press(await screen.findByText("Start Submission"))
+      await fireEvent.press(await screen.findByText("Continue"))
+      await fireEvent.press(await screen.findByText("Start submission"))
       const resolvers = activeWorkResolvers({ internalID: "id-b4", artistNames: "Artist C" })
       await resolveWhenPending(view, "ConditionQuery", {
         ...resolvers,
@@ -1460,7 +1488,7 @@ describe("Sell", () => {
       expect(alertSpy).not.toHaveBeenCalled()
 
       // Step 2 opens again from the Relay store, which must hold the saved answers
-      await fireEvent.press(await screen.findByText("Start Submission"))
+      await fireEvent.press(await screen.findByText("Start submission"))
       expect(await screen.findByLabelText("Notes")).toHaveDisplayValue("Small tear")
       expect(screen.getByRole("radio", { name: /^Fair\./ })).toBeChecked()
     })
@@ -1472,7 +1500,7 @@ describe("Sell", () => {
 
       await fireEvent.press(screen.getByLabelText("Go back"))
 
-      expect(await screen.findByText("Start Submission")).toBeOnTheScreen()
+      expect(await screen.findByText("Start submission")).toBeOnTheScreen()
       expect(alertSpy).not.toHaveBeenCalledWith(
         "Go back to step 1?",
         expect.any(String),
@@ -1484,7 +1512,7 @@ describe("Sell", () => {
   it("stays on step 3 when the shipping options can’t be saved", async () => {
     const view = await renderSell()
     await openWorksSummary(view)
-    await fireEvent.press(screen.getByText("Start Listing"))
+    await fireEvent.press(screen.getByText("Start listing"))
     await resolveActiveArtwork(view, { internalID: "id-a2", artistNames: "Artist A" })
     await fireEvent.press(await screen.findByRole("radio", { name: /^Excellent\./ }))
     await fireEvent.changeText(screen.getByLabelText("Asking price"), "3200")
@@ -1736,7 +1764,7 @@ describe("Sell", () => {
     await openWorksSummary(view)
 
     await fireEvent.press(screen.getByLabelText("Go back"))
-    expect(await screen.findByText("Verify If Sellable")).toBeEnabled()
+    expect(await screen.findByText("Verify if sellable")).toBeEnabled()
     expect(dismissModal).not.toHaveBeenCalled()
 
     await fireEvent.press(screen.getByLabelText("Close"))
@@ -1750,16 +1778,16 @@ describe("Sell", () => {
     await openWorksSummary(view)
 
     await pressHardwareBack()
-    expect(await screen.findByText("Verify If Sellable")).toBeOnTheScreen()
+    expect(await screen.findByText("Verify if sellable")).toBeOnTheScreen()
 
-    await fireEvent.press(screen.getByText("Verify If Sellable"))
-    await fireEvent.press(await screen.findByText("Proceed to Listing"))
-    await fireEvent.press(await screen.findByText("Start Listing"))
+    await fireEvent.press(screen.getByText("Verify if sellable"))
+    await fireEvent.press(await screen.findByText("Continue"))
+    await fireEvent.press(await screen.findByText("Start listing"))
     await resolveActiveArtwork(view, { internalID: "id-a2", artistNames: "Artist A" })
     await screen.findByText("Step 2 · Condition & Price")
 
     await pressHardwareBack()
-    expect(await screen.findByText("Start Listing")).toBeOnTheScreen()
+    expect(await screen.findByText("Start listing")).toBeOnTheScreen()
     expect(dismissModal).not.toHaveBeenCalled()
   })
 
@@ -1804,7 +1832,7 @@ describe("Sell", () => {
 
     await act(() => buttons.find((button) => button.text === "Go back")?.onPress?.())
     // The submission is already in the Relay store, so step 2 opens without a new query
-    await fireEvent.press(await screen.findByText("Start Submission"))
+    await fireEvent.press(await screen.findByText("Start submission"))
 
     expect(await screen.findByRole("radio", { name: /^Fair\./ })).not.toBeChecked()
   })
