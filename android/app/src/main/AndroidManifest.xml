@@ -115,6 +115,7 @@
         <data android:pathPrefix="/fairs"/>
         <data android:pathPrefix="/favorites"/>
         <data android:pathPrefix="/feature"/>
+        <data android:pathPrefix="/framed"/>
         <data android:pathPrefix="/galleries"/>
         <data android:pathPrefix="/galleries-for-you"/>
         <data android:pathPrefix="/gallery"/>

@@ -1,4 +1,5 @@
 import { captureMessage } from "@sentry/react-native"
+import { unwrapLoginRedirect } from "app/utils/unwrapLoginRedirect"
 
 /**
  * This helper function is used to convert the href to a valid screen name that can be navigated to.
@@ -28,7 +29,7 @@ export const getValidTargetURL = async (url: string) => {
     }
 
     if (response?.url) {
-      targetURL = response.url
+      targetURL = unwrapLoginRedirect(response.url)
     }
   }
 
