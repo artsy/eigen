@@ -1,6 +1,6 @@
 ---
 name: pbrw-mobile-bug-sweep
-description: Triage eigen bugs on the PBRW Jira board (Applause and internal mobile QA reports), reproduce them on the local simulator and emulator, fix them and open draft PRs with before/after evidence, then move the Jira tickets. Use when the user asks to "sweep PBRW", "fix N PBRW bugs", "go through the Applause tickets", "fix 5 more", or names PBRW ticket keys to reproduce and fix.
+description: Triage eigen bugs on the PBRW Jira board (Applause and internal mobile QA reports), reproduce them on the local simulator and emulator, fix them and open draft PRs with before/after evidence, then move the Jira tickets. Use when the user asks to "sweep PBRW", "fix N PBRW bugs", "fix 5 more", or names PBRW ticket keys to reproduce and fix. For triage-only review of an Applause QA cycle, use review-applause-bugs instead.
 ---
 
 # PBRW Mobile Bug Sweep
