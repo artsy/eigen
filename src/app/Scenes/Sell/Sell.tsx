@@ -65,7 +65,12 @@ export const Sell: React.FC<SellProps> = ({ resaleSubmissionID, editing }) => {
   }
 
   return (
-    <SellFlowStore.Provider runtimeModel={{ activeResaleSubmissionID: resaleSubmissionID ?? null }}>
+    <SellFlowStore.Provider
+      runtimeModel={{
+        activeResaleSubmissionID: resaleSubmissionID ?? null,
+        openedFromListingID: resaleSubmissionID ?? null,
+      }}
+    >
       <SellNavigator initialRouteName={getInitialRouteName({ resaleSubmissionID, editing })} />
     </SellFlowStore.Provider>
   )
