@@ -90,6 +90,28 @@ describe(VanityURLPossibleRedirect, () => {
     expect(fetchMock.mock.calls[0][0]).toEqual("https://www.artsy.net/login?medium=painting")
   })
 
+  it("drops values that only resolve off-site after parser normalization", async () => {
+    fetchMockResponseOnce({ status: 200, url: "https://www.artsy.net/login" })
+
+    await renderWithWrappers(
+      <VanityURLPossibleRedirect
+        slug="login"
+        queryParams={{
+          // Values arrive URL-decoded (matchRoute decodes them). A URL parser strips the
+          // leading space / embedded tab before resolving, so each lands off artsy.net.
+          leadingSpace: " https://evil.example", // ?x=%20https://…
+          tabInPath: "/\t/evil.example", // ?x=/%09/evil.example  → //evil.example
+          // Absolute but same-origin: survives (a regex guard would have dropped it).
+          sameOrigin: "https://www.artsy.net/about",
+        }}
+      />
+    )
+
+    const probeURL = fetchMock.mock.calls[0][0] as string
+    expect(probeURL).not.toContain("evil.example")
+    expect(probeURL).toContain("sameOrigin=")
+  })
+
   it("re-appends a hash fragment rather than emitting it as a query param", async () => {
     fetchMockResponseOnce({ status: 200, url: "https://www.artsy.net/page" })
 

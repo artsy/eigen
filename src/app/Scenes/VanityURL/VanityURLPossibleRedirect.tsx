@@ -9,26 +9,31 @@ import { useEnvironment } from "app/utils/hooks/useEnvironment"
 import { stringify } from "query-string"
 import React, { useEffect, useState } from "react"
 import { Linking } from "react-native"
+import { URL } from "react-native-url-polyfill"
 
 function join(...parts: string[]) {
   return parts.map((s) => s.replace(/(^\/+|\/+$)/g, "")).join("/")
 }
 
 // The probe is a HEAD request to artsy.net carrying the user's `X-Access-Token`. A forwarded
-// param value that carries its own origin — an absolute URL (`https://…`, `javascript:…`) or a
-// protocol-relative host (`//evil.com`, `/\evil.com`) — is the only thing that could steer Force
-// into redirecting that token-bearing request off artsy.net. We never forward those. Plain values
-// (`painting`) and same-site paths (`redirectTo=/framed/2026`) are safe and pass through.
-function carriesOrigin(value: string) {
-  const normalized = value.replace(/\\/g, "/")
-  return /^[a-z][a-z0-9+.-]*:/i.test(normalized) || normalized.startsWith("//")
+// param value that resolves to another origin is the only thing that could steer Force into
+// redirecting that token-bearing request off-site, so we never forward those. We resolve each
+// value with a real URL parser rather than pattern-matching: parsers strip leading/embedded
+// whitespace, tabs and newlines and normalise backslashes before resolving, so values like
+// " https://evil", "/\tevil" or "ht\ttps://evil" look inert to a regex but still land off-site.
+function staysOnSite(value: string, webURL: string) {
+  try {
+    return new URL(value, webURL).origin === new URL(webURL).origin
+  } catch {
+    return false
+  }
 }
 
-function sanitizeQueryParams(params: Record<string, unknown>) {
+function sanitizeQueryParams(params: Record<string, unknown>, webURL: string) {
   return Object.fromEntries(
     Object.entries(params).filter(([, value]) => {
       const values = Array.isArray(value) ? value : [value]
-      return !values.some((v) => typeof v === "string" && carriesOrigin(v))
+      return values.every((v) => typeof v !== "string" || staysOnSite(v, webURL))
     })
   )
 }
@@ -38,7 +43,7 @@ function sanitizeQueryParams(params: Record<string, unknown>) {
 // `matchRoute` folds the hash into `queryParams`, so lift it back out before stringifying.
 function buildResolvedURL(webURL: string, slug: string, queryParams?: Record<string, unknown>) {
   const { hashFragment, ...rest } = queryParams ?? {}
-  const query = stringify(sanitizeQueryParams(rest), { arrayFormat: "index" })
+  const query = stringify(sanitizeQueryParams(rest, webURL), { arrayFormat: "index" })
   const hash = typeof hashFragment === "string" ? `#${hashFragment}` : ""
 
   return join(webURL, slug) + (query ? `?${query}` : "") + hash
