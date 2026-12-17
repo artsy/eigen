@@ -37,7 +37,7 @@ jobs:
   detect-native-changes:
     docker:
       # Same image as the node jobs in continue_config.yml, so it's usually already on the host.
-      - image: cimg/node:24.6.0
+      - image: cimg/node:24.24.0
     resource_class: small
     steps:
       # Only the native manifests are needed here: skip downloading the history's file contents.
