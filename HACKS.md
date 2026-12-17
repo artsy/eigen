@@ -111,29 +111,18 @@ Flipper is gone, but we still can't use `use_frameworks! :linkage => :static` gl
 
 As the iOS pod count decreases, the build time penalty becomes more acceptable and this should be revisited. Alternatively, this could be managed via the `expo-build-properties` plugin (`useFrameworks: "static"` in app.json) rather than a manual Podfile entry. Removing this hack would also allow removing the Braze prebuilt-static podspec hack.
 
-## Custom lane google_play_track_rollout_percentages in fastlane dir + associated monkey patches in Fastfile
+## badge gem colorspace monkey patch (fastlane/monkey_patches/badge_colorspace_fix.rb)
 
 #### When can we remove this:
 
-When this pr is accepted upstream or another way to fetch this data is supported by fastlane:
-https://github.com/fastlane/fastlane/pull/22029
+When the `badge` gem adds an sRGB colorspace to its `composite` call. Still missing as of `badge@0.13.2`
+(the latest published) — there is no upstream PR for this yet, we should open one.
 
 #### Explanation/Context:
 
-This info is needed to automate our android rollout but not currently supported by fastlane.
-
-## Custom supply command and associated patches in fastlane dir and Fastfile
-
-#### When can we remove this:
-
-When this pr is accepted upstream or another way to promote historical builds is supported by fastlane:
-https://github.com/fastlane/fastlane/pull/22025
-
-#### Explanation/Context:
-
-We want to be able to promote past android builds to prod because we are creating betas often and a release candidate may not be
-the latest. The developer APIs for google play only return the latest release and fastlane verifies that a release exists before allowing
-promotion. We added custom logic to work around this.
+`Badge::Runner#composite` (used by `fastlane-plugin-badge` to overlay the beta/alpha ribbon on the app icon)
+doesn't pin a colorspace, so ImageMagick can composite in the icon's own profile and shift the overlay's
+colors. The patch re-opens the method to add `c.colorspace 'sRGB'`.
 
 ## Patch for react-native-keys
 
