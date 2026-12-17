@@ -65,7 +65,7 @@ Expect roughly 3–5 minutes per reproduction, and 5–15 minutes per fix, depen
 
 - Draft PRs on branches named `<your-gh-handle>/PBRW-<N>-<slug>`, each with a description, the root cause, a regression test and before/after videos.
 - Jira tickets assigned to you, moved to In Review with a comment linking the PR.
-- Evidence files in `~/Artsy/pbrw-evidence/` (`pbrw<N>_before.mp4`, `pbrw<N>_after.mp4`).
+- Evidence files in `~/Artsy/pbrw-evidence/` (`pbrw<N>_<ios|android>_before.<ext>`, `pbrw<N>_<ios|android>_after.<ext>`).
 - A summary table at the end, including anything left behind (test data on staging, dev toggles it changed).
 
 ## How it keeps costs down

@@ -11,7 +11,7 @@ You do the reading for a PBRW bug sweep that would otherwise fill the orchestrat
 - Brief: how many tickets, or specific keys; the user's accountId. With specific keys, fetch exactly those and never drop one (see SKILL.md step 1).
 - Do steps 1.1–1.3: the query, dropping by title, fetching descriptions for about twice as many tickets as needed, and the already-being-worked-on check.
 - Create the ledger with the batch-level header, including the dropped tickets and why. Add a `## Candidates` list: key, title, platform, Applause or internal QA, the Notion card or video link, and one line on why it's promising.
-- Add a `## Jira write plan` section following SKILL.md's "What triage writes back to Jira" table: one entry per shortlisted or dropped ticket you read, with `PICK` / `LATER` / `SKIP`, the labels to add and the full comment text, if any. Mark the top N candidates `PICK` and the rest `LATER`; the orchestrator may change this after the user reviews it.
+- Add a `## Jira write plan` section following SKILL.md's "What triage writes back to Jira" table: one entry per shortlisted or dropped ticket you read, with `PICK` / `LATER` / `SKIP`, the labels to add and the full comment text, if any. Mark the top N candidates `PICK` and the rest `LATER`; the orchestrator shows the plan to the user and has `pbrw-jira` apply it without waiting for approval.
 - Return under ~25 lines: one line per ticket, ranked: `PICK|LATER|SKIP  key  platform  title  → labels (+ comment)`. Then a count of title-only drops by reason.
 
 ## BRIEFS

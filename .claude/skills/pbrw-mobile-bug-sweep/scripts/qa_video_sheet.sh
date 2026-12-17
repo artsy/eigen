@@ -9,7 +9,7 @@ url="$1"; out="$2"; frames="${3:-16}"
 mkdir -p "$out"
 curl -sfL -o "$out/qa.mp4" "$url" || { echo "download failed (expired or needs login?)" >&2; exit 1; }
 dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$out/qa.mp4")
-fps=$(python3 -c "print(max(0.2, round($frames / max($dur, 0.1), 3)))")
+fps=$(python3 -c "print(max(0.0001, round($frames / max($dur, 0.1), 4)))")
 rows=$(( (frames + 7) / 8 ))
 ffmpeg -v error -y -i "$out/qa.mp4" -vf "fps=$fps,scale=200:-2,tile=8x$rows" -frames:v 1 "$out/sheet.png"
 echo "duration ${dur}s, $fps fps sampled → $out/sheet.png (read left-to-right, top-to-bottom)"

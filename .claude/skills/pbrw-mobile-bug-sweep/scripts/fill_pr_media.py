@@ -46,7 +46,7 @@ def edit(url, body, attach=()):
 
 url, body = view(pr)
 
-CELL = re.compile(r"_(?:video|screenshot|image)s?: (.*?)_(?= \||$)", re.M)
+CELL = re.compile(r"_((?:video|screenshot|image)s?): (.*?)_(?= \||<br>|$)", re.M)
 PART = re.compile(r"^(pbrw\d+[A-Za-z0-9_]*\.(?:mp4|mov|png|jpe?g|gif))(?: \((.*)\))?$")
 TOKEN = "media:"  # link text that marks this script's links for the second pass
 files = []
@@ -54,7 +54,8 @@ files = []
 
 def to_links(m):
     out, changed = [], False
-    for part in [p.strip() for p in re.split(r" \+ (?=pbrw)", m.group(1))]:
+    kind = m.group(1)
+    for part in [p.strip() for p in re.split(r" \+ (?=pbrw)", m.group(2))]:
         pm = PART.match(part)
         if pm and os.path.isfile(os.path.join(media_dir, pm.group(1))):
             name = pm.group(1)
@@ -63,7 +64,7 @@ def to_links(m):
             out.append(f"[{TOKEN}{name}](./{name}){cap}")
             changed = True
         else:
-            out.append(f"_{part}_")
+            out.append(f"_{kind}: {part}_")  # keep the prefix so a rerun finds it
     return "<br>".join(out) if changed else m.group(0)
 
 
@@ -71,25 +72,31 @@ linked = CELL.sub(to_links, body)
 if not files:
     sys.exit(f"{url}: no placeholder names a file in {media_dir}")
 files = list(dict.fromkeys(files))
-upload_rc = edit(url, linked, files)
+if edit(url, linked, files) != 0:
+    sys.exit(f"{url}: upload edit failed; 0/{len(files)} files uploaded, the body is unchanged")
 
 # Second pass: uploaded links -> sized tags; links gh couldn't upload -> back to placeholder text.
 _, uploaded = view(url)
 LINK = re.compile(r"\[" + re.escape(TOKEN) + r"([^\]]+)\]\(([^)\s]+)\)")
 
 
+done = set()
+
+
 def to_tag(m):
     name, src = m.group(1), m.group(2)
+    is_video = name.endswith((".mp4", ".mov"))
     if not src.startswith("https://"):
-        return f"_{name}_"
-    if name.endswith((".mp4", ".mov")):
+        return f"_{'video' if is_video else 'screenshot'}: {name}_"  # a placeholder a rerun picks up
+    done.add(name)
+    if is_video:
         return f'<video src="{src}" width="260"></video>'
     return f'<img src="{src}" width="260" />'
 
 
 final = LINK.sub(to_tag, uploaded)
-failed = [n for n in files if f"_{n}_" in final]
+failed = [n for n in files if n not in done]
 if edit(url, final) != 0:
     sys.exit(f"{url}: second edit failed; the body still has [{TOKEN}...] links")
 print(f"{url}: {len(files) - len(failed)}/{len(files)} files uploaded" + (f"; failed: {', '.join(failed)}" if failed else ""))
-sys.exit(1 if failed or upload_rc else 0)
+sys.exit(1 if failed else 0)
