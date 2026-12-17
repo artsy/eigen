@@ -10,7 +10,7 @@ setup: true
 # stand-in then reports the required status check.
 
 orbs:
-  continuation: circleci/continuation@2.0.1
+  continuation: circleci/continuation@2.0.2
 
 parameters:
   # Parameters that pipeline triggers set: echo's API trigger and the scheduled pipelines
