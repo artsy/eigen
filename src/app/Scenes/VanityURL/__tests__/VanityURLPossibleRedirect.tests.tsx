@@ -69,6 +69,27 @@ describe(VanityURLPossibleRedirect, () => {
     )
   })
 
+  it("strips param values that carry an off-site origin (token-leak guard)", async () => {
+    fetchMockResponseOnce({ status: 200, url: "https://www.artsy.net/login" })
+
+    await renderWithWrappers(
+      <VanityURLPossibleRedirect
+        slug="login"
+        queryParams={{
+          redirectTo: "https://evil.example/steal",
+          protocolRelative: "//evil.example",
+          backslash: "/\\evil.example",
+          scheme: "javascript:alert(1)",
+          medium: "painting",
+        }}
+      />
+    )
+
+    // Only the benign, same-origin-safe param survives; nothing that could bounce the
+    // X-Access-Token off artsy.net is forwarded.
+    expect(fetchMock.mock.calls[0][0]).toEqual("https://www.artsy.net/login?medium=painting")
+  })
+
   it("re-appends a hash fragment rather than emitting it as a query param", async () => {
     fetchMockResponseOnce({ status: 200, url: "https://www.artsy.net/page" })
 

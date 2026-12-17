@@ -14,6 +14,25 @@ function join(...parts: string[]) {
   return parts.map((s) => s.replace(/(^\/+|\/+$)/g, "")).join("/")
 }
 
+// The probe is a HEAD request to artsy.net carrying the user's `X-Access-Token`. A forwarded
+// param value that carries its own origin — an absolute URL (`https://…`, `javascript:…`) or a
+// protocol-relative host (`//evil.com`, `/\evil.com`) — is the only thing that could steer Force
+// into redirecting that token-bearing request off artsy.net. We never forward those. Plain values
+// (`painting`) and same-site paths (`redirectTo=/framed/2026`) are safe and pass through.
+function carriesOrigin(value: string) {
+  const normalized = value.replace(/\\/g, "/")
+  return /^[a-z][a-z0-9+.-]*:/i.test(normalized) || normalized.startsWith("//")
+}
+
+function sanitizeQueryParams(params: Record<string, unknown>) {
+  return Object.fromEntries(
+    Object.entries(params).filter(([, value]) => {
+      const values = Array.isArray(value) ? value : [value]
+      return !values.some((v) => typeof v === "string" && carriesOrigin(v))
+    })
+  )
+}
+
 // Rebuild the probe URL from the slug plus the original deeplink's query params, so a param
 // (e.g. `redirectTo`) that Force or a native screen needs isn't dropped on the fallback path.
 // `matchRoute` folds the hash into `queryParams`, so lift it back out before stringifying.
@@ -21,7 +40,7 @@ function buildResolvedURL(webURL: string, slug: string, queryParams?: object) {
   const { hashFragment, ...rest } = (queryParams ?? {}) as {
     hashFragment?: string
   } & Record<string, unknown>
-  const query = stringify(rest, { arrayFormat: "index" })
+  const query = stringify(sanitizeQueryParams(rest), { arrayFormat: "index" })
 
   return join(webURL, slug) + (query ? `?${query}` : "") + (hashFragment ? `#${hashFragment}` : "")
 }
