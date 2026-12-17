@@ -57,6 +57,41 @@ describe(VanityURLPossibleRedirect, () => {
     `)
   })
 
+  it("preserves the deeplink's query params on the probe URL", async () => {
+    fetchMockResponseOnce({ status: 200, url: "https://www.artsy.net/login" })
+
+    await renderWithWrappers(
+      <VanityURLPossibleRedirect slug="login" queryParams={{ redirectTo: "/framed/2026" }} />
+    )
+
+    expect(fetchMock.mock.calls[0][0]).toEqual(
+      "https://www.artsy.net/login?redirectTo=%2Fframed%2F2026"
+    )
+  })
+
+  it("re-appends a hash fragment rather than emitting it as a query param", async () => {
+    fetchMockResponseOnce({ status: 200, url: "https://www.artsy.net/page" })
+
+    await renderWithWrappers(
+      <VanityURLPossibleRedirect
+        slug="page"
+        queryParams={{ foo: "bar", hashFragment: "section" }}
+      />
+    )
+
+    expect(fetchMock.mock.calls[0][0]).toEqual("https://www.artsy.net/page?foo=bar#section")
+  })
+
+  it("navigates to the native route Force redirects the authed probe to", async () => {
+    fetchMockResponseOnce({ status: 200, url: "https://www.artsy.net/artist/banksy" })
+
+    await renderWithWrappers(
+      <VanityURLPossibleRedirect slug="login" queryParams={{ redirectTo: "/artist/banksy" }} />
+    )
+    await waitFor(() => expect(navigate).toBeCalled())
+    expect(navigate).toHaveBeenCalledWith("https://www.artsy.net/artist/banksy")
+  })
+
   it("calls `navigate` when the redirect points to an external url", async () => {
     fetchMockResponseOnce({ status: 200, url: "https://google.com/blah" })
 

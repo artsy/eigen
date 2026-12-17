@@ -6,9 +6,11 @@ import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
 import { createMockEnvironment, MockPayloadGenerator } from "relay-test-utils"
 
 jest.mock("../VanityURLPossibleRedirect", () => {
-  const { View } = require("react-native")
+  const { Text } = require("react-native")
   return {
-    VanityURLPossibleRedirect: () => <View testID="VanityURLPossibleRedirect" />,
+    VanityURLPossibleRedirect: ({ queryParams }: { queryParams?: object }) => (
+      <Text testID="VanityURLPossibleRedirect">{JSON.stringify(queryParams ?? null)}</Text>
+    ),
   }
 })
 
@@ -62,6 +64,25 @@ describe("VanityURLEntity", () => {
     })
 
     expect(screen.getAllByTestId("VanityURLPossibleRedirect")).toHaveLength(1)
+  })
+
+  it("threads the deeplink query params through to the fallback", async () => {
+    if (__renderWithPlaceholderTestUtils__) {
+      __renderWithPlaceholderTestUtils__.allowFallbacksAtTestTime = true
+    }
+    await renderWithWrappers(
+      <VanityURLEntityRenderer
+        {...({ entity: "unknown", slug: "a-cool-new-url", redirectTo: "/framed/2026" } as any)}
+      />
+    )
+
+    await act(() => {
+      env.mock.resolveMostRecentOperation({ data: undefined, errors: [{ message: "404" }] })
+    })
+
+    expect(screen.getByTestId("VanityURLPossibleRedirect")).toHaveTextContent(
+      '{"redirectTo":"/framed/2026"}'
+    )
   })
 
   describe("rendering a profile", () => {

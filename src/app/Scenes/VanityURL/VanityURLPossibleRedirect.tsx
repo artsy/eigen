@@ -2,9 +2,11 @@ import { Flex, Text, Spinner, Button } from "@artsy/palette-mobile"
 import { ArtsyWebViewPage } from "app/Components/ArtsyWebView"
 import { Stack } from "app/Components/Stack"
 import { GlobalStore } from "app/store/GlobalStore"
+// eslint-disable-next-line no-restricted-imports
 import { goBack, navigate } from "app/system/navigation/navigate"
 import { matchRoute } from "app/system/navigation/utils/matchRoute"
 import { useEnvironment } from "app/utils/hooks/useEnvironment"
+import { stringify } from "query-string"
 import React, { useEffect, useState } from "react"
 import { Linking } from "react-native"
 
@@ -12,12 +14,27 @@ function join(...parts: string[]) {
   return parts.map((s) => s.replace(/(^\/+|\/+$)/g, "")).join("/")
 }
 
-export const VanityURLPossibleRedirect: React.FC<{ slug: string }> = ({ slug }) => {
+// Rebuild the probe URL from the slug plus the original deeplink's query params, so a param
+// (e.g. `redirectTo`) that Force or a native screen needs isn't dropped on the fallback path.
+// `matchRoute` folds the hash into `queryParams`, so lift it back out before stringifying.
+function buildResolvedURL(webURL: string, slug: string, queryParams?: object) {
+  const { hashFragment, ...rest } = (queryParams ?? {}) as {
+    hashFragment?: string
+  } & Record<string, unknown>
+  const query = stringify(rest, { arrayFormat: "index" })
+
+  return join(webURL, slug) + (query ? `?${query}` : "") + (hashFragment ? `#${hashFragment}` : "")
+}
+
+export const VanityURLPossibleRedirect: React.FC<{ slug: string; queryParams?: object }> = ({
+  slug,
+  queryParams,
+}) => {
   const [jsx, setJSX] = useState(<Loading />)
 
   const authenticationToken = GlobalStore.useAppState((store) => store.auth.userAccessToken)
   const webURL = useEnvironment().webURL
-  const resolvedURL = join(webURL, slug)
+  const resolvedURL = buildResolvedURL(webURL, slug, queryParams)
 
   useEffect(() => {
     fetch(resolvedURL, {
