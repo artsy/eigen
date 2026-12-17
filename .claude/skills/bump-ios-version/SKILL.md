@@ -73,7 +73,7 @@ Update ALL fields in `ios-config.json` at the project root:
 }
 ```
 
-### 2. Update `.circleci/config.yml` (cannot read from JSON at runtime)
+### 2. Update `.circleci/continue_config.yml` (cannot read from JSON at runtime)
 
 CircleCI pipeline parameter defaults must be static YAML values. Update these three values in the `parameters` section:
 
@@ -113,7 +113,7 @@ The following files read directly from `ios-config.json` and need NO manual upda
 - [ ] Verify target Xcode version is supported by GitHub Actions
 - [ ] Verify iPhone model is available for target iOS version (check CircleCI manifest)
 - [ ] Update `ios-config.json`
-- [ ] Update `.circleci/config.yml` (xcode_version, simulator_version, preboot-simulator device)
+- [ ] Update `.circleci/continue_config.yml` (xcode_version, simulator_version, preboot-simulator device)
 
 ## Testing (done by user)
 
