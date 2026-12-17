@@ -20,7 +20,7 @@ export const VanityURLEntityScreenQuery = graphql`
 interface EntityProps {
   originalSlug: string
   fairOrPartner: VanityURLEntity_fairOrPartner$data
-  queryParams?: object
+  queryParams?: Record<string, unknown>
 }
 
 export const VanityURLEntity: React.FC<EntityProps> = ({
@@ -63,13 +63,19 @@ interface RendererProps {
   entity?: "fair" | "partner" | "unknown"
   slugType?: "profileID" | "fairID"
   slug: string
+  // The navigator spreads the matched route's params onto the component (and passes `route`
+  // itself). `route.params` is exactly matchRoute's output — the query string merged with
+  // `{ slug }` — with no component/navigation props mixed in, so it's the clean source to
+  // forward from. Optional because tests render this component directly without a navigator.
+  route?: { params?: Record<string, unknown> }
 }
 
 export const VanityURLEntityRenderer: React.FC<RendererProps> = (props) => {
   const { entity, slugType, slug } = props
-  // The deeplink's query params arrive spread onto these props (matchRoute merges them into
-  // `route.params`). Keep them so the fallback probe can forward them instead of dropping them.
-  const queryParams = omit(props, ["entity", "slugType", "slug", "navigation", "route", "children"])
+  // Read the deeplink's query params from the route's own params rather than the whole props
+  // bag, so component/navigation props added later can't leak into the token-bearing probe.
+  // Falls back to props for direct (non-navigator) renders in tests.
+  const queryParams = omit(props.route?.params ?? props, ["entity", "slugType", "slug"])
 
   // Guard against a missing slug: the query declares `$id: String!`, so running the
   // QueryRenderer with a null/undefined slug throws a GraphQL non-null variable error.

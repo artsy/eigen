@@ -85,6 +85,31 @@ describe("VanityURLEntity", () => {
     )
   })
 
+  it("forwards only route.params, not stray component props", async () => {
+    if (__renderWithPlaceholderTestUtils__) {
+      __renderWithPlaceholderTestUtils__.allowFallbacksAtTestTime = true
+    }
+    await renderWithWrappers(
+      <VanityURLEntityRenderer
+        {...({
+          entity: "unknown",
+          slug: "a-cool-new-url",
+          route: { params: { slug: "a-cool-new-url", redirectTo: "/framed/2026" } },
+          passProps: { internal: "should-not-leak" },
+        } as any)}
+      />
+    )
+
+    await act(() => {
+      env.mock.resolveMostRecentOperation({ data: undefined, errors: [{ message: "404" }] })
+    })
+
+    // Derived from route.params (minus slug) — the stray `passProps` never reaches the probe.
+    expect(screen.getByTestId("VanityURLPossibleRedirect")).toHaveTextContent(
+      '{"redirectTo":"/framed/2026"}'
+    )
+  })
+
   describe("rendering a profile", () => {
     it("shows a fair placeholder when entityType is fair", async () => {
       await renderWithWrappers(<TestRenderer entity="fair" slugType="profileID" slug="some-fair" />)

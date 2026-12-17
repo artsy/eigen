@@ -36,19 +36,18 @@ function sanitizeQueryParams(params: Record<string, unknown>) {
 // Rebuild the probe URL from the slug plus the original deeplink's query params, so a param
 // (e.g. `redirectTo`) that Force or a native screen needs isn't dropped on the fallback path.
 // `matchRoute` folds the hash into `queryParams`, so lift it back out before stringifying.
-function buildResolvedURL(webURL: string, slug: string, queryParams?: object) {
-  const { hashFragment, ...rest } = (queryParams ?? {}) as {
-    hashFragment?: string
-  } & Record<string, unknown>
+function buildResolvedURL(webURL: string, slug: string, queryParams?: Record<string, unknown>) {
+  const { hashFragment, ...rest } = queryParams ?? {}
   const query = stringify(sanitizeQueryParams(rest), { arrayFormat: "index" })
+  const hash = typeof hashFragment === "string" ? `#${hashFragment}` : ""
 
-  return join(webURL, slug) + (query ? `?${query}` : "") + (hashFragment ? `#${hashFragment}` : "")
+  return join(webURL, slug) + (query ? `?${query}` : "") + hash
 }
 
-export const VanityURLPossibleRedirect: React.FC<{ slug: string; queryParams?: object }> = ({
-  slug,
-  queryParams,
-}) => {
+export const VanityURLPossibleRedirect: React.FC<{
+  slug: string
+  queryParams?: Record<string, unknown>
+}> = ({ slug, queryParams }) => {
   const [jsx, setJSX] = useState(<Loading />)
 
   const authenticationToken = GlobalStore.useAppState((store) => store.auth.userAccessToken)
