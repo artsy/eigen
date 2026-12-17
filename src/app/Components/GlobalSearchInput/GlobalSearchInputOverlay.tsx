@@ -271,8 +271,9 @@ export const GlobalSearchInputOverlay: React.FC<{
               )}
             </Flex>
 
-            {/* In the experiment arm the floating button is the way into Art Assistant */}
-            {!!showArtAssistant && !enableAskArtAssistantButton && (
+            {/* The floating button takes over once it shows. Until then both A/B arms look the
+                same, which is what lets the test count users only from that point */}
+            {!!showArtAssistant && !showAskArtAssistantButton && (
               <ArtAssistantSearchButton
                 testID="art-assistant-search-overlay-button"
                 onPress={() => {

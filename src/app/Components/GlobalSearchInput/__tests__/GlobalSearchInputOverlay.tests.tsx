@@ -283,10 +283,14 @@ describe("GlobalSearchInputOverlay — Ask Art Assistant floating button", () =>
       expect(screen.getByText("“Blue paintings with a dog")).toBeOnTheScreen()
     })
 
-    it("replaces the Art Assistant icon next to the input for the whole search", async () => {
+    it("keeps the Art Assistant icon next to the input until the button shows", async () => {
       await renderOverlay()
 
-      expect(screen.queryByTestId("art-assistant-search-overlay-button")).not.toBeOnTheScreen()
+      expect(screen.getByTestId("art-assistant-search-overlay-button")).toBeOnTheScreen()
+
+      await typeQuery("b")
+
+      expect(screen.getByTestId("art-assistant-search-overlay-button")).toBeOnTheScreen()
 
       await typeQuery("banksy")
 
