@@ -1,6 +1,7 @@
 ---
 name: review-applause-bugs
 description: Review the bugs from an Applause QA cycle for an eigen release candidate. Get them into Jira (the developer exports them, or Claude does it in Chrome), reproduce each one on the emulator or simulator, label, assign and comment in Jira, give an overview and a Slack message about the launch blockers, and finally triage them in Applause once the developer approves. Triage only, no fixes. Use when the user says "review applause bugs", "triage the Applause cycle", "go through this Applause QA session", or pastes an Applause test cycle link.
+disable-model-invocation: true
 ---
 
 # Review Applause bugs
