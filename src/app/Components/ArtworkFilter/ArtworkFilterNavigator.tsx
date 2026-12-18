@@ -373,6 +373,11 @@ export const ArtworkFilterNavigator: React.FC<ArtworkFilterProps> = (props) => {
       <NavigationIndependentTree>
         <NavigationContainer theme={theme}>
           <KeyboardAvoidingContainer
+            // "padding" animates a layout prop on every keyboard frame, so each frame re-lays-out
+            // and mounts the whole surface, including the artwork grid under the modal. With a big
+            // grid that blocked the main thread (fatal app hangs in 9.24). This animates a transform
+            // per frame instead, and only sets the padding at the start and end
+            behavior="translate-with-padding"
             // The padding this adds for the keyboard would otherwise show the modal's default white
             // background, e.g. around the iOS 26 keyboard's rounded corners in dark mode
             style={{ backgroundColor: color("mono0") }}
