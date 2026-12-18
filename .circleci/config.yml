@@ -14,8 +14,10 @@ orbs:
 
 parameters:
   # Parameters that pipeline triggers set: echo's API trigger and the scheduled pipelines
-  # (Project Settings > Triggers). A setup config has to declare them, and the job below forwards
-  # them to continue_config.yml, which declares the same ones.
+  # (Project Settings > Triggers). A setup config has to declare them, and continue_config.yml
+  # declares the same ones. Don't forward them in the continue step: CircleCI rejects a pipeline
+  # triggered with a non-default value that the continue step passes again ("Conflicting pipeline
+  # parameters").
   run_workflow_build-run-tests-for-echo:
     type: boolean
     default: false
@@ -83,18 +85,10 @@ jobs:
               RUN_ANDROID=false
             fi
             jq -n \
-              --argjson echo << pipeline.parameters.run_workflow_build-run-tests-for-echo >> \
-              --argjson test_build_deploy << pipeline.parameters.run_workflow_test-build-deploy >> \
-              --argjson nightly << pipeline.parameters.run_workflow_nightly >> \
-              --argjson flag_check << pipeline.parameters.run_workflow_flag_check >> \
               --arg marker_version "<< pipeline.parameters.native_marker_version >>" \
               --argjson run_ios "$RUN_IOS" \
               --argjson run_android "$RUN_ANDROID" \
               '{
-                "run_workflow_build-run-tests-for-echo": $echo,
-                "run_workflow_test-build-deploy": $test_build_deploy,
-                "run_workflow_nightly": $nightly,
-                "run_workflow_flag_check": $flag_check,
                 "native_marker_version": $marker_version,
                 "run_ios_native": $run_ios,
                 "run_android_native": $run_android
