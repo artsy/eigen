@@ -69,7 +69,6 @@ interface RendererProps {
 
 export const VanityURLEntityRenderer: React.FC<RendererProps> = (props) => {
   const { entity, slugType, slug } = props
-  // Source from route.params, not the props bag, so later component props can't leak into the token-bearing probe.
   const queryParams = omit(props.route?.params ?? props, ["entity", "slugType", "slug"])
 
   // Guard against a missing slug: the query declares `$id: String!`, so running the

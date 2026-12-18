@@ -16,6 +16,7 @@ function join(...parts: string[]) {
 }
 
 // The probe carries X-Access-Token, so drop values resolving off artsy.net; parse (not regex) to catch whitespace/backslash tricks.
+// can break valid values that look like a scheme, such as term=Artist: Banksy, accepting for security reasons.
 function staysOnSite(value: string, webURL: string) {
   try {
     return new URL(value, webURL).origin === new URL(webURL).origin
