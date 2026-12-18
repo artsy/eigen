@@ -73,28 +73,21 @@ Update ALL fields in `ios-config.json` at the project root:
 }
 ```
 
-### 2. Update `.circleci/continue_config.yml` (cannot read from JSON at runtime)
+### 2. Update the fallback defaults in `.circleci/continue_config.yml`
 
-CircleCI pipeline parameter defaults must be static YAML values. Update these three values in the `parameters` section:
+The CircleCI setup job (`.circleci/config.yml`) reads `ios-config.json` and passes `xcode_version`, `simulator_version` and `iphone_model` to the pipeline, so CI uses the values from step 1 without a YAML edit. The `default:` values of those parameters in `continue_config.yml` are only a fallback, but `scripts/ci/check-tool-versions.js` fails the `check-code` job when they differ from `ios-config.json`. Update them to match:
 
 ```yaml
 parameters:
   xcode_version:
-    type: string
     default: "<NEW_XCODE_VERSION>"
+  iphone_model:
+    default: "<NEW_IPHONE_MODEL>"
   simulator_version:
-    type: string
-    default: "<NEW_IOS_VERSION>"
+    default: "<MAJOR>.<MINOR>" # from simulator_runtime, e.g. iOS-26-4 -> "26.4"
 ```
 
-Also update the `device` in the `macos/preboot-simulator` step of the `build-test-app-ios` job:
-
-```yaml
-- macos/preboot-simulator:
-    version: << pipeline.parameters.simulator_version >>
-    platform: "iOS"
-    device: "<NEW_IPHONE_MODEL>"
-```
+Run `node scripts/ci/check-tool-versions.js` to confirm.
 
 ### 3. That's It!
 
@@ -113,7 +106,7 @@ The following files read directly from `ios-config.json` and need NO manual upda
 - [ ] Verify target Xcode version is supported by GitHub Actions
 - [ ] Verify iPhone model is available for target iOS version (check CircleCI manifest)
 - [ ] Update `ios-config.json`
-- [ ] Update `.circleci/continue_config.yml` (xcode_version, simulator_version, preboot-simulator device)
+- [ ] Update the fallback defaults in `.circleci/continue_config.yml` (xcode_version, simulator_version, iphone_model) and run `node scripts/ci/check-tool-versions.js`
 
 ## Testing (done by user)
 

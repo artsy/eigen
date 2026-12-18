@@ -13,14 +13,21 @@ const fs = require("fs")
 const path = require("path")
 const chalk = require("chalk")
 
-const iosConfig = JSON.parse(
-  fs.readFileSync(path.join(__dirname, "../../ios-config.json"), "utf8")
+const iosConfig = JSON.parse(fs.readFileSync(path.join(__dirname, "../../ios-config.json"), "utf8"))
+
+// .tool-versions is the source of truth for ruby (and node, java, yarn).
+const toolVersions = Object.fromEntries(
+  fs
+    .readFileSync(path.join(__dirname, "../../.tool-versions"), "utf8")
+    .split("\n")
+    .map((line) => line.trim().split(/\s+/))
+    .filter(([tool, version]) => tool && version)
 )
 
 const desiredVersions = {
   xcode: iosConfig.xcode_version,
   androidStudio: "2022.3",
-  ruby: "3.1.7",
+  ruby: toolVersions.ruby,
   bundler: "2.4.3",
 }
 

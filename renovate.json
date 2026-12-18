@@ -3,8 +3,8 @@
   "packageRules": [
     {
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["cimg/android", "cimg/ruby"],
-      "matchFileNames": [".circleci/continue_config.yml"],
+      "matchPackageNames": ["cimg/android", "cimg/ruby", "cimg/node"],
+      "matchFileNames": [".circleci/continue_config.yml", ".circleci/config.yml"],
       "enabled": false
     },
     {
