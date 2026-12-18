@@ -2,22 +2,56 @@ import { Flex, Text, Spinner, Button } from "@artsy/palette-mobile"
 import { ArtsyWebViewPage } from "app/Components/ArtsyWebView"
 import { Stack } from "app/Components/Stack"
 import { GlobalStore } from "app/store/GlobalStore"
+// eslint-disable-next-line no-restricted-imports
 import { goBack, navigate } from "app/system/navigation/navigate"
 import { matchRoute } from "app/system/navigation/utils/matchRoute"
 import { useEnvironment } from "app/utils/hooks/useEnvironment"
+import { stringify } from "query-string"
 import React, { useEffect, useState } from "react"
 import { Linking } from "react-native"
+import { URL } from "react-native-url-polyfill"
 
 function join(...parts: string[]) {
   return parts.map((s) => s.replace(/(^\/+|\/+$)/g, "")).join("/")
 }
 
-export const VanityURLPossibleRedirect: React.FC<{ slug: string }> = ({ slug }) => {
+// The probe carries X-Access-Token, so drop values resolving off artsy.net; parse (not regex) to catch whitespace/backslash tricks.
+// can break valid values that look like a scheme, such as term=Artist: Banksy, accepting for security reasons.
+function staysOnSite(value: string, webURL: string) {
+  try {
+    return new URL(value, webURL).origin === new URL(webURL).origin
+  } catch {
+    return false
+  }
+}
+
+function sanitizeQueryParams(params: Record<string, unknown>, webURL: string) {
+  return Object.fromEntries(
+    Object.entries(params).filter(([, value]) => {
+      const values = Array.isArray(value) ? value : [value]
+      return values.every((v) => typeof v !== "string" || staysOnSite(v, webURL))
+    })
+  )
+}
+
+function buildResolvedURL(webURL: string, slug: string, queryParams?: Record<string, unknown>) {
+  // matchRoute folds the hash into queryParams; lift it out so it doesn't stringify as ?hashFragment=.
+  const { hashFragment, ...rest } = queryParams ?? {}
+  const query = stringify(sanitizeQueryParams(rest, webURL), { arrayFormat: "index" })
+  const hash = typeof hashFragment === "string" ? `#${hashFragment}` : ""
+
+  return join(webURL, slug) + (query ? `?${query}` : "") + hash
+}
+
+export const VanityURLPossibleRedirect: React.FC<{
+  slug: string
+  queryParams?: Record<string, unknown>
+}> = ({ slug, queryParams }) => {
   const [jsx, setJSX] = useState(<Loading />)
 
   const authenticationToken = GlobalStore.useAppState((store) => store.auth.userAccessToken)
   const webURL = useEnvironment().webURL
-  const resolvedURL = join(webURL, slug)
+  const resolvedURL = buildResolvedURL(webURL, slug, queryParams)
 
   useEffect(() => {
     fetch(resolvedURL, {
