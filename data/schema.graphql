@@ -4150,6 +4150,42 @@ type ArtnetArtworkPushIssuesEdge {
 }
 
 """
+An Artnet artist or collaboration a user can choose as an artwork's creator when Artnet isn't confident of one.
+"""
+type ArtnetCreatorCandidate {
+  """
+  Artnet's ID for the creator: what Gravity pushes as the artwork's artist when a user chooses this candidate.
+  """
+  artnetID: String!
+  birthYear: Int
+  deathYear: Int
+  isCollaboration: Boolean!
+
+  """
+  For a collaboration found through its members: false when it has members beyond the artwork's artists. Null for a candidate found by its own name.
+  """
+  isExactMembership: Boolean
+
+  """
+  A collaboration's members, when it was found through them. Otherwise empty.
+  """
+  members: [ArtnetCreatorCandidateMember!]!
+  name: String!
+  nationalities: [String!]!
+}
+
+"""
+A member of an Artnet collaboration.
+"""
+type ArtnetCreatorCandidateMember {
+  """
+  The member's Artnet artist ID.
+  """
+  artnetID: String!
+  name: String!
+}
+
+"""
 An Artnet edition set.
 """
 type ArtnetEditionSet {
@@ -4389,7 +4425,12 @@ type ArtnetPushIssue {
   attemptedValue: JSON
 
   """
-  Gravity's classification of what Artnet said, such as `image_too_small`, `invalid_year`, `publish_requires_image`, `create_failed` or `outcome_unknown`. `unrecognized` when Artnet said something Gravity has no classification for.
+  The creators a user can choose from, best first, as Artnet ranked them when the issue was raised. Set on a `creator_unconfirmed` issue; null otherwise.
+  """
+  candidates: [ArtnetCreatorCandidate!]
+
+  """
+  Gravity's classification of what Artnet said, such as `image_too_small`, `invalid_year`, `publish_requires_image`, `create_failed` or `outcome_unknown`. `unrecognized` when Artnet said something Gravity has no classification for. An artist Gravity could not send is `creator_unconfirmed` (choose from `candidates`), `creator_not_found` or `creator_lookup_failed`.
   """
   code: String!
 
@@ -4466,6 +4507,16 @@ enum ArtnetPushIssueSeverity {
 A field the push could not send but did not refuse to push over, because Artnet's own limits leave it no form to send it in.
 """
 type ArtnetPushSkip {
+  """
+  The creators a user can choose from, best first, when Artnet isn't confident of the artist. Null otherwise.
+  """
+  candidates: [ArtnetCreatorCandidate!]
+
+  """
+  The push issue the skip raised, when it raised one: `creator_unconfirmed`, `creator_not_found` or `creator_lookup_failed` for the artist. Null otherwise.
+  """
+  code: String
+
   """
   The field left out of the push, e.g. "price" or "editions".
   """
@@ -13810,6 +13861,11 @@ type CreateArtnetArtworkFailure {
 }
 
 input CreateArtnetArtworkMutationInput {
+  """
+  The Artnet creator a user chose from an unsure artist's `candidates`, by its `artnetID`. Pushed as the artwork's artist instead of Gravity resolving the artwork's artists.
+  """
+  artnetArtistID: String
+
   """
   The ID of the artwork to distribute to Artnet.
   """
@@ -27459,7 +27515,7 @@ type Mutation {
   createArtistStoryVideo(input: createArtistStoryVideoInput!): createArtistStoryVideoPayload
 
   """
-  Creates an ArtnetArtwork from an existing artwork and its catalog artwork, and pushes the create to Artnet. Gravity resolves the Artnet creator itself: the artist, or the collaboration when the artwork has several artists or a duo or group artist. When Artnet has no match, such as a collaboration it doesn't hold, the artwork is created unattributed and unpublished, and the reason is reported in `skipped`. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
+  Creates an ArtnetArtwork from an existing artwork and its catalog artwork, and pushes the create to Artnet. Gravity resolves the Artnet creator itself: the artist, or the collaboration when the artwork has several artists or a duo or group artist. When Artnet isn't confident of one, the artwork is created unattributed and unpublished, and the `artist` entry in `skipped` carries the candidates to choose from; send the choice as `artnetArtistID`. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
   """
   createArtnetArtwork(input: CreateArtnetArtworkMutationInput!): CreateArtnetArtworkMutationPayload
 
@@ -28729,7 +28785,7 @@ type Mutation {
   updateArtistStoryVideo(input: updateArtistStoryVideoInput!): updateArtistStoryVideoPayload
 
   """
-  Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `priceDisplay`, `primaryMedium`, `additionalMediums`, `materials`, `description`, `excludeFromAllArtworks`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations` or `copyImageIDs` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
+  Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `priceDisplay`, `primaryMedium`, `additionalMediums`, `materials`, `description`, `excludeFromAllArtworks`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations`, `copyImageIDs` or `artnetArtistID` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
   """
   updateArtnetArtwork(input: UpdateArtnetArtworkMutationInput!): UpdateArtnetArtworkMutationPayload
 
@@ -41637,6 +41693,11 @@ input UpdateArtnetArtworkMutationInput {
   The artwork's other mediums on Artnet, from Artnet's accepted mediums. Replaces them: what is missing is removed, and an empty list removes them all. Omit to leave them unchanged.
   """
   additionalMediums: [String!]
+
+  """
+  The Artnet creator a user chose from an unsure artist's `candidates`, by its `artnetID`. Pushed as the artwork's artist instead of Gravity resolving the artwork's artists. Always pushes the artist, and can be sent on its own.
+  """
+  artnetArtistID: String
 
   """
   Gravity availability (e.g. `for sale`, `sold`), normalized to an Artnet sale status. Anything but for sale hides the price.
