@@ -14,8 +14,8 @@ orbs:
 
 parameters:
   # Parameters that pipeline triggers set: echo's API trigger and the scheduled pipelines
-  # (Project Settings > Triggers). A setup config has to declare them, and the job below forwards
-  # them to continue_config.yml, which declares the same ones.
+  # (Project Settings > Triggers). Both configs declare them, with the same defaults. The job
+  # below does not forward them: CircleCI passes the trigger's values on to continue_config.yml.
   run_workflow_build-run-tests-for-echo:
     type: boolean
     default: false
@@ -82,19 +82,15 @@ jobs:
               echo "Android: a build of this native code already passed, skipping"
               RUN_ANDROID=false
             fi
+            # Only send what this job computes. The run_workflow_* parameters are not sent: when a
+            # pipeline trigger (API, "Trigger Pipeline", or a scheduled pipeline) sets one to a
+            # non-default value, CircleCI keeps it for the continued config, and sending it again
+            # fails with "Conflicting pipeline parameters."
             jq -n \
-              --argjson echo << pipeline.parameters.run_workflow_build-run-tests-for-echo >> \
-              --argjson test_build_deploy << pipeline.parameters.run_workflow_test-build-deploy >> \
-              --argjson nightly << pipeline.parameters.run_workflow_nightly >> \
-              --argjson flag_check << pipeline.parameters.run_workflow_flag_check >> \
               --arg marker_version "<< pipeline.parameters.native_marker_version >>" \
               --argjson run_ios "$RUN_IOS" \
               --argjson run_android "$RUN_ANDROID" \
               '{
-                "run_workflow_build-run-tests-for-echo": $echo,
-                "run_workflow_test-build-deploy": $test_build_deploy,
-                "run_workflow_nightly": $nightly,
-                "run_workflow_flag_check": $flag_check,
                 "native_marker_version": $marker_version,
                 "run_ios_native": $run_ios,
                 "run_android_native": $run_android
