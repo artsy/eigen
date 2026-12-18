@@ -18660,6 +18660,61 @@ type DuplicateCatalogArtworkSuccess {
   artwork: Artwork
 }
 
+type DuplicatePartnerListFailure {
+  mutationError: GravityMutationError
+}
+
+input DuplicatePartnerListMutationInput {
+  clientMutationId: String
+
+  """
+  End date for the copy.
+  """
+  endAt: String
+
+  """
+  The ID of the fair, when the copy is a fair.
+  """
+  fairID: String
+
+  """
+  The ID of the partner list to duplicate.
+  """
+  id: String!
+
+  """
+  The type of the copy: SHOW or FAIR.
+  """
+  listType: PartnerListTypeEnum!
+
+  """
+  The name of the copy.
+  """
+  name: String!
+
+  """
+  Start date for the copy.
+  """
+  startAt: String
+}
+
+type DuplicatePartnerListMutationPayload {
+  clientMutationId: String
+
+  """
+  On success: the new partner list. On error: the error that occurred.
+  """
+  partnerListOrError: DuplicatePartnerListResponseOrError
+}
+
+union DuplicatePartnerListResponseOrError =
+    DuplicatePartnerListFailure
+  | DuplicatePartnerListSuccess
+
+type DuplicatePartnerListSuccess {
+  partnerList: PartnerList
+}
+
 input EditableLocation {
   """
   First line of an address
@@ -28200,6 +28255,13 @@ type Mutation {
   duplicateCatalogArtwork(
     input: DuplicateCatalogArtworkMutationInput!
   ): DuplicateCatalogArtworkMutationPayload
+
+  """
+  Duplicates a partner list as a show or fair, leaving the original as it was. The copy gets the viewing rooms of the original as unpublished drafts with new links, and its artworks follow shortly, copied in the background. To turn a collection into an event without keeping it, update the list instead.
+  """
+  duplicatePartnerList(
+    input: DuplicatePartnerListMutationInput!
+  ): DuplicatePartnerListMutationPayload
 
   """
   Give every user with CMS access to a partner the editor preset in ArtOS. Requires the artos_support role.
