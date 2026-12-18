@@ -31,7 +31,7 @@ parameters:
   # Bump to make both native jobs build once, e.g. after changing their steps.
   native_marker_version:
     type: string
-    default: v25
+    default: v26
 
 jobs:
   detect-native-changes:
