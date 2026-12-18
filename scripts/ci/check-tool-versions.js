@@ -47,7 +47,7 @@ const simulatorVersion = (/** @type {string} */ runtime) => {
  */
 const circleParamDefault = (yaml, name) => {
   const match = yaml.match(
-    new RegExp(`^  ${name}:\\n    type: \\w+\\n    default: "?([^"\\n]+)"?\\s*$`, "m")
+    new RegExp(`^  ${name}:\\n    type: \\w+\\n    default: "?([^"#\\n]*?)"?\\s*(#.*)?$`, "m")
   )
   return match ? match[1] : undefined
 }

@@ -65,6 +65,11 @@ describe("check-tool-versions", () => {
     expect(circleParamDefault(continueConfig, "missing")).toBeUndefined()
   })
 
+  it("ignores a trailing comment after a default", () => {
+    const yaml = "  java_version:\n    type: integer\n    default: 17 # comment\n"
+    expect(circleParamDefault(yaml, "java_version")).toBe("17")
+  })
+
   it("finds no mismatches when everything agrees", () => {
     expect(findMismatches(files)).toEqual([])
   })
