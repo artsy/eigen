@@ -8402,6 +8402,11 @@ input BulkUpdateArtworksMetadataInput {
   published: Boolean
 
   """
+  Clears the first-published timestamp so the next publish stamps a fresh one. Only applies to unpublished artworks (including ones unpublished in the same operation); published artworks are skipped. Restricted to partner support users.
+  """
+  resetPublishedAt: Boolean
+
+  """
   Details about the signature
   """
   signature: String
