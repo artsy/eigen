@@ -63,18 +63,13 @@ interface RendererProps {
   entity?: "fair" | "partner" | "unknown"
   slugType?: "profileID" | "fairID"
   slug: string
-  // The navigator spreads the matched route's params onto the component (and passes `route`
-  // itself). `route.params` is exactly matchRoute's output — the query string merged with
-  // `{ slug }` — with no component/navigation props mixed in, so it's the clean source to
-  // forward from. Optional because tests render this component directly without a navigator.
+  // Optional: tests render this component directly, without a navigator to supply `route`.
   route?: { params?: Record<string, unknown> }
 }
 
 export const VanityURLEntityRenderer: React.FC<RendererProps> = (props) => {
   const { entity, slugType, slug } = props
-  // Read the deeplink's query params from the route's own params rather than the whole props
-  // bag, so component/navigation props added later can't leak into the token-bearing probe.
-  // Falls back to props for direct (non-navigator) renders in tests.
+  // Source from route.params, not the props bag, so later component props can't leak into the token-bearing probe.
   const queryParams = omit(props.route?.params ?? props, ["entity", "slugType", "slug"])
 
   // Guard against a missing slug: the query declares `$id: String!`, so running the

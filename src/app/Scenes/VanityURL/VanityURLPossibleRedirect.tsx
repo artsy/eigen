@@ -15,12 +15,7 @@ function join(...parts: string[]) {
   return parts.map((s) => s.replace(/(^\/+|\/+$)/g, "")).join("/")
 }
 
-// The probe is a HEAD request to artsy.net carrying the user's `X-Access-Token`. A forwarded
-// param value that resolves to another origin is the only thing that could steer Force into
-// redirecting that token-bearing request off-site, so we never forward those. We resolve each
-// value with a real URL parser rather than pattern-matching: parsers strip leading/embedded
-// whitespace, tabs and newlines and normalise backslashes before resolving, so values like
-// " https://evil", "/\tevil" or "ht\ttps://evil" look inert to a regex but still land off-site.
+// The probe carries X-Access-Token, so drop values resolving off artsy.net; parse (not regex) to catch whitespace/backslash tricks.
 function staysOnSite(value: string, webURL: string) {
   try {
     return new URL(value, webURL).origin === new URL(webURL).origin
@@ -38,10 +33,8 @@ function sanitizeQueryParams(params: Record<string, unknown>, webURL: string) {
   )
 }
 
-// Rebuild the probe URL from the slug plus the original deeplink's query params, so a param
-// (e.g. `redirectTo`) that Force or a native screen needs isn't dropped on the fallback path.
-// `matchRoute` folds the hash into `queryParams`, so lift it back out before stringifying.
 function buildResolvedURL(webURL: string, slug: string, queryParams?: Record<string, unknown>) {
+  // matchRoute folds the hash into queryParams; lift it out so it doesn't stringify as ?hashFragment=.
   const { hashFragment, ...rest } = queryParams ?? {}
   const query = stringify(sanitizeQueryParams(rest, webURL), { arrayFormat: "index" })
   const hash = typeof hashFragment === "string" ? `#${hashFragment}` : ""
