@@ -61,7 +61,18 @@ commands:
           name: "Set up aws cli not installed"
           command: scripts/setup/setup-awscli
   install-node-modules:
+    parameters:
+      # macOS and the Android docker image ship their own Node. Set this to install the pinned
+      # node_version there (the Linux node/default jobs already run it).
+      install_node:
+        type: boolean
+        default: false
     steps:
+      - when:
+          condition: << parameters.install_node >>
+          steps:
+            - node/install:
+                node-version: << pipeline.parameters.node_version >>
       # The orb only caches Yarn's zip archives, so every job still spends ~30s linking them into
       # node_modules. Cache the linked node_modules too and skip the install when it matches.
       # `node_modules_cache_key` (a pipeline parameter) checksums `.manifests/node_modules`, which
@@ -187,7 +198,8 @@ commands:
       - run:
           name: Download ios assets
           command: ./scripts/setup/download-assets-ios
-      - install-node-modules
+      - install-node-modules:
+          install_node: true
       - run-relay-compiler
       - update-echo
       - install-gems
@@ -216,7 +228,7 @@ commands:
               circleci step halt
             fi
       - android/change_java_version:
-          java_version: 17
+          java_version: << pipeline.parameters.java_version >>
       - run:
           name: Install ninja
           command: sudo apt-get install ninja-build
@@ -237,7 +249,8 @@ commands:
                   fi
       - setup-awscli
       - setup-env-file
-      - install-node-modules
+      - install-node-modules:
+          install_node: true
       - run-relay-compiler
       - update-echo
       - run:
@@ -342,7 +355,8 @@ jobs:
       - checkout
       - generate-checksums
       - setup-awscli
-      - install-node-modules
+      - install-node-modules:
+          install_node: true
       - run:
           name: Determine Deployment Type
           command: |
@@ -496,6 +510,9 @@ jobs:
       - run:
           command: yarn type-check
       - run:
+          name: Check tool versions are in sync
+          command: node scripts/ci/check-tool-versions.js
+      - run:
           name: Check Branch and Exit Early if Ignored
           command: |
             if [[ "$CIRCLE_BRANCH" == "main" || "$CIRCLE_BRANCH" == "beta-ios" || "$CIRCLE_BRANCH" == "beta-android" ]]; then
@@ -518,7 +535,8 @@ jobs:
     steps:
       - checkout
       - generate-checksums
-      - install-node-modules
+      - install-node-modules:
+          install_node: true
       - install-gems
       - run:
           name: Check flags
@@ -537,7 +555,7 @@ jobs:
       - macos/preboot-simulator:
           version: << pipeline.parameters.simulator_version >>
           platform: "iOS"
-          device: "iPhone 17 Pro"
+          device: << pipeline.parameters.iphone_model >>
       - build-app-ios
       - run:
           name: Run tests
@@ -580,12 +598,21 @@ jobs:
       - notify-main-failure
 
 parameters:
+  # The tool version parameters below are set by the setup job (.circleci/config.yml) from
+  # .tool-versions and ios-config.json, the sources of truth. The defaults are only a fallback;
+  # scripts/ci/check-tool-versions fails CI when they drift from the sources.
   xcode_version:
     type: string
     default: "26.4.1"
   node_version:
     type: string
     default: "24.6.0"
+  java_version:
+    type: integer
+    default: 17
+  iphone_model:
+    type: string
+    default: "iPhone 17 Pro"
   simulator_version:
     type: string
     default: "26.4"

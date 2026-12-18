@@ -36,8 +36,9 @@ parameters:
 jobs:
   detect-native-changes:
     docker:
-      # Same image as the node jobs in continue_config.yml, so it's usually already on the host.
-      - image: cimg/node:24.24.0
+      # This job only hashes files and runs jq, so it doesn't need a pinned Node. The versions the
+      # real jobs use come from .tool-versions and ios-config.json (read by the step below).
+      - image: cimg/node:lts
     resource_class: small
     steps:
       # Only the native manifests are needed here: skip downloading the history's file contents.
@@ -69,6 +70,41 @@ jobs:
           key: << pipeline.parameters.native_marker_version >>-test-success-android-{{ checksum ".manifests/android_native" }}-{{ checksum ".manifests/native_week" }}-{{ epoch }}
           paths:
             - /tmp/native-markers/android
+      # The single source of truth for tool versions is .tool-versions (Node, Java) and
+      # ios-config.json (Xcode, simulator). Read them here and pass them to continue_config.yml as
+      # pipeline parameters. They are declared only there (not in this file), so they can't hit
+      # "Conflicting pipeline parameters." The defaults in continue_config.yml are a fallback that
+      # scripts/ci/check-tool-versions keeps in sync.
+      - run:
+          name: Read tool versions
+          command: |
+            set -euo pipefail
+            # awk, not `read`: .tool-versions has no trailing newline.
+            NODE_VERSION=$(awk '$1 == "nodejs" { print $2 }' .tool-versions)
+            JAVA_MAJOR=$(awk '$1 == "java" { print $2 }' .tool-versions | sed -E 's/^([A-Za-z]+-)?([0-9]+).*/\2/')
+            XCODE_VERSION=$(jq -er '.xcode_version' ios-config.json)
+            IPHONE_MODEL=$(jq -er '.iphone_model' ios-config.json)
+            # iOS-26-4 -> 26.4
+            SIMULATOR_VERSION=$(jq -er '.simulator_runtime' ios-config.json | sed -E 's/.*iOS-([0-9]+)-([0-9]+)$/\1.\2/')
+            echo "$NODE_VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Bad nodejs version: '$NODE_VERSION'"; exit 1; }
+            echo "$JAVA_MAJOR" | grep -Eq '^[0-9]+$' || { echo "Bad java version: '$JAVA_MAJOR'"; exit 1; }
+            echo "$XCODE_VERSION" | grep -Eq '^[0-9]+(\.[0-9]+)*$' || { echo "Bad xcode_version: '$XCODE_VERSION'"; exit 1; }
+            echo "$SIMULATOR_VERSION" | grep -Eq '^[0-9]+\.[0-9]+$' || { echo "Bad simulator_runtime"; exit 1; }
+            [ -n "$IPHONE_MODEL" ] || { echo "Empty iphone_model"; exit 1; }
+            jq -n \
+              --arg node_version "$NODE_VERSION" \
+              --argjson java_version "$JAVA_MAJOR" \
+              --arg xcode_version "$XCODE_VERSION" \
+              --arg simulator_version "$SIMULATOR_VERSION" \
+              --arg iphone_model "$IPHONE_MODEL" \
+              '{
+                "node_version": $node_version,
+                "java_version": $java_version,
+                "xcode_version": $xcode_version,
+                "simulator_version": $simulator_version,
+                "iphone_model": $iphone_model
+              }' > /tmp/tool-versions.json
+            cat /tmp/tool-versions.json
       - run:
           name: Decide which native jobs to run
           command: |
@@ -87,10 +123,11 @@ jobs:
             # non-default value, CircleCI keeps it for the continued config, and sending it again
             # fails with "Conflicting pipeline parameters."
             jq -n \
+              --slurpfile tools /tmp/tool-versions.json \
               --arg marker_version "<< pipeline.parameters.native_marker_version >>" \
               --argjson run_ios "$RUN_IOS" \
               --argjson run_android "$RUN_ANDROID" \
-              '{
+              '$tools[0] + {
                 "native_marker_version": $marker_version,
                 "run_ios_native": $run_ios,
                 "run_android_native": $run_android

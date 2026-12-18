@@ -1,0 +1,17 @@
+name: Read Java major version
+description: "Read the Java major version from .tool-versions (the source of truth), e.g. `zulu-17.50.19` -> `17`. actions/setup-java can't parse that file itself: it would read the version as 17.50.19."
+outputs:
+  version:
+    description: "Java major version"
+    value: ${{ steps.read.outputs.version }}
+runs:
+  using: "composite"
+  steps:
+    - name: Read Java major version from .tool-versions
+      id: read
+      shell: bash
+      run: |
+        # awk, not `read`: .tool-versions has no trailing newline.
+        version=$(awk '$1 == "java" { print $2 }' .tool-versions | sed -E 's/^([A-Za-z]+-)?([0-9]+).*/\2/')
+        echo "$version" | grep -Eq '^[0-9]+$' || { echo "Bad java version in .tool-versions: '$version'"; exit 1; }
+        echo "version=$version" >> "$GITHUB_OUTPUT"

@@ -11,7 +11,7 @@ runs:
     - name: Setup node.js
       uses: actions/setup-node@v5
       with:
-        node-version: "24.6.0"
+        node-version-file: ".tool-versions"
         package-manager-cache: ${{ inputs.package-manager-cache }}
     - name: Enable Corepack
       run: corepack enable
