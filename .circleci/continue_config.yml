@@ -641,7 +641,7 @@ parameters:
   # Set by the setup job in .circleci/config.yml: bump it there.
   native_marker_version:
     type: string
-    default: v26
+    default: v25
   # Set by the setup job: false when a passing build's marker exists for the current native code.
   run_ios_native:
     type: boolean
