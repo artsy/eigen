@@ -15608,6 +15608,11 @@ input CreatePartnerListPublicationMutationInput {
   heroStyle: ViewingRoomHeroStyle
 
   """
+  The gallery's own label for the room (up to 100 characters). Internal, never shown to visitors. Blank clears it.
+  """
+  name: String
+
+  """
   The ID of the collection or event to add a room to.
   """
   partnerListID: String!
@@ -32932,6 +32937,11 @@ type PartnerListPublication {
     """
     timezone: String
   ): String
+
+  """
+  The gallery's own label for the room, to tell the rooms of a list apart. Internal: never shown to visitors, and not on PrivateViewingRoom. Null on a room made before it existed.
+  """
+  name: String
   partnerListID: String
 
   """
@@ -34390,6 +34400,11 @@ input PublishPartnerListPublicationMutationInput {
   Hero banner style (viewing rooms rebuild).
   """
   heroStyle: ViewingRoomHeroStyle
+
+  """
+  The gallery's own label for the room (up to 100 characters). Internal, never shown to visitors. Blank clears it.
+  """
+  name: String
 
   """
   The ID of the partner list to publish as a viewing room.
