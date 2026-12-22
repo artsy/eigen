@@ -353,6 +353,9 @@ export const ArtworkFilterNavigator: React.FC<ArtworkFilterProps> = (props) => {
   }
 
   const setSelectedMetric = ArtworksFiltersStore.useStoreActions((state) => state.setSizeMetric)
+  const setBottomBarHeight = ArtworksFiltersStore.useStoreActions(
+    (state) => state.setBottomBarHeight
+  )
   const { localizedUnit } = useLocalizedUnit()
 
   // initializes the selected metric to the user preferred metric
@@ -459,7 +462,11 @@ export const ArtworkFilterNavigator: React.FC<ArtworkFilterProps> = (props) => {
                 />
               </Stack.Navigator>
 
-              <KeyboardStickyView>
+              <KeyboardStickyView
+                onLayout={(event) =>
+                  setBottomBarHeight(event.nativeEvent.layout.height + insets.bottom)
+                }
+              >
                 <ArtworkFilterApplyButton
                   onPress={handleApplyPress}
                   onCreateAlertPress={handleCreateAlertPress}
