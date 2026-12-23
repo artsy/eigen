@@ -29,6 +29,7 @@ export interface ArtworkFiltersModel {
   filterOptions?: FilterDisplayConfig[]
   sizeMetric: Metric
   showFilterArtworksModal: boolean
+  bottomBarHeight?: number
 
   applyFiltersAction: Action<this>
   selectFiltersAction: Action<this, FilterData>
@@ -41,6 +42,7 @@ export interface ArtworkFiltersModel {
   setInitialFilterStateAction: Action<this, FilterArray>
   setSelectedFiltersAction: Action<this, FilterArray>
   setShowFilterArtworksModal: Action<this, boolean>
+  setBottomBarHeight: Action<this, number>
   setSortOptions: Action<this, this["sortOptions"]>
   setFilterOptions: Action<this, this["filterOptions"]>
 }
@@ -172,6 +174,10 @@ export const getArtworkFiltersModel = (): ArtworkFiltersModel => ({
 
   setShowFilterArtworksModal: action((state, payload) => {
     state.showFilterArtworksModal = payload
+  }),
+
+  setBottomBarHeight: action((state, payload) => {
+    state.bottomBarHeight = payload
   }),
 })
 

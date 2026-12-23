@@ -36,12 +36,11 @@ import { usePresentedOverlay } from "app/Components/ProgressiveOnboarding/popove
 import { useNavigationTheme } from "app/Navigation/useNavigationTheme"
 import { CreateSavedSearchModal } from "app/Scenes/SavedSearchAlert/CreateSavedSearchModal"
 import { GlobalStore } from "app/store/GlobalStore"
-import { KeyboardAvoidingContainer } from "app/utils/keyboard/KeyboardAvoidingContainer"
 import { OwnerEntityTypes, PageNames } from "app/utils/track/schema"
 import { useLocalizedUnit } from "app/utils/useLocalizedUnit"
 import { useEffect, useId, useState } from "react"
 import { Modal, Platform, ViewProps } from "react-native"
-import { KeyboardController } from "react-native-keyboard-controller"
+import { KeyboardController, KeyboardStickyView } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useTracking } from "react-tracking"
 import {
@@ -354,6 +353,9 @@ export const ArtworkFilterNavigator: React.FC<ArtworkFilterProps> = (props) => {
   }
 
   const setSelectedMetric = ArtworksFiltersStore.useStoreActions((state) => state.setSizeMetric)
+  const setBottomBarHeight = ArtworksFiltersStore.useStoreActions(
+    (state) => state.setBottomBarHeight
+  )
   const { localizedUnit } = useLocalizedUnit()
 
   // initializes the selected metric to the user preferred metric
@@ -372,11 +374,7 @@ export const ArtworkFilterNavigator: React.FC<ArtworkFilterProps> = (props) => {
     >
       <NavigationIndependentTree>
         <NavigationContainer theme={theme}>
-          <KeyboardAvoidingContainer
-            // The padding this adds for the keyboard would otherwise show the modal's default white
-            // background, e.g. around the iOS 26 keyboard's rounded corners in dark mode
-            style={{ backgroundColor: color("mono0") }}
-          >
+          <Flex flex={1} backgroundColor="mono0">
             <Flex flex={1}>
               <Stack.Navigator
                 // force it to not use react-native-screens, which is broken inside a react-native Modal for some reason
@@ -464,12 +462,18 @@ export const ArtworkFilterNavigator: React.FC<ArtworkFilterProps> = (props) => {
                 />
               </Stack.Navigator>
 
-              <ArtworkFilterApplyButton
-                onPress={handleApplyPress}
-                onCreateAlertPress={handleCreateAlertPress}
-                shouldShowCreateAlertButton={shouldShowCreateAlertButton}
-                progressiveOnboardingEnabled={mode === ArtworkFilterMode.ArtistArtworks}
-              />
+              <KeyboardStickyView
+                onLayout={(event) =>
+                  setBottomBarHeight(event.nativeEvent.layout.height + insets.bottom)
+                }
+              >
+                <ArtworkFilterApplyButton
+                  onPress={handleApplyPress}
+                  onCreateAlertPress={handleCreateAlertPress}
+                  shouldShowCreateAlertButton={shouldShowCreateAlertButton}
+                  progressiveOnboardingEnabled={mode === ArtworkFilterMode.ArtistArtworks}
+                />
+              </KeyboardStickyView>
 
               <CreateSavedSearchModal
                 visible={isCreateAlertModalVisible}
@@ -480,7 +484,7 @@ export const ArtworkFilterNavigator: React.FC<ArtworkFilterProps> = (props) => {
                 sizeMetric={filterState.sizeMetric}
               />
             </Flex>
-          </KeyboardAvoidingContainer>
+          </Flex>
         </NavigationContainer>
       </NavigationIndependentTree>
     </Modal>

@@ -4,8 +4,9 @@ import { StackNavigationProp } from "@react-navigation/stack"
 import { FilterData } from "app/Components/ArtworkFilter/ArtworkFilterHelpers"
 import { ArtworkFilterBackHeader } from "app/Components/ArtworkFilter/components/ArtworkFilterBackHeader"
 import { SearchInput } from "app/Components/SearchInput"
+import { KeyboardAwareForm } from "app/utils/keyboard/KeyboardAwareForm"
 import React, { isValidElement, useCallback, useState } from "react"
-import { FlatList, ScrollView } from "react-native"
+import { FlatList } from "react-native"
 import { MULTI_SELECT_OPTION_ITEM_HEIGHT, MultiSelectOptionItem } from "./MultiSelectOptionItem"
 
 interface MultiSelectOptionScreenProps {
@@ -17,6 +18,7 @@ interface MultiSelectOptionScreenProps {
   noResultsLabel?: string
   footerComponent?: React.ComponentType<any> | React.JSX.Element
   useScrollView?: boolean
+  bottomOffset?: number
   rightButtonText?: string
   isSelected?: (item: FilterData) => boolean
   isDisabled?: (item: FilterData) => boolean
@@ -40,6 +42,7 @@ export const MultiSelectOptionScreen: React.FC<MultiSelectOptionScreenProps> = (
   noResultsLabel = "No results",
   footerComponent,
   useScrollView = false,
+  bottomOffset,
   onRightButtonPress,
   rightButtonText,
 }) => {
@@ -122,14 +125,10 @@ export const MultiSelectOptionScreen: React.FC<MultiSelectOptionScreenProps> = (
 
       <Flex flexGrow={1}>
         {useScrollView ? (
-          <ScrollView
-            style={{ flex: 1 }}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-          >
+          <KeyboardAwareForm style={{ flex: 1 }} bottomOffset={bottomOffset}>
             {filteredOptions.map((option, index) => renderItem({ item: option, index }))}
             {isValidElement(footerComponent) && footerComponent}
-          </ScrollView>
+          </KeyboardAwareForm>
         ) : (
           <FlatList<FilterData>
             style={{ flex: 1 }}
