@@ -167,6 +167,7 @@ export const SizesOptionsScreen: React.FC<SizesOptionsScreenProps> = ({ navigati
 
   const setSelectedMetric = ArtworksFiltersStore.useStoreActions((state) => state.setSizeMetric)
   const selectedMetric = ArtworksFiltersStore.useStoreState((state) => state.sizeMetric)
+  const bottomBarHeight = ArtworksFiltersStore.useStoreState((state) => state.bottomBarHeight)
 
   const sizesOptions = getSizeOptions(selectedMetric)
 
@@ -288,6 +289,7 @@ export const SizesOptionsScreen: React.FC<SizesOptionsScreenProps> = ({ navigati
       filterOptions={options}
       navigation={navigation}
       useScrollView
+      bottomOffset={bottomBarHeight}
       footerComponent={
         shouldShowCustomInputs ? (
           <CustomSizeInputsContainer
