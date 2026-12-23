@@ -28,19 +28,18 @@ if [[ "$GO" -eq 1 ]]; then
   : "${APPL_XSRF:?set APPL_XSRF first:  eval \"\$(extract-auth.sh)\"}"
 fi
 
-# ======= REJECT CONFIG — fill in after capturing ONE reject request =======
-# Confirmed approve shape: POST /api/bugs/<id>/approve {"fixWorthinessLevel":N,"willNotFix":bool}
+# ======= REJECT CONFIG =======
+# Approve shape: POST /api/bugs/<id>/approve {"fixWorthinessLevel":N,"willNotFix":bool}
 #   level 1 = somewhat-valuable (CONFIRMED via PBRW-2444); 2 = very-valuable (ASSUMED — confirm).
-# Capture a reject, then set REJECT_READY=1, REJECT_PATH, and the per-reason bodies below.
-REJECT_READY=1
-REJECT_PATH="reject"                 # CONFIRMED: POST /api/bugs/<id>/reject
-# CONFIRMED: body = {"bugChangeReasonId":<id>,"comment":"<text>"}; id 2 = Works as Designed.
-# Not Reproducible / Other ids NOT yet captured -> those rejects are skipped until filled.
-reject_body() {                      # $1 = reason label -> echo the JSON body (empty = not configured)
-  case "$1" in
-    "Works as Designed") echo '{"bugChangeReasonId":2,"comment":"Reviewed by the Artsy team: works as designed."}';;
-    "Not Reproducible")  echo '';;   # <-- reason id still unknown (will appear in /api/bugs/search once any bug is rejected Not-Reproducible)
-    "Other")             echo '{"bugChangeReasonId":5,"comment":"Reviewed by the Artsy team: not treated as a bug for this release. Thanks for the report."}';;
+# Reject shape: POST /api/bugs/<id>/reject {"bugChangeReasonId":<id>,"comment":"<text>"}
+#   "Works as Designed" (2) and "Other" (5) are wired. "Not Reproducible" / "Duplicate" reason
+#   ids aren't captured yet, so those rows are skipped (the id surfaces in /api/bugs/search once used).
+REJECT_PATH="reject"
+reject_body() {                      # $1 = reason label (case-insensitive) -> JSON body (empty = not configured)
+  case "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" in
+    "works as designed") echo '{"bugChangeReasonId":2,"comment":"Reviewed by the Artsy team: works as designed."}';;
+    "not reproducible")  echo '';;   # reason id still unknown
+    "other")             echo '{"bugChangeReasonId":5,"comment":"Reviewed by the Artsy team: not treated as a bug for this release. Thanks for the report."}';;
   esac
 }
 # ==========================================================================
@@ -63,14 +62,13 @@ while IFS='|' read -r id ticket type level wnf reason; do
   [[ -n "$ONLY" && "$type" != "$ONLY" ]] && continue
   if [[ "$type" == "approve" ]]; then
     path="approve"; body="{\"fixWorthinessLevel\":$level,\"willNotFix\":$wnf}"
-  else
-    if [[ "$REJECT_READY" -ne 1 ]]; then
-      printf '%-10s %-7s SKIP (reject shape not captured yet)\n' "$ticket" "$type"; skip=$((skip+1)); continue
-    fi
+  elif [[ "$type" == "reject" ]]; then
     path="$REJECT_PATH"; body="$(reject_body "$reason")"
     if [[ -z "$body" ]]; then
       printf '%-10s %-7s SKIP (%s reason-id not captured yet)\n' "$ticket" "$type" "$reason"; skip=$((skip+1)); continue
     fi
+  else
+    printf '%-10s %-7s SKIP (unknown type — only approve/reject are actioned here)\n' "$ticket" "$type"; skip=$((skip+1)); continue
   fi
   if [[ "$GO" -eq 1 ]]; then
     code="$(req "$id" "$path" "$body")"

@@ -34,16 +34,20 @@ if [ -z "$IDS" ]; then
     --data-raw "{\"sortField\":\"bugTrackingIssueId\",\"sortDirection\":\"desc\",\"pageNumber\":1,\"pageSize\":500,\"testCycleId\":$CYCLE,\"fixWorthinessLevel\":[],\"bugType\":[],\"bugExecutionType\":[],\"bugStatus\":[],\"bugSeverity\":[],\"resolveType\":[],\"btsExportedBugsOnly\":false,\"showAllBugsInMyAgencies\":false,\"onlyKnownBugs\":false,\"includeClosedTestCycles\":false,\"productId\":[],\"companyId\":[],\"includeInternalBugs\":true,\"testCaseId\":null,\"source\":[],\"component\":\"\",\"build\":\"\",\"tester\":\"\",\"customFields\":{},\"testingType\":[]}")"
   echo "cycle $CYCLE — status breakdown:"
   echo "$list" | jq -r '[.data.results[].bugStatusDescriptor.name]|group_by(.)|map("  \(length)x \(.[0])")|.[]'
-  sel="$(echo "$list" | jq -r '.data.results[] | select(.bugStatusId==2 and (.bugTrackingIssueId==null or .bugTrackingIssueId=="")) | .id')"
+  # Approved (status 2), matched by id OR descriptor name in case the id field is absent,
+  # and not yet exported (no bugTrackingIssueId).
+  approved='select((.bugStatusId==2 or .bugStatusDescriptor.name=="Approved") and (.bugTrackingIssueId==null or .bugTrackingIssueId==""))'
+  sel="$(echo "$list" | jq -r ".data.results[] | $approved | .id")"
   cnt="$(printf '%s' "$sel" | grep -c . || true)"
   echo "approved & NOT yet exported: $cnt"
-  echo "$list" | jq -r '.data.results[] | select(.bugStatusId==2 and (.bugTrackingIssueId==null or .bugTrackingIssueId=="")) | "  \(.id)  \(.subject)"'
+  echo "$list" | jq -r ".data.results[] | $approved | \"  \(.id)  \(.subject)\""
   IDS="$(printf '%s' "$sel" | paste -sd, -)"
 fi
 
 [ -n "$IDS" ] || { echo "nothing to export."; exit 0; }
 json_ids="[$IDS]"
-body="{\"bugIds\":$json_ids,\"includeWillNotFix\":true,\"btsConfigId\":$BTS_CONFIG_ID}"
+# includeWillNotFix:false — won't-fix bugs stay in Applause only; Jira holds eng-actionable tickets.
+body="{\"bugIds\":$json_ids,\"includeWillNotFix\":false,\"btsConfigId\":$BTS_CONFIG_ID}"
 
 if [ "$GO" -ne 1 ]; then
   echo "[dry-run] would POST /api/bugs/batch/export/bts  $body"

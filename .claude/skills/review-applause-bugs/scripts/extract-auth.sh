@@ -10,7 +10,7 @@ src="$(pbpaste)"
 tkn="$(printf '%s' "$src"  | grep -oE 'appl-auth-tkn=[^;'"'"'[:space:]]+' | head -1 | cut -d= -f2-)"
 xsrf="$(printf '%s' "$src" | grep -oE 'XSRF-TOKEN=[^;'"'"'[:space:]]+'   | head -1 | cut -d= -f2-)"
 if [ -z "${tkn:-}" ] || [ -z "${xsrf:-}" ]; then
-  echo "echo 'ERROR: could not find appl-auth-tkn / XSRF-TOKEN in the clipboard cURL. Copy an Applause request as cURL (bash) first.'" >&2
+  echo 'ERROR: could not find appl-auth-tkn / XSRF-TOKEN in the clipboard cURL. Copy an Applause request as cURL (bash) first.' >&2
   exit 1
 fi
 printf 'export APPL_AUTH_TKN=%q\n' "$tkn"

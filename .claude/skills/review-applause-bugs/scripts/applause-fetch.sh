@@ -29,7 +29,9 @@ echo "  found $n bugs"
 
 # enum reference (handy for the triage script) + flat index
 jq -r '[.data.results[]|select(.bugChangeReasonId!=null and .bugChangeReasonId>0)|"\(.bugChangeReasonId)=\(.bugChangeReasonDescriptor.name)"]|unique|("reject reasons seen: "+ (join(", ")))' "$OUT/_list.json" > "$OUT/_enums.txt" || true
-jq -r '.data.results[] | "\(.id)\t\(.bugTrackingIssueId)"' "$OUT/_list.json" > "$OUT/_ids.tsv"
+# key the per-bug dir on bugTrackingIssueId (PBRW-N) when it exists, else the Applause id —
+# in the API-driven flow fetch runs before any Jira export, so most bugs have no PBRW yet.
+jq -r '.data.results[] | "\(.id)\t\(.bugTrackingIssueId // .id)"' "$OUT/_list.json" > "$OUT/_ids.tsv"
 
 # top-level index.md
 {
@@ -49,7 +51,9 @@ while IFS=$'\t' read -r id key; do
   a=0
   while read -r url; do
     [ -z "$url" ] && continue
-    ext="${url##*.}"; ext="${ext%%\?*}"; [ -z "$ext" ] && ext=bin
+    case "$url" in /*) url="$BASE$url";; esac   # storageUrl can be relative
+    ext="${url##*.}"; ext="${ext%%\?*}"
+    case "$ext" in ""|*/*) ext=bin;; esac       # no real extension -> don't let a path land in the filename
     curl -s -L "$url" -b "appl-auth-tkn=$APPL_AUTH_TKN" -o "$d/attachments/att-$a.$ext"
     a=$((a+1))
   done < <(jq -r '.data.attachments[]?.storageUrl' "$d/detail.json")
