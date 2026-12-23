@@ -29,9 +29,9 @@ echo "  found $n bugs"
 
 # enum reference (handy for the triage script) + flat index
 jq -r '[.data.results[]|select(.bugChangeReasonId!=null and .bugChangeReasonId>0)|"\(.bugChangeReasonId)=\(.bugChangeReasonDescriptor.name)"]|unique|("reject reasons seen: "+ (join(", ")))' "$OUT/_list.json" > "$OUT/_enums.txt" || true
-# key the per-bug dir on bugTrackingIssueId (PBRW-N) when it exists, else the Applause id —
-# in the API-driven flow fetch runs before any Jira export, so most bugs have no PBRW yet.
-jq -r '.data.results[] | "\(.id)\t\(.bugTrackingIssueId // .id)"' "$OUT/_list.json" > "$OUT/_ids.tsv"
+# key the per-bug dir on the Applause id — stable, always present, and where subagents look.
+# (bugTrackingIssueId is null pre-export and "" for some bugs, which would collide the dirs.)
+jq -r '.data.results[] | "\(.id)\t\(.id)"' "$OUT/_list.json" > "$OUT/_ids.tsv"
 
 # top-level index.md
 {

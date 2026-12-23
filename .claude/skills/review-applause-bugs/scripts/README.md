@@ -20,11 +20,11 @@ eval "$(extract-auth.sh)"   # reads clipboard cURL -> APPL_AUTH_TKN + APPL_XSRF
 ## API endpoints (base https://platform.applause.com)
 
 | Purpose              | Method | Path                                                                           | Body                                                                                    |
-| -------------------- | ------ | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | ------------------------ |
+| -------------------- | ------ | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
 | List cycle bugs      | POST   | `/api/bugs/search`                                                             | `{"testCycleId":<id>,"pageNumber":1,"pageSize":500, ...filters...}` → `.data.results[]` |
 | Bug detail           | GET    | `/api/community-bugs/<id>/details`                                             | → `.data` (subject, expectedResult, result, attachments[], environments, ...)           |
 | Attachment           | GET    | `.data.attachments[].storageUrl` (e.g. `/services/links/v1/internal/<n>?.mp4`) | cookie-auth; is the tester's video/screenshots                                          |
-| Approve              | POST   | `/api/bugs/<id>/approve`                                                       | `{"fixWorthinessLevel":<1                                                               | 2>,"willNotFix":<bool>}` |
+| Approve              | POST   | `/api/bugs/<id>/approve`                                                       | `{"fixWorthinessLevel":<1\|2>,"willNotFix":<bool>}`                                     |
 | Reject               | POST   | `/api/bugs/<id>/reject`                                                        | `{"bugChangeReasonId":<id>,"comment":"<text>"}`                                         |
 | Export to Jira (BTS) | POST   | `/api/bugs/batch/export/bts`                                                   | `{"bugIds":[...],"includeWillNotFix":false,"btsConfigId":9592}`                         |
 

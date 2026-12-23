@@ -148,7 +148,7 @@ Only the bugs classified `low confidence` in Phase A and confirmed for reproduct
 | Kind                 | Labels                                                                                                                                                                                                     |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Result               | `reproducible`, `not-reproducible`, `staging-data-issue`, `force-webview`, `needs-setup`, `not-a-bug`, `needs-info`, plus `tablet` if it only happens on a tablet                                          |
-| Applause evaluation  | `approve` with `somewhat-valuable`, `very-valuable` or `exceptionally-valuable`; or `approve-wont-fix`, `reject` or `request-more-info`                                                                    |
+| Applause evaluation  | `approve` with `somewhat-valuable`, `very-valuable` or `exceptionally-valuable`; or `request-more-info` (approve-wont-fix and reject bugs get no ticket, so no label)                                      |
 | `launch-blocking`    | A bug in a **new surface or one under development**, or a **regression caused by our changes for this release** (the `git log` baseline). Old bugs in untouched code are not launch-blocking, however bad. |
 | `needs-human-review` | Inconclusive: not reproduced but the report looks real, only partly reproduced, needs a device/setup we don't have, or only the video can settle it. The comment must say why and what to check.           |
 
