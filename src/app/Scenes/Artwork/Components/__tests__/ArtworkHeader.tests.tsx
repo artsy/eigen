@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react-native"
 import { ArtworkHeaderTestsQuery } from "__generated__/ArtworkHeaderTestsQuery.graphql"
 import { ArtworkListsProvider } from "app/Components/ArtworkLists/ArtworkListsStore"
+import { ArtworkStoreProvider } from "app/Scenes/Artwork/ArtworkStore"
 import { ArtworkHeaderFragmentContainer } from "app/Scenes/Artwork/Components/ArtworkHeader"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
 import { graphql } from "react-relay"
@@ -13,7 +14,9 @@ describe("ArtworkHeader", () => {
   const { renderWithRelay } = setupTestWrapper<ArtworkHeaderTestsQuery>({
     Component: ({ artwork }) => (
       <ArtworkListsProvider>
-        <ArtworkHeaderFragmentContainer artwork={artwork!} refetchArtwork={mockRefetch} />
+        <ArtworkStoreProvider>
+          <ArtworkHeaderFragmentContainer artwork={artwork!} refetchArtwork={mockRefetch} />
+        </ArtworkStoreProvider>
       </ArtworkListsProvider>
     ),
     query: graphql`

@@ -68,17 +68,19 @@ export interface ImageCarouselContext {
 
 export function useNewImageCarouselContext({
   images,
+  initialImageIndex = 0,
   onImageIndexChange,
   setVideoAsCover = false,
   videos = [],
 }: Pick<ImageCarouselContext, "images" | "setVideoAsCover" | "videos"> & {
+  initialImageIndex?: number
   onImageIndexChange?: (imageIndex: number) => void
 }): ImageCarouselContext {
   const embeddedImageRefs = useMemo<ViewInstance[]>(() => [], [])
   const embeddedFlatListRef = useRef<FlatList<any>>(null)
   const xScrollOffsetAnimatedValue = useRef<Animated.Value>(new Animated.Value(0))
-  const [imageIndex, setImageIndex] = useGlobalState(0)
-  const [lastImageIndex, setLastImageIndex] = useGlobalState(0)
+  const [imageIndex, setImageIndex] = useGlobalState(initialImageIndex)
+  const [lastImageIndex, setLastImageIndex] = useGlobalState(initialImageIndex)
   const [fullScreenState, setFullScreenState] = useGlobalState("none" as FullScreenState)
   const [isZoomedCompletelyOut, setIsZoomedCompletelyOut] = useGlobalState(true)
   const tracking = useTracking()

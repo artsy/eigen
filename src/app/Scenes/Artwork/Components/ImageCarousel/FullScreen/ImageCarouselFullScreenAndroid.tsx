@@ -24,7 +24,6 @@ export const ImageCarouselFullScreenAndroid = () => {
   const color = useColor()
   const { media, dispatch, fullScreenState, imageIndex } = useContext(ImageCarouselContext)
   fullScreenState.useUpdates()
-  const initialScrollIndex = useMemo(() => imageIndex.current, [])
   const { setIsDeepZoomModalVisible } = GlobalStore.actions.devicePrefs
   const [showBackButton, setShowBackButton] = useState(false)
   const listRef = useRef<FlatList<ImageCarouselMedia>>(null)
@@ -33,6 +32,8 @@ export const ImageCarouselFullScreenAndroid = () => {
   const [measuredPageSize, setMeasuredPageSize] = useState<{ width: number; height: number }>()
   const pageWidth = measuredPageSize?.width ?? screenDimensions.width
   const pageHeight = measuredPageSize?.height ?? screenDimensions.height
+  // a new width gets a new list, on the same picture
+  const initialScrollIndex = useMemo(() => imageIndex.current, [pageWidth, imageIndex])
 
   const onLayout = useCallback((e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout
@@ -116,7 +117,7 @@ export const ImageCarouselFullScreenAndroid = () => {
           horizontal
           keyExtractor={(item, index) => `${item.url}-${index}`}
           renderItem={renderItem}
-          key={screenDimensions.orientation}
+          key={pageWidth}
           initialScrollIndex={initialScrollIndex}
           getItemLayout={(_, index) => ({
             index,

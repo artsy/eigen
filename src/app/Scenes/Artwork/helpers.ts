@@ -3,7 +3,7 @@ import { ScreenDimensionsWithSafeAreas, useScreenDimensions } from "app/utils/ho
 import { findRelayRecord, findRelayRecordByDataID } from "app/utils/relayHelpers"
 import { isTablet } from "react-native-device-info"
 import { Record } from "relay-runtime/lib/store/RelayStoreTypes"
-import { getMeasurements } from "./Components/ImageCarousel/geometry"
+import { Size, getMeasurements } from "./Components/ImageCarousel/geometry"
 
 export const getDefaultImageDimensions = (
   screenDimensions: ScreenDimensionsWithSafeAreas,
@@ -18,9 +18,10 @@ export const getDefaultImageDimensions = (
 
 export const getImageDimensionsByImage = (
   screenDimensions: ScreenDimensionsWithSafeAreas,
-  image: { width?: number; height?: number; aspectRatio?: number }
+  image: { width?: number; height?: number; aspectRatio?: number },
+  room?: Size
 ) => {
-  const boundingBox = {
+  const boundingBox = room ?? {
     width: screenDimensions.width,
     height: isTablet() ? 460 : screenDimensions.width >= 375 ? 340 : 290,
   }
@@ -38,7 +39,8 @@ export const getImageDimensionsByImage = (
   }
 }
 
-export const useImagePlaceholder = (artworkID?: string) => {
+/** Pass `room` when the picture has less room than the screen's width */
+export const useImagePlaceholder = (artworkID?: string, room?: Size) => {
   const space = useSpace()
   const screenDimensions = useScreenDimensions()
 
@@ -52,7 +54,7 @@ export const useImagePlaceholder = (artworkID?: string) => {
 
   // Calculate the dimensions of the image
   const { width, height } = hasImageBeenFound
-    ? getImageDimensionsByImage(screenDimensions, image)
+    ? getImageDimensionsByImage(screenDimensions, image, room)
     : getDefaultImageDimensions(screenDimensions, space(1))
 
   return {

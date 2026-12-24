@@ -7,6 +7,9 @@ import { ImageCarouselContext } from "./ImageCarouselContext"
 
 export type IndicatorType = "dots" | "scrollBar" | undefined
 
+/** The dots and the space above them */
+export const INDICATOR_HEIGHT = 25
+
 export const PaginationIndicator: React.FC<{ indicatorType: IndicatorType }> = ({
   indicatorType,
 }) => {

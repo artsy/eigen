@@ -1,5 +1,5 @@
 import { ContextModule, OwnerType } from "@artsy/cohesion"
-import { Box, Separator, SpacingUnit, useSpace } from "@artsy/palette-mobile"
+import { Box, Flex, Separator, SpacingUnit, useSpace } from "@artsy/palette-mobile"
 import { useIsFocused, useNavigation } from "@react-navigation/native"
 import { ArtworkAboveTheFoldQuery } from "__generated__/ArtworkAboveTheFoldQuery.graphql"
 import { ArtworkBelowTheFoldQuery } from "__generated__/ArtworkBelowTheFoldQuery.graphql"
@@ -18,6 +18,7 @@ import { ArtworkScreenNavHeader } from "app/Scenes/Artwork/Components/ArtworkScr
 import { AbreviatedArtsyGuarantee } from "app/Scenes/Artwork/Components/PrivateArtwork/AbreviatedArtsyGuarantee"
 import { PrivateArtworkExclusiveAccess } from "app/Scenes/Artwork/Components/PrivateArtwork/PrivateArtworkExclusiveAccess"
 import { PrivateArtworkMetadata } from "app/Scenes/Artwork/Components/PrivateArtwork/PrivateArtworkMetadata"
+import { useTwoColumns } from "app/Scenes/Artwork/hooks/useTwoColumns"
 import { GlobalStore } from "app/store/GlobalStore"
 import { AnalyticsContextProvider } from "app/system/analytics/AnalyticsContext"
 // eslint-disable-next-line no-restricted-imports
@@ -29,6 +30,7 @@ import {
   AuctionWebsocketContextProvider,
 } from "app/utils/Websockets/auctions/AuctionSocketContext"
 import { extractNodes } from "app/utils/extractNodes"
+import { useScreenDimensions } from "app/utils/hooks"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { promptForReview } from "app/utils/promptForReview"
 import { runAfterInteractions } from "app/utils/runAfterInteractions"
@@ -91,6 +93,10 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
     artworkOfferExpired,
   } = props
   const space = useSpace()
+  const { width } = useScreenDimensions()
+  const fitsTwoColumns = useTwoColumns()
+  const [hasTwoColumns, setHasTwoColumns] = useState(fitsTwoColumns)
+  const columnWidth = hasTwoColumns ? width / 2 : width
   const [refreshing, setRefreshing] = useState(false)
   const navigation = useNavigation()
 
@@ -101,6 +107,12 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
   const { internalID, slug, isInAuction } = artworkAboveTheFold || {}
   const { contextGrids, artistSeriesConnection, artist, context } = artworkBelowTheFold || {}
   const auctionTimerState = ArtworkStore.useStoreState((state) => state.auctionState)
+  const isImageFullScreen = ArtworkStore.useStoreState((state) => state.isImageFullScreen)
+
+  // a new layout gets a new carousel, which would close the picture somebody is looking at
+  if (!isImageFullScreen && hasTwoColumns !== fitsTwoColumns) {
+    setHasTwoColumns(fitsTwoColumns)
+  }
 
   useEffect(() => {
     navigation.setOptions({
@@ -300,6 +312,13 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
     })
   }
 
+  const headerProps = {
+    artworkOfferUnavailable: artworkOfferUnavailable || partnerOfferUnavailable,
+    artworkOfferExpired: artworkOfferExpired || partnerOfferExpired,
+    refetchArtwork: () =>
+      relay.refetch({ artworkID: internalID }, null, () => null, { force: true }),
+  }
+
   const sectionsData = (): ArtworkPageSection[] => {
     const sections: ArtworkPageSection[] = []
 
@@ -317,12 +336,9 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
         key: "header",
         element: (
           <ArtworkHeader
+            {...headerProps}
             artwork={artworkAboveTheFold}
-            artworkOfferUnavailable={artworkOfferUnavailable || partnerOfferUnavailable}
-            artworkOfferExpired={artworkOfferExpired || partnerOfferExpired}
-            refetchArtwork={() =>
-              relay.refetch({ artworkID: internalID }, null, () => null, { force: true })
-            }
+            part={hasTwoColumns ? "text" : undefined}
           />
         ),
         excludePadding: true,
@@ -555,7 +571,7 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
     if (shouldRenderOtherWorks()) {
       sections.push({
         key: "otherWorks",
-        element: <OtherWorks artwork={artworkBelowTheFold} />,
+        element: <OtherWorks artwork={artworkBelowTheFold} width={columnWidth} />,
       })
     }
 
@@ -563,43 +579,54 @@ export const Artwork: React.FC<ArtworkProps> = (props) => {
   }
 
   return (
-    <>
-      <FlatList<ArtworkPageSection>
-        keyboardShouldPersistTaps="handled"
-        data={sectionsData()}
-        ItemSeparatorComponent={(props) => {
-          const { leadingItem: item } = props
-
-          if (item.excludeSeparator) {
-            return <Box mt={item.excludeVerticalMargin ? 0 : 4} />
-          }
-
-          return (
-            <Box mx={2} my={4}>
-              <Separator />
-            </Box>
-          )
-        }}
-        keyExtractor={({ key }) => key}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-        contentContainerStyle={{ paddingBottom: space(4) }}
-        renderItem={({ item }) => {
-          return (
-            <Box px={item.excludePadding ? 0 : 2} mt={item.mt}>
-              {item.element}
-            </Box>
-          )
-        }}
-      />
-
-      {!!(artworkAboveTheFold && me) && (
-        <ArtworkStickyBottomContent
+    <Flex flex={1} flexDirection="row">
+      {!!(hasTwoColumns && artworkAboveTheFold) && (
+        <ArtworkHeader
+          {...headerProps}
           artwork={artworkAboveTheFold}
-          me={me}
-          partnerOffer={partnerOffer}
+          part="media"
+          mediaWidth={columnWidth}
         />
       )}
-    </>
+
+      <Flex flex={1}>
+        <FlatList<ArtworkPageSection>
+          keyboardShouldPersistTaps="handled"
+          data={sectionsData()}
+          ItemSeparatorComponent={(props) => {
+            const { leadingItem: item } = props
+
+            if (item.excludeSeparator) {
+              return <Box mt={item.excludeVerticalMargin ? 0 : 4} />
+            }
+
+            return (
+              <Box mx={2} my={4}>
+                <Separator />
+              </Box>
+            )
+          }}
+          keyExtractor={({ key }) => key}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+          contentContainerStyle={{ paddingBottom: space(4) }}
+          renderItem={({ item }) => {
+            return (
+              <Box px={item.excludePadding ? 0 : 2} mt={item.mt}>
+                {item.element}
+              </Box>
+            )
+          }}
+        />
+
+        {!!(artworkAboveTheFold && me) && (
+          <ArtworkStickyBottomContent
+            artwork={artworkAboveTheFold}
+            me={me}
+            partnerOffer={partnerOffer}
+          />
+        )}
+      </Flex>
+    </Flex>
   )
 }
 

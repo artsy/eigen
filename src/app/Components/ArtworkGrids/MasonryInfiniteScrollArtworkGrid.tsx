@@ -49,6 +49,8 @@ interface MasonryInfiniteScrollArtworkGridProps extends MasonryFlashListOmittedP
   onItemVisibilityChange?: (artworkID: string, index: number, visible: boolean) => void
   /** Internal IDs of the artworks that show a selected check */
   selectedArtworkIDs?: string[]
+  /** The room the grid has, when that is less than the whole screen */
+  width?: number
 }
 
 /**
@@ -94,6 +96,7 @@ export const MasonryInfiniteScrollArtworkGrid: React.FC<MasonryInfiniteScrollArt
   fitToFrame,
   onItemVisibilityChange,
   selectedArtworkIDs,
+  width,
   ...rest
 }) => {
   const space = useSpace()
@@ -145,6 +148,7 @@ export const MasonryInfiniteScrollArtworkGrid: React.FC<MasonryInfiniteScrollArt
         fitToFrame={fitToFrame}
         onItemVisibilityChange={onItemVisibilityChange}
         fullWidth={adjustedNumColumns === 1}
+        width={width}
         isSelected={
           selectedArtworkIDs ? selectedArtworkIDs.includes(item.internalID ?? item.id) : undefined
         }
@@ -177,6 +181,7 @@ export const MasonryInfiniteScrollArtworkGrid: React.FC<MasonryInfiniteScrollArt
       fitToFrame,
       onItemVisibilityChange,
       selectedArtworkIDs,
+      width,
     ]
   )
 

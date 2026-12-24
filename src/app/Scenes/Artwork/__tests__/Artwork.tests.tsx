@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react-native"
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native"
 import { ArtworkScreen } from "app/Scenes/Artwork/Artwork"
 import {
   ArtworkFromLiveAuctionRegistrationClosed,
@@ -86,6 +86,115 @@ describe("Artwork", () => {
     expect(screen.getByLabelText("Artwork Details")).toBeOnTheScreen()
     expect(screen.getByLabelText("Sticky bottom commercial section")).toBeOnTheScreen()
     expect(screen.getByTestId("below-the-fold-placeholder-loading-indicator")).toBeOnTheScreen()
+  })
+
+  describe("in two columns", () => {
+    let useScreenDimensionsSpy: jest.SpyInstance
+
+    const setWindow = (width: number, height: number) => {
+      useScreenDimensionsSpy.mockReturnValue({
+        width,
+        height,
+        orientation: width > height ? "landscape" : "portrait",
+        safeAreaInsets: { top: 0, right: 0, bottom: 0, left: 0 },
+      })
+    }
+
+    const setFlag = (isEnabled: boolean) => {
+      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtworkTwoColumns: isEnabled })
+    }
+
+    const layoutPicture = () =>
+      fireEvent(screen.getByTestId("artwork-media-column-picture"), "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: 475, height: 440 } },
+      })
+
+    const renderArtwork = async (figures: any[] = [mockImageFigure]) => {
+      await renderWithWrappers(<TestRenderer />, { includeNavigation: true })
+      await resolveMostRecentRelayOperation(environment, {
+        // the query asks for the figures twice, the second time as images
+        Artwork: () => ({ figures, images: figures, isForSale: true, isSold: false }),
+      })
+      await flushPromiseQueue()
+    }
+
+    beforeEach(() => {
+      useScreenDimensionsSpy = jest.spyOn(
+        jest.requireMock("app/utils/hooks"),
+        "useScreenDimensions"
+      )
+      setWindow(951, 669)
+      setFlag(true)
+    })
+
+    afterEach(() => {
+      useScreenDimensionsSpy.mockRestore()
+    })
+
+    it("puts the picture next to the page when the window has room for two phone pages", async () => {
+      await renderArtwork()
+      await layoutPicture()
+
+      const mediaColumn = within(screen.getByTestId("artwork-media-column"))
+      expect(mediaColumn.getByLabelText("Image Carousel")).toBeOnTheScreen()
+      expect(mediaColumn.getByText("Share")).toBeOnTheScreen()
+      expect(mediaColumn.queryByLabelText("Artwork Details")).not.toBeOnTheScreen()
+      expect(screen.getByLabelText("Artwork Details")).toBeOnTheScreen()
+      expect(screen.getAllByText("Share")).toHaveLength(1)
+    })
+
+    it.each([
+      ["is too narrow", 700, 400],
+      ["is taller than it is wide", 834, 1210],
+      ["is square", 800, 800],
+    ])("keeps one column when the window %s", async (_, width, height) => {
+      setWindow(width, height)
+      await renderArtwork()
+
+      expect(screen.queryByTestId("artwork-media-column")).not.toBeOnTheScreen()
+      expect(screen.getByLabelText("Image Carousel")).toBeOnTheScreen()
+    })
+
+    it("keeps one column when the feature flag is off", async () => {
+      setFlag(false)
+      await renderArtwork()
+
+      expect(screen.queryByTestId("artwork-media-column")).not.toBeOnTheScreen()
+      expect(screen.getByLabelText("Image Carousel")).toBeOnTheScreen()
+    })
+
+    it("stays on the same picture when the layout changes", async () => {
+      setFlag(false)
+      await renderArtwork([mockZoomableFigure, mockZoomableFigure, mockZoomableFigure])
+      expect(screen.getByLabelText("Image Carousel")).toHaveProp("initialScrollIndex", 0)
+
+      await fireEvent.scroll(screen.getByLabelText("Image Carousel"), {
+        nativeEvent: { contentOffset: { x: 951, y: 0 } },
+      })
+      await act(() => setFlag(true))
+      await layoutPicture()
+
+      expect(screen.getByTestId("artwork-media-column")).toBeOnTheScreen()
+      expect(screen.getByLabelText("Image Carousel")).toHaveProp("initialScrollIndex", 1)
+    })
+
+    it("asks for the picture at the size it is shown", async () => {
+      await renderArtwork([{ ...mockImageFigure, resized: { src: "https://example.com/590.jpg" } }])
+      await layoutPicture()
+
+      // half of the 951 points wide window, at the 2 pixels per point tests run with
+      const [picture] = screen.getByLabelText("Image Carousel").props.data
+      expect(picture.resized.src).toContain("&width=951")
+    })
+
+    it("waits for the full screen picture to close before it changes the layout", async () => {
+      setFlag(false)
+      await renderArtwork([mockZoomableFigure])
+      await fireEvent.press(screen.getByLabelText("Image with Loading State"))
+      await act(() => setFlag(true))
+
+      expect(screen.queryByTestId("artwork-media-column")).not.toBeOnTheScreen()
+    })
   })
 
   it("renders all content after the full query has been resolved", async () => {
@@ -1198,4 +1307,11 @@ const mockImageFigure = {
   width: 800,
   height: 600,
   imageVersions: ["large"],
+}
+
+const mockZoomableFigure = {
+  ...mockImageFigure,
+  deepZoom: {
+    image: { tileSize: 256, url: "", format: "jpg", size: { width: 800, height: 600 } },
+  },
 }

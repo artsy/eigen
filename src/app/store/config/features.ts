@@ -223,6 +223,11 @@ export const features = {
     showInDevMenu: true,
     echoFlagKey: "AREnableEnrichedMarkdown",
   },
+  AREnableArtworkTwoColumns: {
+    description: "Show the artwork page in two columns when the window has room for them",
+    readyForRelease: false,
+    showInDevMenu: true,
+  },
   AREnableNewHomeFeed: {
     description: "Enable new home feed experience",
     readyForRelease: false,
