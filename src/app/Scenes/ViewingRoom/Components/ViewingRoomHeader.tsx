@@ -4,7 +4,8 @@ import { durationSections } from "app/Components/Countdown"
 import { CountdownTimer, CountdownTimerProps } from "app/Components/Countdown/CountdownTimer"
 import { ViewingRoomStatus } from "app/Scenes/ViewingRoom/ViewingRoom"
 import { RouterLink } from "app/system/navigation/RouterLink"
-import { Dimensions, View } from "react-native"
+import { useScreenDimensions } from "app/utils/hooks"
+import { View } from "react-native"
 import LinearGradient from "react-native-linear-gradient"
 import { createFragmentContainer, graphql } from "react-relay"
 import styled from "styled-components/native"
@@ -81,7 +82,7 @@ export const PartnerIconImage = styled.Image`
 export const ViewingRoomHeader: React.FC<ViewingRoomHeaderProps> = (props) => {
   const { heroImage, title, partner, startAt, endAt, status } = props.viewingRoom
   const partnerIconImageURL = partner?.profile?.icon?.url
-  const { width: screenWidth } = Dimensions.get("window")
+  const { width: screenWidth } = useScreenDimensions()
   const imageHeight = 547
 
   return (

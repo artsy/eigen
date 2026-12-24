@@ -21,7 +21,7 @@ import {
   RandomWidthPlaceholderText,
 } from "app/utils/placeholders"
 import { clamp, times } from "lodash"
-import { FlatList, GestureResponderEvent, useWindowDimensions } from "react-native"
+import { FlatList, GestureResponderEvent } from "react-native"
 import Animated from "react-native-reanimated"
 
 export const CARD_IMAGE_WIDTH = 295
@@ -49,7 +49,7 @@ export const CardWithMetaData: React.FC<CardWithMetaDataProps> = (props) => {
   const numColumns = useNumColumns()
 
   const { space } = useTheme()
-  const { width } = useWindowDimensions()
+  const { width } = useScreenDimensions()
 
   const cardWidth = isFluid
     ? width / numColumns - 2 * space(2)

@@ -1,15 +1,26 @@
-import { useColor, useScreenDimensions } from "@artsy/palette-mobile"
+import { ScreenDimensionsContext, useColor, useScreenDimensions } from "@artsy/palette-mobile"
 import {
   BottomSheetBackdropProps,
   BottomSheetModal,
   BottomSheetModalProps,
+  BottomSheetProps,
 } from "@gorhom/bottom-sheet"
 import { DefaultBottomSheetBackdrop } from "app/Components/BottomSheet/DefaultBottomSheetBackdrop"
 import { defaultIndicatorHandleStyle } from "app/Components/BottomSheet/defaultIndicatorHandleStyle"
 import { usePresentedOverlay } from "app/Components/ProgressiveOnboarding/popoverPresentationContext"
 import { useSentryBottomSheetTag } from "app/system/errorReporting/useSentryBottomSheetTag"
-import { useCallback, useEffect, useId, useRef, useState } from "react"
+import {
+  cloneElement,
+  Fragment,
+  isValidElement,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react"
 import { BackHandler } from "react-native"
+import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context"
 
 export interface AutomountedBottomSheetModalProps extends BottomSheetModalProps {
   /**
@@ -23,6 +34,34 @@ export interface AutomountedBottomSheetModalProps extends BottomSheetModalProps 
    * inside it can be attributed to a specific sheet rather than just a route.
    */
   sentryName?: string
+}
+
+/**
+ * Keeps a sheet clear of the left and right safe areas, like `Screen.SafeAreaSides` does for a screen,
+ * while its backdrop still covers the whole window. It has to be part of the sheet's container:
+ * that one is rendered on top of the whole app, so it knows the safe areas of the window, while the
+ * screen that opens the sheet is already clear of them and sees none.
+ */
+const SheetSafeAreaSides: React.FC<React.PropsWithChildren> = ({ children }) => {
+  const { left, right, ...insets } = useSafeAreaInsets()
+  const dimensions = useScreenDimensions()
+
+  if (!isValidElement<BottomSheetProps>(children)) {
+    return children
+  }
+
+  const safeAreaInsets = { ...insets, left: 0, right: 0 }
+  const width = dimensions.width - left - right
+
+  return (
+    <SafeAreaInsetsContext.Provider value={safeAreaInsets}>
+      <ScreenDimensionsContext.Provider value={{ ...dimensions, width, safeAreaInsets }}>
+        {cloneElement(children, {
+          style: [children.props.style, { marginLeft: left, marginRight: right }],
+        })}
+      </ScreenDimensionsContext.Provider>
+    </SafeAreaInsetsContext.Provider>
+  )
 }
 
 export const AutomountedBottomSheetModal: React.FC<AutomountedBottomSheetModalProps> = ({
@@ -104,6 +143,16 @@ export const AutomountedBottomSheetModal: React.FC<AutomountedBottomSheetModalPr
     [closeOnBackdropClick]
   )
 
+  const { containerComponent: Container = Fragment } = rest
+  const containerComponent = useCallback(
+    ({ children }: React.PropsWithChildren) => (
+      <Container>
+        <SheetSafeAreaSides>{children}</SheetSafeAreaSides>
+      </Container>
+    ),
+    [Container]
+  )
+
   return (
     <BottomSheetModal
       ref={ref}
@@ -119,6 +168,7 @@ export const AutomountedBottomSheetModal: React.FC<AutomountedBottomSheetModalPr
       }}
       handleIndicatorStyle={defaultIndicatorHandleStyle(color)}
       {...rest}
+      containerComponent={containerComponent}
       onDismiss={handleDismiss}
     />
   )

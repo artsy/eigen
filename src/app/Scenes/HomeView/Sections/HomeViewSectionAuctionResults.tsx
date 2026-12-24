@@ -7,6 +7,7 @@ import {
   SkeletonBox,
   SkeletonText,
   Spacer,
+  useScreenDimensions,
 } from "@artsy/palette-mobile"
 import { HomeViewSectionAuctionResultsQuery } from "__generated__/HomeViewSectionAuctionResultsQuery.graphql"
 import { HomeViewSectionAuctionResults_section$key } from "__generated__/HomeViewSectionAuctionResults_section.graphql"
@@ -28,7 +29,7 @@ import { NoFallback, withSuspense } from "app/utils/hooks/withSuspense"
 import { useMemoizedRandom } from "app/utils/placeholders"
 import { times } from "lodash"
 import { memo, useCallback } from "react"
-import { Dimensions, FlatList, ListRenderItem } from "react-native"
+import { FlatList, ListRenderItem } from "react-native"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 import type { SectionSharedProps } from "app/Scenes/HomeView/Sections/Section"
 
@@ -38,12 +39,13 @@ interface HomeViewSectionAuctionResultsProps {
 }
 
 // Avoid the card width to be too wide on tablets
-export const AUCTION_RESULT_CARD_WIDTH = Math.min(400, Dimensions.get("window").width * 0.9)
+export const useAuctionResultCardWidth = () => Math.min(400, useScreenDimensions().width * 0.9)
 
 export const HomeViewSectionAuctionResults: React.FC<HomeViewSectionAuctionResultsProps> = memo(
   ({ section: sectionProp, index, ...flexProps }) => {
     const section = useFragment(sectionFragment, sectionProp)
     const tracking = useHomeViewTracking()
+    const cardWidth = useAuctionResultCardWidth()
 
     const renderItem: ListRenderItem<(typeof auctionResults)[0]> = useCallback(
       ({ item, index }) => {
@@ -51,7 +53,7 @@ export const HomeViewSectionAuctionResults: React.FC<HomeViewSectionAuctionResul
           <AuctionResultListItemFragmentContainer
             showArtistName
             auctionResult={item}
-            width={AUCTION_RESULT_CARD_WIDTH}
+            width={cardWidth}
             onTrack={() => {
               tracking.tappedAuctionResultGroup(
                 item.internalID,
@@ -63,7 +65,7 @@ export const HomeViewSectionAuctionResults: React.FC<HomeViewSectionAuctionResul
           />
         )
       },
-      [section.contextModule, tracking]
+      [cardWidth, section.contextModule, tracking]
     )
 
     if (!section || !section.auctionResultsConnection?.totalCount) {
@@ -156,6 +158,7 @@ const sectionFragment = graphql`
 
 const HomeViewSectionAuctionResultsPlaceholder: React.FC<FlexProps> = (flexProps) => {
   const randomValue = useMemoizedRandom()
+  const cardWidth = useAuctionResultCardWidth()
   return (
     <Skeleton>
       <Flex {...flexProps}>
@@ -167,12 +170,7 @@ const HomeViewSectionAuctionResultsPlaceholder: React.FC<FlexProps> = (flexProps
           <Flex flexDirection="row">
             <Join separator={<Spacer x="15px" />}>
               {times(3 + randomValue * 10).map((index) => (
-                <Flex
-                  key={index}
-                  maxWidth={AUCTION_RESULT_CARD_WIDTH}
-                  flexDirection="row"
-                  overflow="hidden"
-                >
+                <Flex key={index} maxWidth={cardWidth} flexDirection="row" overflow="hidden">
                   <SkeletonBox
                     key={index}
                     height={AUCTION_RESULT_CARD_IMAGE_HEIGHT}
