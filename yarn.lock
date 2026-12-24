@@ -8471,6 +8471,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@shopify/flash-list@patch:@shopify/flash-list@npm%3A2.3.2#~/.yarn/patches/@shopify-flash-list-npm-2.3.2-0d20dcb9d5.patch":
+  version: 2.3.2
+  resolution: "@shopify/flash-list@patch:@shopify/flash-list@npm%3A2.3.2#~/.yarn/patches/@shopify-flash-list-npm-2.3.2-0d20dcb9d5.patch::version=2.3.2&hash=266cdf"
+  peerDependencies:
+    "@babel/runtime": "*"
+    react: "*"
+    react-native: "*"
+  checksum: 10c0/6abde6ba68d7d0835fd61bb1f15451cfbd2a3b491cd1bf2d5fcfbea66827e85997a44f9ae77620d59eb2af16d9923ca83e07ed80795eb44453322fb738728a4f
+  languageName: node
+  linkType: hard
+
 "@sideway/address@npm:^4.1.5":
   version: 4.1.5
   resolution: "@sideway/address@npm:4.1.5"
@@ -13925,7 +13936,7 @@ __metadata:
     "@segment/analytics-react-native-plugin-braze": "npm:0.9.0"
     "@segment/sovran-react-native": "npm:1.1.5"
     "@sentry/react-native": "npm:8.28.0"
-    "@shopify/flash-list": "npm:2.3.2"
+    "@shopify/flash-list": "patch:@shopify/flash-list@npm%3A2.3.2#~/.yarn/patches/@shopify-flash-list-npm-2.3.2-0d20dcb9d5.patch"
     "@stripe/stripe-react-native": "patch:@stripe/stripe-react-native@npm%3A0.64.0#~/.yarn/patches/@stripe-stripe-react-native-npm-0.64.0-73434f60f5.patch"
     "@styled-system/theme-get": "npm:5.1.2"
     "@testing-library/react-native": "npm:14.1.0"

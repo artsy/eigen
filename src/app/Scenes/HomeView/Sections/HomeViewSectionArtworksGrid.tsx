@@ -6,7 +6,7 @@ import { genericGridFragment } from "app/Components/ArtworkGrids/GenericGrid"
 import { MasonryArtworkGridItem } from "app/Components/ArtworkGrids/MasonryArtworkGridItem"
 import HomeAnalytics from "app/Scenes/HomeView/helpers/homeAnalytics"
 import { RouterLink } from "app/system/navigation/RouterLink"
-import { MasonryArtworkItem, NUM_COLUMNS_MASONRY, getColumnIndex } from "app/utils/masonryHelpers"
+import { MasonryArtworkItem, getColumnIndex, useNumColumnsMasonry } from "app/utils/masonryHelpers"
 import { times } from "lodash"
 import { useRef } from "react"
 import { useFragment } from "react-relay"
@@ -42,6 +42,7 @@ export const HomeViewSectionArtworksGrid: React.FC<HomeViewSectionArtworksGridPr
   contextModule,
 }) => {
   const { trackEvent } = useTracking()
+  const numColumns = useNumColumnsMasonry()
   const trackedGridItems = useRef<Set<string>>(new Set()).current
 
   const artworks = useFragment(genericGridFragment, artworksProp)
@@ -54,10 +55,7 @@ export const HomeViewSectionArtworksGrid: React.FC<HomeViewSectionArtworksGridPr
     itemIndex: number,
     visible: boolean
   ) => {
-    const shouldTrack =
-      visible &&
-      !!trackItemImpressions &&
-      !trackedGridItems.has(artworkID)
+    const shouldTrack = visible && !!trackItemImpressions && !trackedGridItems.has(artworkID)
 
     if (!shouldTrack) {
       return
@@ -78,14 +76,15 @@ export const HomeViewSectionArtworksGrid: React.FC<HomeViewSectionArtworksGridPr
     <Flex mx={2} gap={2}>
       {/* Mirrors the masonry list's own insets: full width, then a single unit of padding */}
       <Flex mx={-2} px={1} flexDirection="row" accessibilityLabel="Artworks Content View">
-        {times(NUM_COLUMNS_MASONRY).map((column) => (
+        {times(numColumns).map((column) => (
           <Flex key={column} flex={1}>
             {artworks.map((artwork, index) =>
-              getColumnIndex(index) === column ? (
+              getColumnIndex(index, numColumns) === column ? (
                 <MasonryArtworkGridItem
                   key={artwork.id}
                   index={index}
                   item={artwork as unknown as MasonryArtworkItem}
+                  numColumns={numColumns}
                   contextModule={contextModule}
                   contextScreenOwnerType={OwnerType.home}
                   onPress={onArtworkPress}

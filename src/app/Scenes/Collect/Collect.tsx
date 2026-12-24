@@ -33,7 +33,7 @@ import { PAGE_SIZE, SCROLLVIEW_PADDING_BOTTOM_OFFSET } from "app/Components/cons
 import { goBack } from "app/system/navigation/navigate"
 import { extractNodes } from "app/utils/extractNodes"
 import { withSuspense } from "app/utils/hooks/withSuspense"
-import { NUM_COLUMNS_MASONRY } from "app/utils/masonryHelpers"
+import { useNumColumnsMasonry } from "app/utils/masonryHelpers"
 import { useRefreshControl } from "app/utils/refreshHelpers"
 import { ProvideScreenTrackingWithCohesionSchema } from "app/utils/track"
 import { screen } from "app/utils/track/helpers"
@@ -101,6 +101,7 @@ export const CollectContent: React.FC<CollectContentProps> = ({ viewer }) => {
   const RefreshControl = useRefreshControl(refetch)
 
   const { scrollHandler } = Screen.useListenForScreenScroll()
+  const numColumns = useNumColumnsMasonry()
 
   return (
     <>
@@ -110,7 +111,7 @@ export const CollectContent: React.FC<CollectContentProps> = ({ viewer }) => {
         isLoading={isLoadingNext}
         loadMore={() => loadNext(PAGE_SIZE)}
         hasMore={hasNext}
-        numColumns={NUM_COLUMNS_MASONRY}
+        numColumns={numColumns}
         pageSize={PAGE_SIZE}
         contextModule={ContextModule.artworkGrid}
         // TODO: Add tracking

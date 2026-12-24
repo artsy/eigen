@@ -18,8 +18,8 @@ import { GeneArtworksFilterHeader } from "app/Components/Gene/GeneArtworksFilter
 import { extractNodes } from "app/utils/extractNodes"
 import {
   MASONRY_LIST_PAGE_SIZE,
-  NUM_COLUMNS_MASONRY,
   ON_END_REACHED_THRESHOLD_MASONRY,
+  useNumColumnsMasonry,
 } from "app/utils/masonryHelpers"
 import { AnimatedMasonryListFooter } from "app/utils/masonryHelpers/AnimatedMasonryListFooter"
 import { ExtractNodeType } from "app/utils/relayHelpers"
@@ -41,6 +41,7 @@ export const GeneArtworksContainer: React.FC<GeneArtworksContainerProps> = ({ ge
   const space = useSpace()
   const tracking = useTracking()
   const { width } = useScreenDimensions()
+  const numColumns = useNumColumnsMasonry()
   const artworks = useMemo(() => extractNodes(gene.artworks), [gene.artworks])
   const shouldDisplaySpinner =
     !!isLoading && !!artworks.length && !!relay.isLoading() && !!relay.hasMore()
@@ -83,21 +84,24 @@ export const GeneArtworksContainer: React.FC<GeneArtworksContainerProps> = ({ ge
     }
   }, [relay.hasMore(), relay.isLoading()])
 
-  const renderItem: ListRenderItem<Artwork> = useCallback(({ item }) => {
-    const imgAspectRatio = item.image?.aspectRatio ?? 1
-    const imgWidth = width / NUM_COLUMNS_MASONRY - space(2) - space(1)
-    const imgHeight = imgWidth / imgAspectRatio
+  const renderItem: ListRenderItem<Artwork> = useCallback(
+    ({ item }) => {
+      const imgAspectRatio = item.image?.aspectRatio ?? 1
+      const imgWidth = width / numColumns - space(2) - space(1)
+      const imgHeight = imgWidth / imgAspectRatio
 
-    return (
-      <ArtworkGridItem
-        contextScreenOwnerType={OwnerType.gene}
-        contextScreenOwnerId={gene.internalID}
-        contextScreenOwnerSlug={gene.slug}
-        artwork={item}
-        height={imgHeight}
-      />
-    )
-  }, [])
+      return (
+        <ArtworkGridItem
+          contextScreenOwnerType={OwnerType.gene}
+          contextScreenOwnerId={gene.internalID}
+          contextScreenOwnerSlug={gene.slug}
+          artwork={item}
+          height={imgHeight}
+        />
+      )
+    },
+    [width, numColumns, space, gene.internalID, gene.slug]
+  )
 
   const listEmptyComponent = useMemo(
     () =>
@@ -142,7 +146,7 @@ export const GeneArtworksContainer: React.FC<GeneArtworksContainerProps> = ({ ge
     <>
       <Tabs.Masonry
         data={artworks}
-        numColumns={NUM_COLUMNS_MASONRY}
+        numColumns={numColumns}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={listEmptyComponent}
         keyExtractor={(item) => item.id}

@@ -14,8 +14,8 @@ import { extractNodes } from "app/utils/extractNodes"
 
 import {
   MASONRY_LIST_PAGE_SIZE,
-  NUM_COLUMNS_MASONRY,
   ON_END_REACHED_THRESHOLD_MASONRY,
+  useNumColumnsMasonry,
 } from "app/utils/masonryHelpers"
 import { AnimatedMasonryListFooter } from "app/utils/masonryHelpers/AnimatedMasonryListFooter"
 import { ExtractNodeType } from "app/utils/relayHelpers"
@@ -34,6 +34,7 @@ export const PartnerArtwork: React.FC<{
   const [isLoading, setIsLoading] = useState(false)
   const space = useSpace()
   const { width } = useScreenDimensions()
+  const numColumns = useNumColumnsMasonry()
 
   useArtworkFilters({
     relay,
@@ -62,21 +63,24 @@ export const PartnerArtwork: React.FC<{
 
   const openFilterArtworksModal = useCallback(() => setIsFilterArtworksModalVisible(true), [])
 
-  const renderItem: ListRenderItem<PartnerArtworkType> = useCallback(({ item }) => {
-    const imgAspectRatio = item.image?.aspectRatio ?? 1
-    const imgWidth = width / NUM_COLUMNS_MASONRY - space(2) - space(1)
-    const imgHeight = imgWidth / imgAspectRatio
+  const renderItem: ListRenderItem<PartnerArtworkType> = useCallback(
+    ({ item }) => {
+      const imgAspectRatio = item.image?.aspectRatio ?? 1
+      const imgWidth = width / numColumns - space(2) - space(1)
+      const imgHeight = imgWidth / imgAspectRatio
 
-    return (
-      <ArtworkGridItem
-        contextScreenOwnerType={OwnerType.partner}
-        contextScreenOwnerId={partner.internalID}
-        contextScreenOwnerSlug={partner.slug}
-        artwork={item}
-        height={imgHeight}
-      />
-    )
-  }, [])
+      return (
+        <ArtworkGridItem
+          contextScreenOwnerType={OwnerType.partner}
+          contextScreenOwnerId={partner.internalID}
+          contextScreenOwnerSlug={partner.slug}
+          artwork={item}
+          height={imgHeight}
+        />
+      )
+    },
+    [width, numColumns, space, partner.internalID, partner.slug]
+  )
 
   const contentContainerStyle = useMemo(() => ({ paddingHorizontal: space(1) }), [space])
 
@@ -112,7 +116,7 @@ export const PartnerArtwork: React.FC<{
     <>
       <Tabs.Masonry
         data={artworks}
-        numColumns={NUM_COLUMNS_MASONRY}
+        numColumns={numColumns}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={contentContainerStyle}
         ListEmptyComponent={listEmptyComponent}

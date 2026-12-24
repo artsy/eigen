@@ -10,7 +10,7 @@ import { useSetPriceRangeReminder } from "app/Scenes/HomeViewSectionScreen/hooks
 import { GlobalStore } from "app/store/GlobalStore"
 import { goBack } from "app/system/navigation/navigate"
 import { extractNodes } from "app/utils/extractNodes"
-import { NUM_COLUMNS_MASONRY } from "app/utils/masonryHelpers"
+import { useNumColumnsMasonry } from "app/utils/masonryHelpers"
 import { pluralize } from "app/utils/pluralize"
 import { useRefreshControl } from "app/utils/refreshHelpers"
 import { MotiPressable } from "moti/interactions"
@@ -49,7 +49,8 @@ export const HomeViewSectionScreenArtworks: React.FC<ArtworksScreenHomeSection> 
 
   const { scrollHandler } = Screen.useListenForScreenScroll()
 
-  const numOfColumns = defaultViewOption === "grid" ? NUM_COLUMNS_MASONRY : 1
+  const numGridColumns = useNumColumnsMasonry()
+  const numOfColumns = defaultViewOption === "grid" ? numGridColumns : 1
 
   useSetPriceRangeReminder({
     artworksLength: artworks.length,

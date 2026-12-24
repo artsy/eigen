@@ -6,11 +6,10 @@ import { MasonryInfiniteScrollArtworkGrid } from "app/Components/ArtworkGrids/Ma
 import Spinner from "app/Components/Spinner"
 import { Stack } from "app/Components/Stack"
 import { AnalyticsContextProvider } from "app/system/analytics/AnalyticsContext"
-import { MasonryArtworkItem } from "app/utils/masonryHelpers"
+import { MasonryArtworkItem, useNumColumnsMasonry } from "app/utils/masonryHelpers"
 import { RandomNumberGenerator } from "app/utils/placeholders"
 import { times } from "lodash"
 import React from "react"
-import { isTablet } from "react-native-device-info"
 import { graphql, useFragment } from "react-relay"
 import { ArtworkGridItemPlaceholder, ArtworkProps } from "./ArtworkGridItem"
 
@@ -105,9 +104,9 @@ export const GenericGridPlaceholder: React.FC<{ width: number; numRows?: number 
   width,
   numRows,
 }) => {
-  const numColumns = isTablet() ? 3 : 2
+  const numColumns = useNumColumnsMasonry()
   const rng = new RandomNumberGenerator(3432)
-  const rowCount = numRows ?? (isTablet() ? 10 : 5)
+  const rowCount = numRows ?? (numColumns > 2 ? 10 : 5)
 
   return (
     <Stack horizontal>

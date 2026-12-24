@@ -12,8 +12,8 @@ import { extractNodes } from "app/utils/extractNodes"
 import { get } from "app/utils/get"
 import {
   MASONRY_LIST_PAGE_SIZE,
-  NUM_COLUMNS_MASONRY,
   ON_END_REACHED_THRESHOLD_MASONRY,
+  useNumColumnsMasonry,
 } from "app/utils/masonryHelpers"
 import { AnimatedMasonryListFooter } from "app/utils/masonryHelpers/AnimatedMasonryListFooter"
 import { ExtractNodeType } from "app/utils/relayHelpers"
@@ -33,6 +33,7 @@ type Artworks = ExtractNodeType<CollectionArtworks_collection$data["collectionAr
 
 export const CollectionArtworks: React.FC<CollectionArtworksProps> = ({ collection, relay }) => {
   const { width } = useScreenDimensions()
+  const numColumns = useNumColumnsMasonry()
   const space = useSpace()
   const [isFilterArtworksModalVisible, setFilterArtworkModalVisible] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -111,7 +112,7 @@ export const CollectionArtworks: React.FC<CollectionArtworksProps> = ({ collecti
   const renderItem: ListRenderItem<Artworks> = useCallback(
     ({ item, index }) => {
       const imgAspectRatio = item.image?.aspectRatio ?? 1
-      const imgWidth = width / NUM_COLUMNS_MASONRY - space(2) - space(1)
+      const imgWidth = width / numColumns - space(2) - space(1)
       const imgHeight = imgWidth / imgAspectRatio
 
       const hideSignals = CURATORS_PICKS_SLUGS.includes(collection.slug)
@@ -129,7 +130,7 @@ export const CollectionArtworks: React.FC<CollectionArtworksProps> = ({ collecti
         />
       )
     },
-    [width, space, collection.id, collection.slug]
+    [width, numColumns, space, collection.id, collection.slug]
   )
 
   const contentContainerStyle = useMemo(() => ({ paddingHorizontal: space(1) }), [space])
@@ -167,7 +168,7 @@ export const CollectionArtworks: React.FC<CollectionArtworksProps> = ({ collecti
     <>
       <Tabs.Masonry
         data={artworksList}
-        numColumns={NUM_COLUMNS_MASONRY}
+        numColumns={numColumns}
         keyboardShouldPersistTaps="handled"
         innerRef={gridRef}
         ListEmptyComponent={listEmptyComponent}
