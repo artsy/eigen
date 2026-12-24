@@ -8,6 +8,17 @@ You'll need [homebrew](https://brew.sh), a runtime manager ([mise](https://mise.
 
 We pin the versions of java, nodejs and ruby in `.tool-versions`. Both mise and asdf read that file, so either tool will install the correct versions.
 
+#### Where versions live
+
+Each version is written down in one place, and everything else reads it or is checked against it:
+
+| What                               | Source of truth   | Read by / kept in sync                                                                                                                                                                                                                                                                                                                                             |
+| ---------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Node, Ruby, Java, Yarn             | `.tool-versions`  | CircleCI setup job (`.circleci/config.yml`) and GitHub Actions read it directly. `.nvmrc` (used by EAS builds), `.ruby-version`, `package.json` (`engines`, `packageManager`) and the fallback defaults in `.circleci/continue_config.yml` are copies, and `node scripts/ci/check-tool-versions.js` (run in the CircleCI `check-code` job) fails when one differs. |
+| Xcode, iOS simulator, iPhone model | `ios-config.json` | Same: read by the CircleCI setup job and GitHub Actions; fallback defaults are checked.                                                                                                                                                                                                                                                                            |
+
+To bump Node, Ruby, Java or Yarn, change `.tool-versions`, update its copies, and run the check script. Renovate does not touch these versions. The Linux CircleCI jobs run the `cimg/node` image with the matching tag, which can lag behind a new Node release by a few days: if the bump fails with an image not found error, wait for the tag.
+
 #### Setting up mise (preferred)
 
 Full instructions: https://mise.jdx.dev/getting-started.html

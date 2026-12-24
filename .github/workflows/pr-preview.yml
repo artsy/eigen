@@ -118,12 +118,22 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         uses: ./.github/actions/setup-ios-environment
 
+      # Inline, not ./.github/actions/java-major-version: the tree is at the merge base here, which
+      # doesn't have that action until this change has landed on main.
+      - name: Read Java version
+        id: java
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          version=$(awk '$1 == "java" { print $2 }' .tool-versions | sed -E 's/^([A-Za-z]+-)?([0-9]+).*/\2/')
+          echo "$version" | grep -Eq '^[0-9]+$' || { echo "Bad java version in .tool-versions: '$version'"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Set up Java
         if: steps.cache.outputs.cache-hit != 'true'
         uses: actions/setup-java@v4
         with:
           distribution: "zulu"
-          java-version: "17"
+          java-version: ${{ steps.java.outputs.version }}
 
       - name: Cache Gradle dependencies
         if: steps.cache.outputs.cache-hit != 'true'
@@ -198,11 +208,15 @@ jobs:
       - name: Setup iOS environment
         uses: ./.github/actions/setup-ios-environment
 
+      - name: Read Java version
+        id: java
+        uses: ./.github/actions/java-major-version
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: "zulu"
-          java-version: "17"
+          java-version: ${{ steps.java.outputs.version }}
 
       - name: Cache Gradle dependencies
         uses: actions/cache@v4
