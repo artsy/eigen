@@ -157,8 +157,8 @@ export const PopoverMessage: React.FC<PopoverMessageProps> = (props) => {
     <AnimatedFlex
       testID="popover-message"
       position="absolute"
-      left="1"
-      right="1"
+      left={`${safeAreaInsets.left + EDGE_POPOVER_MESSAGE_PADDING}px`}
+      right={`${safeAreaInsets.right + EDGE_POPOVER_MESSAGE_PADDING}px`}
       bottom={
         placement === "bottom" ? safeAreaInsets.bottom + EDGE_POPOVER_MESSAGE_PADDING : undefined
       }

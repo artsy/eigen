@@ -1,3 +1,4 @@
+import { Screen } from "@artsy/palette-mobile"
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs"
 import { useNavigation } from "@react-navigation/native"
 import { RetryErrorBoundary } from "app/Components/RetryErrorBoundary"
@@ -48,9 +49,11 @@ export const ScreenWrapper: React.FC<React.PropsWithChildren<ScreenWrapperProps>
     }))
 
     return (
-      <RetryErrorBoundary>
-        <MotiView style={animatedStyles as StyleProp<ViewStyle>}>{children}</MotiView>
-      </RetryErrorBoundary>
+      <Screen.SafeAreaSides>
+        <RetryErrorBoundary>
+          <MotiView style={animatedStyles as StyleProp<ViewStyle>}>{children}</MotiView>
+        </RetryErrorBoundary>
+      </Screen.SafeAreaSides>
     )
   }
 )

@@ -5,9 +5,10 @@ import { CaretButton } from "app/Components/Buttons/CaretButton"
 import { useShareSheet } from "app/Components/ShareSheet/ShareSheetContext"
 // eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
+import { useScreenDimensions } from "app/utils/hooks"
 import { getAbsoluteTimeOfSale, saleTime, useRelativeTimeOfSale } from "app/utils/saleTime"
 import { DateTime } from "luxon"
-import { Animated, Dimensions, View } from "react-native"
+import { Animated, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { createFragmentContainer, graphql } from "react-relay"
 
@@ -28,6 +29,7 @@ export const SaleHeader: React.FC<Props> = ({ sale, scrollAnim }) => {
 
   const absoluteTimeOfSale = getAbsoluteTimeOfSale(sale)
 
+  const { width } = useScreenDimensions()
   const relativeTimeOfSale = useRelativeTimeOfSale(sale)
 
   const cascadingEndTimeFeatureEnabled = sale.cascadingEndTimeIntervalMinutes
@@ -59,11 +61,7 @@ export const SaleHeader: React.FC<Props> = ({ sale, scrollAnim }) => {
           }}
         >
           <View testID="sale-header-hero">
-            <Image
-              src={sale.coverImage.url}
-              width={Dimensions.get("window").width}
-              height={COVER_IMAGE_HEIGHT}
-            />
+            <Image src={sale.coverImage.url} width={width} height={COVER_IMAGE_HEIGHT} />
             {!!sale.endAt &&
               DateTime.now() > DateTime.fromISO(sale.endAt) &&
               !cascadingEndTimeFeatureEnabled && (
