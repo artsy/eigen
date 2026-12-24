@@ -217,6 +217,11 @@ export const features = {
     readyForRelease: false,
     showInDevMenu: true,
   },
+  AREnableSellMarketplaceChannel: {
+    description: "Offer Artsy Listing as a sales channel in the Sell flow",
+    readyForRelease: false,
+    showInDevMenu: true,
+  },
   AREnableEnrichedMarkdown: {
     description: "Render markdown natively with enriched-markdown (all call sites)",
     readyForRelease: true,

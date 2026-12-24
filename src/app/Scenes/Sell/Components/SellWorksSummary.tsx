@@ -4,9 +4,13 @@ import { SellWorkCard_artwork$key } from "__generated__/SellWorkCard_artwork.gra
 import { SellChannelsInfoBottomSheet } from "app/Scenes/Sell/Components/SellChannelsInfoBottomSheet"
 import { SellStepIntro } from "app/Scenes/Sell/Components/SellStepIntro"
 import { SellWorkCard } from "app/Scenes/Sell/Components/SellWorkCard"
-import { WORKS_SUMMARY_DESCRIPTION } from "app/Scenes/Sell/sellSteps"
+import {
+  AUCTION_WORKS_SUMMARY_DESCRIPTION,
+  WORKS_SUMMARY_DESCRIPTION,
+} from "app/Scenes/Sell/sellSteps"
 import { getSellChannel } from "app/Scenes/Sell/utils/getSellChannel"
 import { ResaleSubmissionWithChannel } from "app/Scenes/Sell/utils/resaleSubmission"
+import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { useState } from "react"
 import { ScrollView } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -25,32 +29,40 @@ export const SellWorksSummary: React.FC<SellWorksSummaryProps> = ({ works, onSta
   const { bottom } = useSafeAreaInsets()
   const space = useSpace()
   const [showChannelsInfo, setShowChannelsInfo] = useState(false)
+  const enableMarketplaceChannel = useFeatureFlag("AREnableSellMarketplaceChannel")
 
   return (
     <>
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: space(2), paddingBottom: bottom + space(2) }}
       >
-        <SellStepIntro stepName="SelectWorks" description={WORKS_SUMMARY_DESCRIPTION} />
+        <SellStepIntro
+          stepName="SelectWorks"
+          description={
+            enableMarketplaceChannel ? WORKS_SUMMARY_DESCRIPTION : AUCTION_WORKS_SUMMARY_DESCRIPTION
+          }
+        />
 
-        <Flex flexDirection="row" alignItems="center" gap={0.5} mb={2}>
-          <Text variant="sm">Why different sales channels?</Text>
-          <Touchable
-            accessibilityRole="button"
-            accessibilityLabel="About sales channels"
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            onPress={() => setShowChannelsInfo(true)}
-          >
-            <HelpIcon fill="mono60" />
-          </Touchable>
-        </Flex>
+        {!!enableMarketplaceChannel && (
+          <Flex flexDirection="row" alignItems="center" gap={0.5} mb={2}>
+            <Text variant="sm">Why different sales channels?</Text>
+            <Touchable
+              accessibilityRole="button"
+              accessibilityLabel="About sales channels"
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              onPress={() => setShowChannelsInfo(true)}
+            >
+              <HelpIcon fill="mono60" />
+            </Touchable>
+          </Flex>
+        )}
 
         {works.map((work) => (
           <SellWorksSummaryRow key={work.artwork.internalID} {...work} onStart={onStartSelling} />
         ))}
       </ScrollView>
 
-      {!!showChannelsInfo && (
+      {!!enableMarketplaceChannel && !!showChannelsInfo && (
         <SellChannelsInfoBottomSheet visible onDismiss={() => setShowChannelsInfo(false)} />
       )}
     </>

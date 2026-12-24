@@ -2,6 +2,7 @@ import {
   resaleSubmission_resaleSubmission$data,
   resaleSubmission_resaleSubmission$key,
 } from "__generated__/resaleSubmission_resaleSubmission.graphql"
+import { unsafe_getFeatureFlag } from "app/store/GlobalStore"
 import { SUPPORTED_SELL_CHANNELS, SupportedSellChannel } from "app/utils/sellChannels"
 import { graphql, readInlineData } from "react-relay"
 
@@ -26,10 +27,14 @@ export const isResaleSubmissionSellable = (
 ): resaleSubmission is ResaleSubmissionWithChannel =>
   resaleSubmission?.state === "ACCEPTED" && hasSupportedChannel(resaleSubmission)
 
-const isSupportedSellChannel = (
+export const isSupportedSellChannel = (
   channel: string | null | undefined
-): channel is SupportedSellChannel =>
-  SUPPORTED_SELL_CHANNELS.includes(channel as SupportedSellChannel)
+): channel is SupportedSellChannel => {
+  if (channel === "MARKETPLACE" && !unsafe_getFeatureFlag("AREnableSellMarketplaceChannel")) {
+    return false
+  }
+  return SUPPORTED_SELL_CHANNELS.includes(channel as SupportedSellChannel)
+}
 
 export const toResaleSubmission = (
   key: resaleSubmission_resaleSubmission$key
