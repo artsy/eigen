@@ -46,6 +46,8 @@ interface MasonryArtworkGridItemProps extends Omit<ArtworkProps, "artwork"> {
    * Use for impression tracking in nested, non-scroll grids.
    */
   onItemVisibilityChange?: (artworkInternalID: string, index: number, visible: boolean) => void
+  /** The room the grid has, when that is less than the whole screen */
+  width?: number
 }
 
 export const MasonryArtworkGridItem: React.FC<MasonryArtworkGridItemProps> = ({
@@ -63,10 +65,12 @@ export const MasonryArtworkGridItem: React.FC<MasonryArtworkGridItemProps> = ({
   partnerOffer,
   priceOfferMessage,
   onItemVisibilityChange,
+  width: gridWidth,
   ...rest
 }) => {
   const space = useSpace()
-  const { width } = useScreenDimensions()
+  const { width: screenWidth } = useScreenDimensions()
+  const width = gridWidth ?? screenWidth
 
   const imgAspectRatio = item.image?.aspectRatio ?? 1
   // No paddings are needed for single column grids

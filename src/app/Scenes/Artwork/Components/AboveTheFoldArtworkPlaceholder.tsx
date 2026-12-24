@@ -1,7 +1,11 @@
 import { Flex, ImageSkeleton, Join, Spacer } from "@artsy/palette-mobile"
 import { CARD_HEIGHT } from "app/Scenes/Artwork/Components/ArtworkHeader"
+import { ArtworkMediaColumn } from "app/Scenes/Artwork/Components/ArtworkMediaColumn"
+import { Size } from "app/Scenes/Artwork/Components/ImageCarousel/geometry"
 import { useImagePlaceholder } from "app/Scenes/Artwork/helpers"
+import { useTwoColumns } from "app/Scenes/Artwork/hooks/useTwoColumns"
 import { BLURHASH_DECODE_ASYNC } from "app/utils/blurhashDecodeAsync"
+import { useScreenDimensions } from "app/utils/hooks"
 import { PlaceholderBox, PlaceholderText, RandomNumberGenerator } from "app/utils/placeholders"
 import { times } from "lodash"
 import { useMemo } from "react"
@@ -45,19 +49,58 @@ const ArtworkDetailsPlaceholder = () => {
   )
 }
 
+const PicturePlaceholder: React.FC<{ artworkID?: string; room?: Size }> = ({ artworkID, room }) => {
+  const { width, height, blurhash } = useImagePlaceholder(artworkID, room)
+
+  return (
+    <Flex mx="auto" py={room ? 0 : 2} height={room?.height ?? CARD_HEIGHT} justifyContent="center">
+      <ImageSkeleton
+        dimensions={{ width, height }}
+        blurhash={blurhash}
+        blurhashDecodeAsync={BLURHASH_DECODE_ASYNC}
+      />
+    </Flex>
+  )
+}
+
+const ArtworkTextPlaceholder = () => {
+  return (
+    <>
+      {/* Artist name */}
+      <PlaceholderText width={100} height={30} />
+
+      {/* Artwork tombstone details */}
+      <PlaceholderText width={250} height={26} />
+
+      <Spacer y={4} />
+
+      {/* Artwork details */}
+      <ArtworkDetailsPlaceholder />
+    </>
+  )
+}
+
 export const AboveTheFoldPlaceholder: React.FC<AboveTheFoldPlaceholderProps> = ({ artworkID }) => {
-  const { width, height, blurhash } = useImagePlaceholder(artworkID)
+  const { width } = useScreenDimensions()
+  const hasTwoColumns = useTwoColumns()
+
+  if (hasTwoColumns) {
+    return (
+      <Flex flex={1} flexDirection="row">
+        <ArtworkMediaColumn width={width / 2} footer={<ArtworkActionsPlaceholder />}>
+          {(room) => <PicturePlaceholder artworkID={artworkID} room={room} />}
+        </ArtworkMediaColumn>
+
+        <Flex flex={1} px={2} pt={2}>
+          <ArtworkTextPlaceholder />
+        </Flex>
+      </Flex>
+    )
+  }
 
   return (
     <Flex flex={1} pt={2}>
-      {/* Artwork thumbnail */}
-      <Flex mx="auto" py={2} height={CARD_HEIGHT} justifyContent="center">
-        <ImageSkeleton
-          dimensions={{ width, height }}
-          blurhash={blurhash}
-          blurhashDecodeAsync={BLURHASH_DECODE_ASYNC}
-        />
-      </Flex>
+      <PicturePlaceholder artworkID={artworkID} />
 
       <Spacer y={4} />
 
@@ -68,16 +111,7 @@ export const AboveTheFoldPlaceholder: React.FC<AboveTheFoldPlaceholderProps> = (
 
         <Spacer y={4} />
 
-        {/* Artist name */}
-        <PlaceholderText width={100} height={30} />
-
-        {/* Artwork tombstone details */}
-        <PlaceholderText width={250} height={26} />
-
-        <Spacer y={4} />
-
-        {/* Artwork details */}
-        <ArtworkDetailsPlaceholder />
+        <ArtworkTextPlaceholder />
       </Flex>
     </Flex>
   )

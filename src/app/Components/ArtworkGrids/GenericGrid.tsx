@@ -28,6 +28,8 @@ interface Props {
   saleInfoTextStyle?: TextProps
   fitToFrame?: boolean
   onItemVisibilityChange?: (artworkID: string, index: number, visible: boolean) => void
+  /** The room the grid has, when that is less than the whole screen */
+  width?: number
 }
 
 type PropsForArtwork = Omit<ArtworkProps, "artwork">
@@ -47,6 +49,7 @@ export const GenericGrid: React.FC<Props & PropsForArtwork> = ({
   trackingFlow,
   fitToFrame = false,
   onItemVisibilityChange,
+  width,
 }) => {
   const space = useSpace()
   const artworks = useFragment(genericGridFragment, artworksProp)
@@ -74,6 +77,7 @@ export const GenericGrid: React.FC<Props & PropsForArtwork> = ({
             trackingFlow={trackingFlow}
             fitToFrame={fitToFrame}
             onItemVisibilityChange={onItemVisibilityChange}
+            width={width}
           />
         </Flex>
         {isLoading ? <Spinner style={{ marginTop: space(2) }} testID="spinner" /> : null}

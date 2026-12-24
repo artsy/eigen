@@ -5,9 +5,8 @@ import { ImageCarousel_figures$data } from "__generated__/ImageCarousel_figures.
 import { useLocalImages } from "app/utils/LocalImageStore"
 import { useScreenDimensions } from "app/utils/hooks"
 import { guardFactory } from "app/utils/types/guardFactory"
-import { useMemo } from "react"
+import { useEffect, useMemo } from "react"
 import { PixelRatio, Platform } from "react-native"
-import { isTablet } from "react-native-device-info"
 import { createFragmentContainer, graphql } from "react-relay"
 import { ImageCarouselFullScreen } from "./FullScreen/ImageCarouselFullScreen"
 import { ImageCarouselFullScreenAndroid } from "./FullScreen/ImageCarouselFullScreenAndroid"
@@ -19,8 +18,13 @@ import {
   useNewImageCarouselContext,
 } from "./ImageCarouselContext"
 import { ImageCarouselEmbedded } from "./ImageCarouselEmbedded"
-import { IndicatorType, PaginationIndicator } from "./ImageCarouselPaginationIndicator"
+import {
+  INDICATOR_HEIGHT,
+  IndicatorType,
+  PaginationIndicator,
+} from "./ImageCarouselPaginationIndicator"
 import { fitInside } from "./geometry"
+import { CardSizeProps, useCardBoundingBox } from "./useCardBoundingBox"
 
 export interface CarouselImageDescriptor extends ImageDescriptor {
   imageVersions?: string[]
@@ -32,49 +36,67 @@ interface MappedImageDescriptor extends Pick<ImageDescriptor, "deepZoom"> {
   largeImageURL: string | null
 }
 
-export interface ImageCarouselProps {
+export interface ImageCarouselProps extends CardSizeProps {
   /** CarouselImageDescriptor for when you want to display local images */
   staticImages?: CarouselImageDescriptor[]
   figures?: ImageCarousel_figures$data
   setVideoAsCover?: boolean
-  cardHeight: number
+  /** The picture to start on */
+  initialImageIndex?: number
   onImageIndexChange?: (imageIndex: number) => void
+  onFullScreenChange?: (isFullScreen: boolean) => void
   paginationIndicatorType?: IndicatorType
   onImagePressed?: () => void
 }
 
 /**
  * ImageCarousel
- * NOTE: This component currently assumes it is being rendered at the full width of the screen.
- * To use it in places where this is not desirable it would need to take explicit width and height props
- * and use those to calculate a dynamic version of cardBoundingBox and perhaps other geometric quantities.
+ * NOTE: Without a cardWidth this component assumes it is being rendered at the full width of the screen.
  */
 export const ImageCarousel = (props: ImageCarouselProps) => {
-  const { cardHeight, onImageIndexChange, setVideoAsCover } = props
+  const {
+    cardHeight,
+    cardWidth,
+    initialImageIndex,
+    onFullScreenChange,
+    onImageIndexChange,
+    setVideoAsCover,
+  } = props
   const { images, videos, disableDeepZoom } = useImageCarouselMedia(props)
   const context = useNewImageCarouselContext({
     images,
     videos,
     setVideoAsCover,
+    initialImageIndex,
     onImageIndexChange,
   })
 
   context.fullScreenState.useUpdates()
+  const isFullScreen = context.fullScreenState.current !== "none"
+
+  useEffect(() => {
+    onFullScreenChange?.(isFullScreen)
+  }, [isFullScreen, onFullScreenChange])
 
   if (context.media.length === 0) {
     return null
   }
 
+  const hasIndicator = context.media.length > 1
+
   return (
     <ImageCarouselContext.Provider value={context}>
       <Flex>
-        <ImageCarouselEmbedded cardHeight={cardHeight} disableFullScreen={disableDeepZoom} />
+        <ImageCarouselEmbedded
+          // with a fixed room the dots have to fit in it too
+          cardHeight={cardWidth && hasIndicator ? cardHeight - INDICATOR_HEIGHT : cardHeight}
+          cardWidth={cardWidth}
+          disableFullScreen={disableDeepZoom}
+        />
 
-        {context.media.length > 1 && (
-          <PaginationIndicator indicatorType={props.paginationIndicatorType} />
-        )}
+        {!!hasIndicator && <PaginationIndicator indicatorType={props.paginationIndicatorType} />}
 
-        {context.fullScreenState.current !== "none" && <ImagesCarousel />}
+        {!!isFullScreen && <ImagesCarousel />}
       </Flex>
     </ImageCarouselContext.Provider>
   )
@@ -164,11 +186,7 @@ const useImageCarouselMedia = (
   disableDeepZoom: boolean | undefined
 } => {
   const screenDimensions = useScreenDimensions()
-
-  const embeddedCardBoundingBox = {
-    width: screenDimensions.width,
-    height: isTablet() ? 460 : props.cardHeight,
-  }
+  const boundingBox = useCardBoundingBox(props)
 
   const imageFigures = props.staticImages?.length
     ? props.staticImages
@@ -209,7 +227,7 @@ const useImageCarouselMedia = (
 
     let result = mappedImages
       .map((image, index) => {
-        const { width, height } = fitInside(embeddedCardBoundingBox, image as MappedImageDescriptor)
+        const { width, height } = fitInside(boundingBox, image as MappedImageDescriptor)
 
         const url = (() => {
           if (!image.url || localImages?.[index]) {
@@ -236,6 +254,8 @@ const useImageCarouselMedia = (
           deepZoom: image?.deepZoom,
           height,
           largeImageURL,
+          // a picture with a room of its own can be bigger than the size we ask the server for
+          resized: props.cardWidth && url && image.resized ? { src: url } : image.resized,
           url,
           width,
         }
@@ -259,7 +279,14 @@ const useImageCarouselMedia = (
     result = result.filter((image) => image?.width && image?.height)
 
     return result
-  }, [props.staticImages, imageFigures, localImages]) as ImageCarouselImage[]
+  }, [
+    props.staticImages,
+    imageFigures,
+    localImages,
+    boundingBox.width,
+    boundingBox.height,
+    props.cardWidth,
+  ]) as ImageCarouselImage[]
 
   // Map video props to the same format thats used for images
   const videos = useMemo(() => {

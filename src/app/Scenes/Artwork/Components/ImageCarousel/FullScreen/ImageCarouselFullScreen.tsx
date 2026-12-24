@@ -27,7 +27,8 @@ export const ImageCarouselFullScreen = () => {
   const screenDimensions = useScreenDimensions()
   const { media, dispatch, fullScreenState, imageIndex } = useContext(ImageCarouselContext)
   fullScreenState.useUpdates()
-  const initialScrollIndex = useMemo(() => imageIndex.current, [])
+  // a new width gets a new list, on the same picture
+  const initialScrollIndex = useMemo(() => imageIndex.current, [screenDimensions.width, imageIndex])
 
   const onClose = useCallback(() => {
     if (fullScreenState.current === "entered") {
@@ -99,7 +100,7 @@ export const ImageCarouselFullScreen = () => {
         <WhiteUnderlay />
         <VerticalSwipeToDismiss onClose={onClose}>
           <FlatList<ImageCarouselMedia>
-            key={screenDimensions.orientation}
+            key={screenDimensions.width}
             data={media}
             horizontal
             showsHorizontalScrollIndicator={false}

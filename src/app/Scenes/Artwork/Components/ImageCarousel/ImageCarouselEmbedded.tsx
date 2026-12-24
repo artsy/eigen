@@ -1,8 +1,7 @@
 import * as Sentry from "@sentry/react-native"
 import { ImageCarouselVimeoVideo } from "app/Scenes/Artwork/Components/ImageCarousel/ImageCarouselVimeoVideo"
 import { GlobalStore } from "app/store/GlobalStore"
-import { useScreenDimensions } from "app/utils/hooks"
-import React, { useCallback, useContext } from "react"
+import React, { useCallback, useContext, useMemo } from "react"
 import {
   Animated,
   FlatList,
@@ -11,7 +10,6 @@ import {
   Platform,
   ViewInstance,
 } from "react-native"
-import { isTablet } from "react-native-device-info"
 import {
   ImageCarouselContext,
   ImageCarouselImage,
@@ -20,9 +18,9 @@ import {
 } from "./ImageCarouselContext"
 import { ImageWithLoadingState } from "./ImageWithLoadingState"
 import { ImageMeasurements, findClosestIndex, getMeasurements } from "./geometry"
+import { CardSizeProps, useCardBoundingBox } from "./useCardBoundingBox"
 
-interface ImageCarouselEmbeddedProps {
-  cardHeight: number
+interface ImageCarouselEmbeddedProps extends CardSizeProps {
   disableFullScreen?: boolean
   onImagePressed?: () => void
 }
@@ -30,16 +28,12 @@ interface ImageCarouselEmbeddedProps {
 // This is the main image caoursel visible on the root of the artwork page
 export const ImageCarouselEmbedded: React.FC<ImageCarouselEmbeddedProps> = ({
   cardHeight,
+  cardWidth,
   disableFullScreen = false,
   onImagePressed,
 }) => {
-  const screenDimensions = useScreenDimensions()
+  const embeddedCardBoundingBox = useCardBoundingBox({ cardHeight, cardWidth })
   const { setIsDeepZoomModalVisible } = GlobalStore.actions.devicePrefs
-
-  const embeddedCardBoundingBox = {
-    width: screenDimensions.width,
-    height: isTablet() ? 460 : cardHeight,
-  }
 
   const {
     media,
@@ -56,6 +50,10 @@ export const ImageCarouselEmbedded: React.FC<ImageCarouselEmbeddedProps> = ({
     boundingBox: embeddedCardBoundingBox,
   })
   const offsets = measurements.map((m) => m.cumulativeScrollOffset)
+
+  // the offsets depend on the size of the card, so a new size gets a new list, on the same picture
+  const listKey = `${embeddedCardBoundingBox.width}x${embeddedCardBoundingBox.height}`
+  const initialScrollIndex = useMemo(() => imageIndex.current, [listKey, imageIndex])
 
   const scrollEnabled = media.length > 1
 
@@ -142,8 +140,7 @@ export const ImageCarouselEmbedded: React.FC<ImageCarouselEmbeddedProps> = ({
 
   return (
     <FlatList<ImageCarouselMedia>
-      // force full re-render on orientation change
-      key={screenDimensions.orientation}
+      key={listKey}
       data={media}
       horizontal
       ref={embeddedFlatListRef}
@@ -154,6 +151,7 @@ export const ImageCarouselEmbedded: React.FC<ImageCarouselEmbeddedProps> = ({
         offset: offsets[index],
         length: embeddedCardBoundingBox.width,
       })}
+      initialScrollIndex={initialScrollIndex}
       snapToOffsets={offsets}
       keyExtractor={(item, index) => (item?.url ? `${item.url}${index}` : index.toString())}
       decelerationRate="fast"

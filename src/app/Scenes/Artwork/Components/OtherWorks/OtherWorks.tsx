@@ -23,7 +23,10 @@ export const populatedGrids = (grids?: ReadonlyArray<Grid | null | undefined> | 
   }
 }
 
-const OtherWorks: React.FC<{ artwork: OtherWorks_artwork$data }> = ({ artwork }) => {
+const OtherWorks: React.FC<{ artwork: OtherWorks_artwork$data; width?: number }> = ({
+  artwork,
+  width,
+}) => {
   const grids = artwork.contextGrids
   const gridsToShow = populatedGrids(grids) as ReadonlyArray<OtherWorksGrid>
 
@@ -49,6 +52,7 @@ const OtherWorks: React.FC<{ artwork: OtherWorks_artwork$data }> = ({ artwork })
             // trackingFlow={Schema.Flow.RecommendedArtworks}
             contextModule={grid.__typename as ContextModule}
             artworks={extractNodes(grid.artworks)}
+            width={width}
           />
           <Box mt={2}>
             <ContextGridCTA

@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react-native"
+import { act, screen } from "@testing-library/react-native"
 import { ImageCarouselFullScreen } from "app/Scenes/Artwork/Components/ImageCarousel/FullScreen/ImageCarouselFullScreen"
 import {
   ImageCarouselContext,
@@ -8,6 +8,8 @@ import {
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
 
 describe("ImageCarouselFullScreen", () => {
+  let context: ImageCarouselContext
+
   const Mock = () => {
     const value = useNewImageCarouselContext({
       images: [
@@ -37,6 +39,8 @@ describe("ImageCarouselFullScreen", () => {
         },
       ] as ImageCarouselImage[],
     })
+    context = value
+
     return (
       <ImageCarouselContext.Provider value={value}>
         <ImageCarouselFullScreen />
@@ -49,5 +53,25 @@ describe("ImageCarouselFullScreen", () => {
 
     expect(screen.getAllByLabelText("Full Screen Image")).toHaveLength(1)
     expect(screen.getAllByLabelText("Full Screen Image Blank Box")).toHaveLength(1)
+  })
+  it("stays on the same picture when the width changes", async () => {
+    const useScreenDimensionsSpy = jest.spyOn(
+      jest.requireMock("app/utils/hooks"),
+      "useScreenDimensions"
+    )
+    const setWindow = (width: number, height: number) =>
+      useScreenDimensionsSpy.mockReturnValue({ width, height, safeAreaInsets: {} })
+    const pictures = () => screen.container.queryAll((e) => !!e.props.getItemLayout)[0]
+
+    setWindow(466, 678)
+    await renderWithWrappers(<Mock />)
+    expect(pictures()).toHaveProp("initialScrollIndex", 0)
+
+    await act(() => context.dispatch({ type: "IMAGE_INDEX_CHANGED", nextImageIndex: 1 }))
+    setWindow(951, 669)
+    await act(() => context.dispatch({ type: "FULL_SCREEN_INITIAL_RENDER_COMPLETED" }))
+    expect(pictures()).toHaveProp("initialScrollIndex", 1)
+
+    useScreenDimensionsSpy.mockRestore()
   })
 })
