@@ -9,6 +9,8 @@ import { boxShadow } from "./boxShadow"
 
 // taken from https://github.com/artsy/eigen/blob/0831853cb574566415f3bd8b3908b26b61f61eec/Artsy/View_Controllers/Util/ARNavigationController.m#L125
 const CLOSE_BUTTON_MARGIN = 12
+// without a status bar above it the button sits in the window's corner, which can be a rounded one
+const CORNER_MARGIN = 20
 
 export const ImageCarouselCloseButton = ({ onClose }: { onClose(): void }) => {
   const { safeAreaInsets } = useScreenDimensions()
@@ -16,6 +18,8 @@ export const ImageCarouselCloseButton = ({ onClose }: { onClose(): void }) => {
 
   const { fullScreenState } = useContext(ImageCarouselContext)
   fullScreenState.useUpdates()
+
+  const isInCorner = safeAreaInsets.top < CORNER_MARGIN
 
   return (
     <View
@@ -28,11 +32,10 @@ export const ImageCarouselCloseButton = ({ onClose }: { onClose(): void }) => {
     >
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={onClose}>
         <View
+          testID="close-button-area"
           style={{
-            width: 40,
-            height: 40,
-            paddingLeft: CLOSE_BUTTON_MARGIN,
-            paddingTop: 2,
+            paddingLeft: isInCorner ? CORNER_MARGIN : CLOSE_BUTTON_MARGIN,
+            paddingTop: isInCorner ? CORNER_MARGIN - safeAreaInsets.top : 2,
             paddingRight: 20,
             paddingBottom: 20,
           }}
