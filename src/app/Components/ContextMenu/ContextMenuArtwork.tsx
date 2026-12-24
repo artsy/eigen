@@ -314,7 +314,7 @@ export const ContextMenuArtwork: React.FC<React.PropsWithChildren<ContextMenuArt
         </TouchableHighlight>
 
         <AutoHeightBottomSheet visible={androidVisible} onDismiss={() => setAndroidVisible(false)}>
-          <SafeAreaView>
+          <SafeAreaView edges={["top", "bottom"]}>
             <Flex mb={4}>
               <Flex ml={-1} mb={1} justifyContent="center">
                 {/* Always show light mode on Android for the bottom sheet */}

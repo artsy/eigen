@@ -1,10 +1,11 @@
-import { Flex, LinkText, Spacer, Text, useSpace } from "@artsy/palette-mobile"
+import { Flex, LinkText, Screen, Spacer, Text, useSpace } from "@artsy/palette-mobile"
+import { WindowModal } from "app/Components/Modals/WindowModal"
 import { Swiper, SwiperRefProps } from "app/Scenes/InfiniteDiscovery/Components/Swiper/Swiper"
 import { useInfiniteDiscoveryTracking } from "app/Scenes/InfiniteDiscovery/hooks/useInfiniteDiscoveryTracking"
 import { GlobalStore } from "app/store/GlobalStore"
 import { MotiView } from "moti"
 import { useEffect, useRef, useState } from "react"
-import { LayoutAnimation, Modal, Platform, TouchableWithoutFeedback } from "react-native"
+import { LayoutAnimation, Platform, TouchableWithoutFeedback } from "react-native"
 import LinearGradient from "react-native-linear-gradient"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import type { InfiniteDiscoveryArtwork } from "app/Scenes/InfiniteDiscovery/InfiniteDiscovery"
@@ -143,7 +144,8 @@ export const InfiniteDiscoveryOnboarding: React.FC<InfiniteDiscoveryOnboardingPr
       : ["rgb(255, 255, 255)", `rgba(231, 231, 231, 0.9)`]
 
   return (
-    <Modal
+    <WindowModal
+      fullBleed
       animationType="fade"
       visible={isVisible}
       transparent
@@ -178,8 +180,7 @@ export const InfiniteDiscoveryOnboarding: React.FC<InfiniteDiscoveryOnboardingPr
                   height: "100%",
                 }}
               />
-              <Flex
-                flex={1}
+              <Screen.SafeAreaSides
                 justifyContent="flex-end"
                 backgroundColor="transparent"
                 style={{ paddingBottom: safeAreaInsets.bottom, paddingTop: safeAreaInsets.top }}
@@ -243,11 +244,11 @@ export const InfiniteDiscoveryOnboarding: React.FC<InfiniteDiscoveryOnboardingPr
                     </Flex>
                   </MotiView>
                 </Flex>
-              </Flex>
+              </Screen.SafeAreaSides>
             </Flex>
           </Flex>
         </MotiView>
       </TouchableWithoutFeedback>
-    </Modal>
+    </WindowModal>
   )
 }

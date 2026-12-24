@@ -3,6 +3,7 @@ import { Box, Button, Flex, Input, Screen, Text, useColor, useSpace } from "@art
 import { InquiryModal_artwork$key } from "__generated__/InquiryModal_artwork.graphql"
 import { MyProfileEditModal_me$key } from "__generated__/MyProfileEditModal_me.graphql"
 import { useSendInquiry_me$key } from "__generated__/useSendInquiry_me.graphql"
+import { WindowModal } from "app/Components/Modals/WindowModal"
 import { NavigationHeader } from "app/Components/NavigationHeader"
 import { CompleteProfilePrompt } from "app/Scenes/Artwork/Components/CommercialButtons/CompleteProfilePrompt"
 import { InquiryQuestionOption } from "app/Scenes/Artwork/Components/CommercialButtons/InquiryQuestionOption"
@@ -17,7 +18,7 @@ import { KeyboardAwareForm } from "app/utils/keyboard/KeyboardAwareForm"
 import { useUpdateCollectorProfile } from "app/utils/mutations/useUpdateCollectorProfile"
 import { Schema } from "app/utils/track"
 import React, { useCallback, useEffect, useRef, useState } from "react"
-import { LayoutChangeEvent, Modal } from "react-native"
+import { LayoutChangeEvent } from "react-native"
 import { KeyboardAwareScrollViewRef, KeyboardStickyView } from "react-native-keyboard-controller"
 import { graphql, useFragment } from "react-relay"
 import { useTracking } from "react-tracking"
@@ -123,7 +124,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ artwork: _artwork, m
 
   return (
     <>
-      <Modal
+      <WindowModal
         visible={state.inquiryModalVisible}
         onDismiss={handleDismiss}
         statusBarTranslucent
@@ -234,7 +235,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ artwork: _artwork, m
             location={state.shippingLocation}
           />
         </Screen>
-      </Modal>
+      </WindowModal>
 
       <CompleteProfilePrompt
         me={me}

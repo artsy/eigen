@@ -1,11 +1,11 @@
 import { Box, Button, Flex, Input, Screen, Separator, Text } from "@artsy/palette-mobile"
 import { OrderDetailsAskSpecialistModal_me$key } from "__generated__/OrderDetailsAskSpecialistModal_me.graphql"
 import { OrderDetailsAskSpecialistModal_order$key } from "__generated__/OrderDetailsAskSpecialistModal_order.graphql"
+import { WindowModal } from "app/Components/Modals/WindowModal"
 import { NavigationHeader } from "app/Components/NavigationHeader"
 import { useToast } from "app/Components/Toast/toastHook"
 import { useSubmitInquiryRequest } from "app/utils/mutations/useSubmitInquiryRequest"
 import { useState } from "react"
-import { Modal } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { graphql, useFragment } from "react-relay"
 
@@ -70,7 +70,12 @@ export const OrderDetailsAskSpecialistModal: React.FC<OrderDetailsAskSpecialistM
   }
 
   return (
-    <Modal onRequestClose={closeModal} visible={visible} statusBarTranslucent animationType="slide">
+    <WindowModal
+      onRequestClose={closeModal}
+      visible={visible}
+      statusBarTranslucent
+      animationType="slide"
+    >
       <Screen>
         <NavigationHeader useXButton onLeftButtonPress={closeModal}>
           Send message to Artsy
@@ -124,7 +129,7 @@ export const OrderDetailsAskSpecialistModal: React.FC<OrderDetailsAskSpecialistM
           </Flex>
         </Flex>
       </Screen>
-    </Modal>
+    </WindowModal>
   )
 }
 
