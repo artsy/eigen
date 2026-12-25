@@ -14,7 +14,7 @@ jest.mock("app/utils/appVersion", () => ({
 }))
 jest.mock("app/utils/jsonFiles", () => ({
   appJson: jest.fn(() => ({ version: "1.0.0" })),
-  echoLaunchJson: jest.fn(() => ({})),
+  echoLaunchJson: jest.fn(() => ({ features: [] })),
 }))
 
 const mockUseIsStaging = jest.fn()

@@ -617,6 +617,10 @@ function getNativeModules(): OurNativeModules {
     ARTDeeplinkTimeoutModule: {
       invalidateDeeplinkTimeout: jest.fn(),
     },
+    ARTVerticalBarModule: {
+      addListener: jest.fn(),
+      removeListeners: jest.fn(),
+    },
 
     ARCocoaConstantsModule: {
       UIApplicationOpenSettingsURLString: "UIApplicationOpenSettingsURLString",
@@ -669,6 +673,10 @@ jest.mock("app/NativeModules/LegacyNativeModules", () => ({
     },
     ARTDeeplinkTimeoutModule: {
       invalidateDeeplinkTimeout: jest.fn(),
+    },
+    ARTVerticalBarModule: {
+      addListener: jest.fn(),
+      removeListeners: jest.fn(),
     },
     ARCocoaConstantsModule: {
       UIApplicationOpenSettingsURLString: "UIApplicationOpenSettingsURLString",

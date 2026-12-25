@@ -3,6 +3,7 @@ import { ChevronRightIcon, SparklesMessageIcon } from "@artsy/icons/native"
 import { Flex, Text, Touchable, quoteLeft, quoteRight, useColor } from "@artsy/palette-mobile"
 import { BottomTabBarHeightContext } from "@react-navigation/bottom-tabs"
 import { tappedArtAssistant } from "app/Components/GlobalSearchInput/artAssistantTracks"
+import { useTabBarSide } from "app/Navigation/AuthenticatedRoutes/TabBarSideProvider"
 import { useBottomTabsInset } from "app/Navigation/AuthenticatedRoutes/useBottomTabsInset"
 import { GlobalStore } from "app/store/GlobalStore"
 // eslint-disable-next-line no-restricted-imports
@@ -65,6 +66,10 @@ export const AskArtAssistantFloatingButton: React.FC<AskArtAssistantFloatingButt
   const tabBarOverlap = isInsideTabs
     ? Math.max(0, bottomTabsInset - (distanceFromScreenBottom ?? 0))
     : 0
+  // With the tab bar at a side there's nothing below the button to cover it once it's out of view,
+  // so it has to drop all the way out of the screen
+  const isTabBarAtSide = !!useTabBarSide()
+  const extraDrop = isTabBarAtSide ? tabBarOverlap + (distanceFromScreenBottom ?? 0) : 0
   const height = useSharedValue(0)
   const progress = useSharedValue(1)
   // Keeps taps and screen readers off the button while it's out of view
@@ -84,7 +89,7 @@ export const AskArtAssistantFloatingButton: React.FC<AskArtAssistantFloatingButt
 
   // Drops by its full height, so the tab bar or the keyboard below covers it
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: (1 - progress.get()) * height.get() }],
+    transform: [{ translateY: (1 - progress.get()) * (height.get() + extraDrop) }],
   }))
   // The fade goes with the button
   const fadeStyle = useAnimatedStyle(() => ({ opacity: progress.get() }))

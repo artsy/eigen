@@ -31,6 +31,11 @@ export const TOAST_DURATION_MAP: Record<ToastDuration, number> = {
   superLong: 10000,
 }
 
+interface ToastComponentProps extends ToastDetails {
+  /** For toasts outside of screens, see `useTabBarSideInsets` */
+  tabBarSideInsets?: { left: number; right: number }
+}
+
 export const ToastComponent = ({
   id,
   positionIndex,
@@ -45,11 +50,11 @@ export const ToastComponent = ({
   cta,
   imageURL,
   bottomPadding,
-}: ToastDetails) => {
+  tabBarSideInsets,
+}: ToastComponentProps) => {
   const toastDuration = TOAST_DURATION_MAP[duration]
   const color = useColor()
-  const { width, height } = useScreenDimensions()
-  const { bottom: bottomSafeAreaInset, left, right } = useScreenDimensions().safeAreaInsets
+  const { width, height, safeAreaInsets } = useScreenDimensions()
   const bottomTabsInset = useBottomTabsInset()
   const [opacityAnim] = useState(new Animated.Value(0))
 
@@ -105,6 +110,8 @@ export const ToastComponent = ({
 
     return isCurrentRouteModal() ? FullWindowOverlay : Fragment
   }, [])
+
+  const { left, right } = (toastBottomPadding === null && tabBarSideInsets) || safeAreaInsets
 
   if (placement === "middle") {
     const innerMiddle = (
@@ -192,7 +199,7 @@ export const ToastComponent = ({
           placement === "bottom"
             ? (toastBottomPadding === null
                 ? bottomTabsInset
-                : bottomSafeAreaInset + toastBottomPadding) +
+                : safeAreaInsets.bottom + toastBottomPadding) +
               EDGE_TOAST_PADDING +
               positionIndex * (EDGE_TOAST_HEIGHT + EDGE_TOAST_PADDING)
             : undefined
