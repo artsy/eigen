@@ -8,7 +8,7 @@ import { goBack } from "app/system/navigation/navigate"
 import { extractNodes } from "app/utils/extractNodes"
 import { ProvideScreenTrackingWithCohesionSchema } from "app/utils/track"
 import { screen } from "app/utils/track/helpers"
-import { Suspense, useState } from "react"
+import { Suspense, useMemo, useState } from "react"
 import { useLazyLoadQuery, usePaginationFragment, graphql } from "react-relay"
 import { useTracking } from "react-tracking"
 import { ArticlesList } from "./ArticlesList"
@@ -47,7 +47,8 @@ export const Articles: React.FC = () => {
     tracking.trackEvent(tapEvent)
   }
 
-  const articles = extractNodes(data.articlesConnection)
+  // FlashList asks for the next page again whenever it gets a new array, so make one only for new data
+  const articles = useMemo(() => extractNodes(data.articlesConnection), [data.articlesConnection])
 
   return (
     <Screen>

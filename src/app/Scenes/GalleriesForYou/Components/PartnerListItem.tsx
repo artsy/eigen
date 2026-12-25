@@ -7,7 +7,6 @@ import { extractNodes } from "app/utils/extractNodes"
 import { Location } from "app/utils/hooks/useLocation"
 import { useFollowProfile } from "app/utils/mutations/useFollowProfile"
 import { pluralize } from "app/utils/pluralize"
-import { isTablet } from "react-native-device-info"
 import { graphql, useFragment } from "react-relay"
 
 interface PartnerListItemProps {
@@ -29,7 +28,7 @@ export const PartnerListItem: React.FC<PartnerListItemProps> = ({
 
   const { width: screenWidth } = useScreenDimensions()
 
-  const width = (isTablet() ? MAX_PARTNER_LIST_ITEM_WIDTH : screenWidth) - 2 * space(2)
+  const width = Math.min(screenWidth, MAX_PARTNER_LIST_ITEM_WIDTH) - 2 * space(2)
 
   const { internalID, initials, locationsConnection, name, profile } = useFragment(
     PartnerListItemFragment,

@@ -4,12 +4,10 @@ import { FairCard_fair$data } from "__generated__/FairCard_fair.graphql"
 import { FeaturedFairsScreenQuery } from "__generated__/FeaturedFairsScreenQuery.graphql"
 import { FeaturedFairsScreen_viewer$key } from "__generated__/FeaturedFairsScreen_viewer.graphql"
 import {
-  CardWithMetaDataListItem,
-  useNumColumns,
+  CardsWithMetaDataList,
   CardsWithMetaDataListPlaceholder as FeaturedFairsScreenPlaceholder,
 } from "app/Components/Cards/CardWithMetaData"
 import { FairCard } from "app/Scenes/HomeView/Sections/FairCard"
-import { HORIZONTAL_FLATLIST_INTIAL_NUMBER_TO_RENDER_DEFAULT } from "app/Scenes/HomeView/helpers/constants"
 import { goBack } from "app/system/navigation/navigate"
 import { NoFallback, withSuspense } from "app/utils/hooks/withSuspense"
 import { ProvideScreenTrackingWithCohesionSchema } from "app/utils/track"
@@ -26,7 +24,6 @@ export const FeaturedFairs: React.FC<FeaturedFairsProps> = ({ viewer }) => {
   const fairs = useFragment(viewerFragment, viewer)
 
   const { trackEvent } = useTracking()
-  const numColumns = useNumColumns()
 
   const handleOnPress = (fair: FairCard_fair$data) => {
     trackEvent(tracks.tapFair(fair.internalID, fair.slug || ""))
@@ -45,20 +42,11 @@ export const FeaturedFairs: React.FC<FeaturedFairsProps> = ({ viewer }) => {
         <Screen.StickySubHeader title="Featured Fairs" />
 
         <Screen.Body fullwidth>
-          <Screen.FlatList
+          <CardsWithMetaDataList
             keyExtractor={(_item, index) => `fair-${index}`}
-            numColumns={numColumns}
             data={fairs?.featuredFairs}
-            initialNumToRender={HORIZONTAL_FLATLIST_INTIAL_NUMBER_TO_RENDER_DEFAULT}
-            renderItem={({ item, index }) => {
-              return (
-                <CardWithMetaDataListItem index={index}>
-                  <FairCard fair={item} isFluid onPress={handleOnPress} />
-                </CardWithMetaDataListItem>
-              )
-            }}
+            renderCard={(item) => <FairCard fair={item} isFluid onPress={handleOnPress} />}
             style={{ marginTop: 20 }}
-            ItemSeparatorComponent={() => <Spacer y={4} />}
             ListFooterComponent={() => <Spacer y={2} />}
           />
         </Screen.Body>

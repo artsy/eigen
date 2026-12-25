@@ -1,6 +1,7 @@
-import { screen, waitFor } from "@testing-library/react-native"
+import { act, screen, waitFor } from "@testing-library/react-native"
 import { GalleriesForYouScreen } from "app/Scenes/GalleriesForYou/GalleriesForYouScreen"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
+import { Dimensions } from "react-native"
 
 jest.mock("@react-native-community/geolocation", () => ({
   setRNConfiguration: jest.fn(),
@@ -33,6 +34,30 @@ describe("GalleriesForYouScreen", () => {
     expect(screen.getByText("Gallery Fedorova")).toBeOnTheScreen()
 
     expect(screen.getByText("Nearest City and 2 more locations")).toBeOnTheScreen()
+  })
+
+  describe("in a wide window", () => {
+    const initialWindow = Dimensions.get("window")
+
+    beforeEach(() => {
+      Dimensions.set({ window: { ...initialWindow, width: 951, height: 669 } })
+    })
+
+    afterEach(async () => {
+      await act(() => Dimensions.set({ window: initialWindow }))
+    })
+
+    it("limits the size of the pictures", async () => {
+      await renderWithRelay({
+        Query: () => ({
+          partnersConnection,
+        }),
+      })
+
+      const [picture] = await screen.findAllByTestId("image")
+
+      expect(picture).toHaveStyle({ width: 440 })
+    })
   })
 })
 

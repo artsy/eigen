@@ -1,9 +1,19 @@
-import { Spacer, Flex, Text, Separator, Box, useColor, Screen } from "@artsy/palette-mobile"
+import {
+  Spacer,
+  Flex,
+  Text,
+  Separator,
+  Box,
+  useColor,
+  Screen,
+  useScreenDimensions,
+} from "@artsy/palette-mobile"
 import { FeatureQuery } from "__generated__/FeatureQuery.graphql"
 import { Feature_feature$data } from "__generated__/Feature_feature.graphql"
 import { AboveTheFoldFlatList } from "app/Components/AboveTheFoldFlatList"
 import { ArtsyWebView } from "app/Components/ArtsyWebView"
 import GenericGrid from "app/Components/ArtworkGrids/GenericGrid"
+import { useNumColumns } from "app/Components/Cards/CardWithMetaData"
 import { NotFoundFailureView } from "app/Components/NotFoundFailureView"
 import { ReadMore } from "app/Components/ReadMore"
 import { ShareHeaderButton } from "app/Components/ShareSheet/ShareHeaderButton"
@@ -12,12 +22,10 @@ import { FeatureVideo } from "app/Scenes/Feature/FeatureVideo"
 import { goBack } from "app/system/navigation/navigate"
 import { getRelayEnvironment } from "app/system/relay/defaultEnvironment"
 import { extractNodes } from "app/utils/extractNodes"
-import { useScreenDimensions } from "app/utils/hooks"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { PlaceholderRaggedText } from "app/utils/placeholders"
 import { renderWithPlaceholder } from "app/utils/renderWithPlaceholder"
 import { chunk } from "lodash"
-import { isTablet } from "react-native-device-info"
 import { createFragmentContainer, graphql, QueryRenderer } from "react-relay"
 import { FeatureFeaturedLinkFragmentContainer } from "./components/FeatureFeaturedLink"
 import {
@@ -43,7 +51,8 @@ const MAX_VIDEO_HEIGHT = 360
 const FeatureApp: React.FC<FeatureAppProps> = ({ feature }) => {
   const color = useColor()
 
-  const { width, height: screenHeight, orientation, safeAreaInsets } = useScreenDimensions()
+  const { width, height: screenHeight, safeAreaInsets } = useScreenDimensions()
+  const numColumns = useNumColumns()
   // Calculate height similar to web: max(50vh - navHeight, 360px)
   const navHeight = BASE_NAV_HEIGHT + safeAreaInsets.top
   const videoHeight = Math.max(screenHeight * 0.5 - navHeight, MAX_VIDEO_HEIGHT)
@@ -150,7 +159,6 @@ const FeatureApp: React.FC<FeatureAppProps> = ({ feature }) => {
     if (count > 0) {
       switch (set.itemType) {
         case "FeaturedLink": {
-          const numColumns = isTablet() ? (orientation === "landscape" ? 3 : 2) : 1
           const columnWidth = (width - 20) / numColumns - 20
 
           const rows = chunk(items, numColumns)
