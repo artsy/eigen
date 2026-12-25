@@ -2,24 +2,42 @@ import { Flex, FlexProps, Image, Text, useColor } from "@artsy/palette-mobile"
 import { FeatureHeader_feature$data } from "__generated__/FeatureHeader_feature.graphql"
 import { Stack } from "app/Components/Stack"
 import { useScreenDimensions } from "app/utils/hooks"
+import { useMaxHeaderImageHeight } from "app/utils/hooks/useMaxHeaderImageHeight"
 import { PlaceholderBox, PlaceholderText } from "app/utils/placeholders"
-import { isTablet } from "react-native-device-info"
 import { createFragmentContainer, graphql } from "react-relay"
 import { FeatureMarkdown } from "./FeatureMarkdown"
+
+// Two lines of the title and the space above them
+const TITLE_HEIGHT = 150
+
+const useHeaderLayout = () => {
+  const { height, width } = useScreenDimensions()
+  const maxImageHeight = useMaxHeaderImageHeight(TITLE_HEIGHT)
+  // On a wide page the title goes next to the picture
+  const isWide = width > 700
+
+  return {
+    isWide,
+    imageHeight: isWide ? height * 0.6 : Math.min(width, maxImageHeight),
+    imageWidth: isWide ? width / 2 : width,
+  }
+}
 
 export interface FeatureHeaderProps extends FlexProps {
   feature: FeatureHeader_feature$data
 }
 
 export const FeatureHeader: React.FC<FeatureHeaderProps> = ({ feature }) => {
-  const { height, width } = useScreenDimensions()
+  const { isWide, imageHeight, imageWidth } = useHeaderLayout()
   const color = useColor()
 
-  const imageHeight = isTablet() ? height * 0.6 : width
-  const imageWidth = isTablet() ? width / 2 : width
-
   const image = !!feature.image?.url ? (
-    <Image src={feature.image?.url} width={imageWidth} height={imageHeight} />
+    <Image
+      src={feature.image?.url}
+      width={imageWidth}
+      height={imageHeight}
+      testID="feature-header-image"
+    />
   ) : null
   const title = (
     <Text
@@ -37,7 +55,7 @@ export const FeatureHeader: React.FC<FeatureHeaderProps> = ({ feature }) => {
     />
   )
 
-  return isTablet() ? (
+  return isWide ? (
     <Flex flexDirection="row" borderBottomWidth={1} borderBottomColor={color("mono100")}>
       <Flex flex={1} alignItems="center" justifyContent="center">
         {image}
@@ -71,10 +89,9 @@ export const FeatureHeaderFragmentContainer = createFragmentContainer(FeatureHea
 })
 
 export const FeatureHeaderPlaceholder: React.FC<{}> = ({}) => {
-  const { height, width } = useScreenDimensions()
-  const imageHeight = isTablet() ? height * 0.6 : width
+  const { isWide, imageHeight } = useHeaderLayout()
 
-  return isTablet() ? (
+  return isWide ? (
     <Flex flexDirection="row" borderBottomWidth={1} borderBottomColor="mono100">
       <PlaceholderBox height={imageHeight} flex={1} />
       <Stack px={2} alignItems="center" justifyContent="center" flex={1}>
