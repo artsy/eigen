@@ -1,12 +1,21 @@
-import { screen } from "@testing-library/react-native"
+import { act, screen } from "@testing-library/react-native"
 import { LineGraph } from "app/Components/LineGraph/LineGraph"
 import { _AVAILABLE_MEDIUMS, testChartData } from "app/Components/LineGraph/testHelpers"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
+import { useState } from "react"
 
 // The chart renders SVG only, so render it as a host element we can find
 jest.mock("app/Components/LineGraph/LineGraphChart", () => {
   const { View } = require("react-native")
-  return { LineGraphChart: () => <View testID="line-graph-chart" /> }
+  return {
+    LineGraphChart: ({
+      chartHeight,
+      chartWidth,
+    }: {
+      chartHeight?: number
+      chartWidth?: number
+    }) => <View testID="line-graph-chart" style={{ height: chartHeight, width: chartWidth }} />,
+  }
 })
 
 describe(LineGraph, () => {
@@ -49,5 +58,29 @@ describe(LineGraph, () => {
     )
     const categoryTabs = screen.queryByTestId("line-graph-category-picker")
     expect(categoryTabs).toBe(null)
+  })
+
+  it("follows the size it gets while it is on the screen", async () => {
+    let setSize: (size: { width: number; height: number }) => void
+    const GraphInAWindow = () => {
+      const [size, updateSize] = useState({ width: 466, height: 301 })
+      setSize = updateSize
+
+      return (
+        <LineGraph
+          data={testChartData}
+          bands={[{ name: "3 yrs" }, { name: "8 yrs" }]}
+          onBandSelected={jest.fn()}
+          chartWidth={size.width}
+          chartHeight={size.height}
+        />
+      )
+    }
+
+    await renderWithWrappers(<GraphInAWindow />)
+    expect(screen.getByTestId("line-graph-chart")).toHaveStyle({ width: 466, height: 301 })
+
+    await act(async () => setSize({ width: 951, height: 297 }))
+    expect(screen.getByTestId("line-graph-chart")).toHaveStyle({ width: 951, height: 297 })
   })
 })

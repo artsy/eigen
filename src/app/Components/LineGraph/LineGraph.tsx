@@ -110,5 +110,12 @@ export const LineGraph: React.FC<Props> = ({
         )}
       </Flex>
     )
-  }, [JSON.stringify(categories), JSON.stringify(data), selectedBand, selectedCategory])
+  }, [
+    JSON.stringify(categories),
+    JSON.stringify(data),
+    selectedBand,
+    selectedCategory,
+    chartHeight,
+    chartWidth,
+  ])
 }
