@@ -13,9 +13,11 @@ export const AuthApp: React.FC = () => {
         </Screen.Background>
 
         <Screen.Body>
-          <AuthModal>
-            <AuthScenes />
-          </AuthModal>
+          <Screen.SafeAreaSides>
+            <AuthModal>
+              <AuthScenes />
+            </AuthModal>
+          </Screen.SafeAreaSides>
         </Screen.Body>
       </AuthContext.Provider>
     </Screen>

@@ -1,4 +1,4 @@
-import { useColor } from "@artsy/palette-mobile"
+import { Screen, useColor } from "@artsy/palette-mobile"
 import { useFocusEffect } from "@react-navigation/native"
 import { createNativeStackNavigator } from "@react-navigation/native-stack"
 import { AuthApp } from "app/Scenes/Onboarding/Screens/Auth/AuthApp"
@@ -74,6 +74,15 @@ export const OnboardingWelcomeScreens = () => {
         }}
       >
         <StackNavigator.Screen name="OnboardingHome" component={AuthApp} />
+      </StackNavigator.Group>
+
+      <StackNavigator.Group
+        screenLayout={({ children }) => <Screen.SafeAreaSides>{children}</Screen.SafeAreaSides>}
+        screenOptions={{
+          animation: "slide_from_right",
+          orientation: defaultScreenOrientation,
+        }}
+      >
         <StackNavigator.Screen name="OnboardingSocialLink" component={OnboardingSocialLink} />
         {/**
          * There are two "Forgot Password?" forms in this flow:

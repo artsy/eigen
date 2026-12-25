@@ -1,3 +1,4 @@
+import { Screen } from "@artsy/palette-mobile"
 import { createNativeStackNavigator } from "@react-navigation/native-stack"
 import { InfiniteDiscoveryQueryRenderer } from "app/Scenes/InfiniteDiscovery/InfiniteDiscoveryQueryRenderer"
 import { defaultScreenOrientation } from "app/utils/screenOrientation"
@@ -24,7 +25,11 @@ export const Onboarding: React.FC = () => {
     >
       <Stack.Screen name="Introduction" component={Introduction} />
       <Stack.Screen name="FollowArtists" component={FollowArtists} />
-      <Stack.Screen name="InfiniteDiscovery" component={InfiniteDiscoveryQueryRenderer} />
+      <Stack.Screen
+        name="InfiniteDiscovery"
+        component={InfiniteDiscoveryQueryRenderer}
+        layout={({ children }) => <Screen.SafeAreaSides>{children}</Screen.SafeAreaSides>}
+      />
     </Stack.Navigator>
   )
 }

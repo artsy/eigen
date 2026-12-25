@@ -32,6 +32,7 @@ import { TimePeriodOptionsScreen } from "app/Components/ArtworkFilter/Filters/Ti
 import { ViewAsOptionsScreen } from "app/Components/ArtworkFilter/Filters/ViewAsOptions"
 import { WaysToBuyOptionsScreen } from "app/Components/ArtworkFilter/Filters/WaysToBuyOptions"
 import { YearOptionsScreen } from "app/Components/ArtworkFilter/Filters/YearOptions"
+import { WindowModal } from "app/Components/Modals/WindowModal"
 import { usePresentedOverlay } from "app/Components/ProgressiveOnboarding/popoverPresentationContext"
 import { useNavigationTheme } from "app/Navigation/useNavigationTheme"
 import { CreateSavedSearchModal } from "app/Scenes/SavedSearchAlert/CreateSavedSearchModal"
@@ -39,7 +40,7 @@ import { GlobalStore } from "app/store/GlobalStore"
 import { OwnerEntityTypes, PageNames } from "app/utils/track/schema"
 import { useLocalizedUnit } from "app/utils/useLocalizedUnit"
 import { useEffect, useId, useState } from "react"
-import { Modal, Platform, ViewProps } from "react-native"
+import { Platform, ViewProps } from "react-native"
 import { KeyboardController, KeyboardStickyView } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useTracking } from "react-tracking"
@@ -364,7 +365,7 @@ export const ArtworkFilterNavigator: React.FC<ArtworkFilterProps> = (props) => {
   }, [])
 
   return (
-    <Modal
+    <WindowModal
       visible={props.visible}
       onDismiss={handleClosingModal}
       animationType={Platform.OS === "ios" ? "slide" : "fade"}
@@ -487,7 +488,7 @@ export const ArtworkFilterNavigator: React.FC<ArtworkFilterProps> = (props) => {
           </Flex>
         </NavigationContainer>
       </NavigationIndependentTree>
-    </Modal>
+    </WindowModal>
   )
 }
 

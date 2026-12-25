@@ -49,7 +49,7 @@ export const ToastComponent = ({
   const toastDuration = TOAST_DURATION_MAP[duration]
   const color = useColor()
   const { width, height } = useScreenDimensions()
-  const { bottom: bottomSafeAreaInset } = useScreenDimensions().safeAreaInsets
+  const { bottom: bottomSafeAreaInset, left, right } = useScreenDimensions().safeAreaInsets
   const bottomTabsInset = useBottomTabsInset()
   const [opacityAnim] = useState(new Animated.Value(0))
 
@@ -185,8 +185,8 @@ export const ToastComponent = ({
     <EdgeToastOverlay>
       <AnimatedFlex
         position="absolute"
-        left="1"
-        right="1"
+        left={`${left + EDGE_TOAST_PADDING}px`}
+        right={`${right + EDGE_TOAST_PADDING}px`}
         minHeight={EDGE_TOAST_HEIGHT}
         bottom={
           placement === "bottom"

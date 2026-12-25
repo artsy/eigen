@@ -7,7 +7,7 @@ import { CompleteRegistrationCTAWrapper } from "app/Scenes/MyBids/Components/Com
 import { SaleInfo } from "app/Scenes/MyBids/Components/SaleInfo"
 // eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
-import { Dimensions } from "react-native"
+import { useScreenDimensions } from "app/utils/hooks"
 import { createFragmentContainer, graphql } from "react-relay"
 import { useTracking } from "react-tracking"
 
@@ -51,6 +51,7 @@ export const SaleCard: React.FC<React.PropsWithChildren<SaleCardProps>> = ({
   hideChildren,
   children,
 }) => {
+  const { width } = useScreenDimensions()
   const { registrationStatus, internalID } = sale
   const tracking = useTracking()
   const pendingIdentityVerification = me.pendingIdentityVerification
@@ -107,11 +108,7 @@ export const SaleCard: React.FC<React.PropsWithChildren<SaleCardProps>> = ({
     >
       <Flex overflow="hidden" borderWidth={1} borderStyle="solid" borderColor="mono10">
         {!!sale?.coverImage?.url && (
-          <Image
-            height={COVER_IMAGE_HEIGHT}
-            width={Dimensions.get("window").width}
-            src={sale.coverImage.url}
-          />
+          <Image height={COVER_IMAGE_HEIGHT} width={width} src={sale.coverImage.url} />
         )}
 
         <Flex style={{ margin: smallScreen ? 10 : 15 }}>

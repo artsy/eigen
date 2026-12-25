@@ -1,20 +1,20 @@
 import { useColor } from "@artsy/palette-mobile"
+import { WindowModal } from "app/Components/Modals/WindowModal"
 import {
   ImageCarouselContext,
   ImageCarouselMedia,
 } from "app/Scenes/Artwork/Components/ImageCarousel/ImageCarouselContext"
 import { ImageCarouselVimeoVideo } from "app/Scenes/Artwork/Components/ImageCarousel/ImageCarouselVimeoVideo"
 import { useAnimatedValue } from "app/Scenes/Artwork/Components/ImageCarousel/useAnimatedValue"
-import { useScreenDimensions } from "app/utils/hooks"
 import { clamp } from "lodash"
 import React, { useCallback, useContext, useEffect, useMemo, useState } from "react"
 import {
   Animated,
   Easing,
   FlatList,
-  Modal,
   NativeScrollEvent,
   NativeSyntheticEvent,
+  useWindowDimensions,
 } from "react-native"
 import { ImageCarouselCloseButton } from "./ImageCarouselCloseButton"
 import { ImageZoomView } from "./ImageZoomView"
@@ -24,7 +24,7 @@ import { VerticalSwipeToDismiss } from "./VerticalSwipeToDismiss"
 import { useSpringFade } from "./useSpringFade"
 
 export const ImageCarouselFullScreen = () => {
-  const screenDimensions = useScreenDimensions()
+  const screenDimensions = useWindowDimensions()
   const { media, dispatch, fullScreenState, imageIndex } = useContext(ImageCarouselContext)
   fullScreenState.useUpdates()
   // a new width gets a new list, on the same picture
@@ -80,7 +80,8 @@ export const ImageCarouselFullScreen = () => {
   return (
     // on mount we want the modal to be visible instantly and handle transitions elsewhere ourselves
     // on unmount we use it's built-in fade transition
-    <Modal
+    <WindowModal
+      fullBleed
       transparent
       animationType="none"
       hardwareAccelerated
@@ -150,7 +151,7 @@ export const ImageCarouselFullScreen = () => {
         <ImageCarouselCloseButton onClose={onClose} />
         <IndexIndicator />
       </Animated.View>
-    </Modal>
+    </WindowModal>
   )
 }
 

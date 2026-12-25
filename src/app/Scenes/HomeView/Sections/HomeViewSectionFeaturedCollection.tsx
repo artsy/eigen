@@ -23,9 +23,9 @@ import { getHomeViewSectionHref } from "app/Scenes/HomeView/helpers/getHomeViewS
 import { useHomeViewTracking } from "app/Scenes/HomeView/hooks/useHomeViewTracking"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { extractNodes } from "app/utils/extractNodes"
+import { useScreenDimensions } from "app/utils/hooks"
 import { NoFallback, withSuspense } from "app/utils/hooks/withSuspense"
 import { memo } from "react"
-import { useWindowDimensions } from "react-native"
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay"
 import type { SectionSharedProps } from "app/Scenes/HomeView/Sections/Section"
 
@@ -39,7 +39,7 @@ const HEADER_IMAGE_HEIGHT = 80
 export const HomeViewSectionFeaturedCollection: React.FC<
   HomeViewSectionFeaturedCollectionProps
 > = ({ section: sectionProp, index, ...flexProps }) => {
-  const { width } = useWindowDimensions()
+  const { width } = useScreenDimensions()
   const tracking = useHomeViewTracking()
   const section = useFragment(fragment, sectionProp)
   const component = section.component
