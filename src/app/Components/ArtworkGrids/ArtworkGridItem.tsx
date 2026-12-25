@@ -35,6 +35,7 @@ import { getArtworkSignalTrackingFields } from "app/utils/getArtworkSignalTracki
 import { saleMessageOrBidInfo } from "app/utils/getSaleMessgeOrBidInfo"
 import { getTimer } from "app/utils/getTimer"
 import { useDevToggle } from "app/utils/hooks/useDevToggle"
+import { useMaxHeaderImageHeight } from "app/utils/hooks/useMaxHeaderImageHeight"
 import { useSaveArtwork } from "app/utils/mutations/useSaveArtwork"
 import { RandomNumberGenerator } from "app/utils/placeholders"
 import {
@@ -49,6 +50,9 @@ import { useTracking } from "react-tracking"
 import { LotProgressBar } from "./LotProgressBar"
 
 const MAX_IMAGE_HEIGHT = 280
+// The text below an artwork, and most of the large title that is above the first one when a list opens
+const ARTWORK_TEXT_HEIGHT = 160
+
 export type PriceOfferMessage = { priceListedMessage: string; priceWithDiscountMessage: string }
 export interface ArtworkProps extends ArtworkActionTrackingProps {
   /** styles for each field: allows for customization of each field */
@@ -84,6 +88,8 @@ export interface ArtworkProps extends ArtworkActionTrackingProps {
   hideCreateAlertOnArtworkPreview?: boolean
   /** fit the artwork to the frame with limited height */
   fitToFrame?: boolean
+  /** fit the artwork to the room of the page, in sight together with its text. For lists with one per row */
+  fitToPage?: boolean
   /** Shows a check on the image and turns off navigation and the long-press menu. Pass it only in grids that select artworks. */
   isSelected?: boolean
 }
@@ -121,6 +127,7 @@ export const Artwork: React.FC<ArtworkProps> = memo(
     updateRecentSearchesOnTap = false,
     hideCreateAlertOnArtworkPreview = false,
     fitToFrame = false,
+    fitToPage = false,
     isSelected,
   }) => {
     const itemRef = useRef<any>(null)
@@ -128,6 +135,7 @@ export const Artwork: React.FC<ArtworkProps> = memo(
     const showArtworkInternalID = useDevToggle("DTShowArtworkInternalIDOnRails")
     const isIPad = isTablet()
     const { height: screenHeight } = useScreenDimensions()
+    const maxPageImageHeight = useMaxHeaderImageHeight(ARTWORK_TEXT_HEIGHT)
 
     const color = useColor()
     const tracking = useTracking()
@@ -273,7 +281,8 @@ export const Artwork: React.FC<ArtworkProps> = memo(
       !isAuction && !displayLimitedTimeOfferSignal && !!collectorSignals
 
     const maxFramedImageHeight = isIPad ? screenHeight / 2.5 : MAX_IMAGE_HEIGHT
-    const framedImageHeight = height === undefined ? height : Math.min(height, maxFramedImageHeight)
+    const maxImageHeight = fitToPage ? maxPageImageHeight : maxFramedImageHeight
+    const framedImageHeight = height === undefined ? height : Math.min(height, maxImageHeight)
 
     return (
       <Disappearable ref={disappearableRef}>
@@ -325,11 +334,13 @@ export const Artwork: React.FC<ArtworkProps> = memo(
                 </Box>
               )}
               {!!artwork.image?.url &&
-                (fitToFrame ? (
+                (fitToFrame || fitToPage ? (
                   <View
                     style={{
                       backgroundColor: color("mono5"),
                       width: "100%",
+                      // With one artwork per row the picture is wider than the text below it
+                      minWidth: Number(height ?? 0) * (artwork.image.aspectRatio ?? 1),
                       alignItems: "center",
                       justifyContent: "center",
                     }}
