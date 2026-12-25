@@ -1,6 +1,6 @@
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs"
 import { useNavigation } from "@react-navigation/native"
 import { RetryErrorBoundary } from "app/Components/RetryErrorBoundary"
+import { useBottomTabsInset } from "app/Navigation/AuthenticatedRoutes/useBottomTabsInset"
 import { internal_navigationRef } from "app/Navigation/navigationRef"
 import { moduleDefinitions } from "app/Navigation/utils/moduleDefinitions"
 import { MotiView } from "moti"
@@ -18,9 +18,9 @@ export interface ScreenWrapperProps {
  */
 export const ScreenWrapper: React.FC<React.PropsWithChildren<ScreenWrapperProps>> = memo(
   ({ hidesBottomTabs: hidesBottomTabsProp = false, children }) => {
-    // We don't have the bottom tabs context on modal screens
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    const tabBarHeight = hidesBottomTabsProp ? 0 : useBottomTabBarHeight()
+    const bottomTabsInset = useBottomTabsInset()
+    // There is no tab bar on modal screens
+    const tabBarHeight = hidesBottomTabsProp ? 0 : bottomTabsInset
 
     const hideAnimated = useSharedValue(hidesBottomTabsProp)
 

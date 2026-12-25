@@ -11,6 +11,11 @@ describe("useMaxHeaderImageHeight", () => {
     "useScreenDimensions"
   )
 
+  const useSafeAreaInsetsSpy = jest.spyOn(
+    jest.requireMock("react-native-safe-area-context"),
+    "useSafeAreaInsets"
+  )
+
   const fontScaleSpy = jest.spyOn(PixelRatio, "getFontScale")
 
   beforeEach(() => {
@@ -20,10 +25,13 @@ describe("useMaxHeaderImageHeight", () => {
   afterAll(() => {
     fontScaleSpy.mockRestore()
     useScreenDimensionsSpy.mockRestore()
+    useSafeAreaInsetsSpy.mockRestore()
   })
 
   const setUp = async (height: number, navigatorHeaderHeight = 0) => {
-    useScreenDimensionsSpy.mockReturnValue({ height, safeAreaInsets: { top: 20, bottom: 34 } })
+    const safeAreaInsets = { top: 20, bottom: 34 }
+    useScreenDimensionsSpy.mockReturnValue({ height, safeAreaInsets })
+    useSafeAreaInsetsSpy.mockReturnValue(safeAreaInsets)
 
     const { result } = await renderHook(() => useMaxHeaderImageHeight(130), {
       wrapper: ({ children }: React.PropsWithChildren) => (

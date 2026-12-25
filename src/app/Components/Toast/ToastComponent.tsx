@@ -1,6 +1,6 @@
 import { Box, Flex, Image, Text, Touchable, useColor } from "@artsy/palette-mobile"
 import { useActionSheet } from "@expo/react-native-action-sheet"
-import { BOTTOM_TABS_HEIGHT } from "app/Navigation/AuthenticatedRoutes/tabsConstants"
+import { useBottomTabsInset } from "app/Navigation/AuthenticatedRoutes/useBottomTabsInset"
 import { internal_navigationRef } from "app/Navigation/navigationRef"
 import { isCurrentRouteModal } from "app/Navigation/utils/isCurrentRouteModal"
 import { moduleDefinitions } from "app/Navigation/utils/moduleDefinitions"
@@ -50,6 +50,7 @@ export const ToastComponent = ({
   const color = useColor()
   const { width, height } = useScreenDimensions()
   const { bottom: bottomSafeAreaInset } = useScreenDimensions().safeAreaInsets
+  const bottomTabsInset = useBottomTabsInset()
   const [opacityAnim] = useState(new Animated.Value(0))
 
   const { showActionSheetWithOptions } = useActionSheet()
@@ -70,10 +71,11 @@ export const ToastComponent = ({
     }).start(() => GlobalStore.actions.toast.remove(id))
   }, toastDuration)
 
+  // Null means that the toast stays clear of the tab bar
   const toastBottomPadding = useMemo(() => {
     // This is needed to avoid importing modules during tests
     if (__TEST__) {
-      return BOTTOM_TABS_HEIGHT
+      return null
     }
 
     const moduleName = internal_navigationRef?.current?.getCurrentRoute()
@@ -92,7 +94,7 @@ export const ToastComponent = ({
       return bottomPadding
     }
 
-    return BOTTOM_TABS_HEIGHT
+    return null
   }, [])
 
   // Modal routes open as native modals on iOS, which cover a top or bottom toast rendered in the app
@@ -188,8 +190,9 @@ export const ToastComponent = ({
         minHeight={EDGE_TOAST_HEIGHT}
         bottom={
           placement === "bottom"
-            ? bottomSafeAreaInset +
-              toastBottomPadding +
+            ? (toastBottomPadding === null
+                ? bottomTabsInset
+                : bottomSafeAreaInset + toastBottomPadding) +
               EDGE_TOAST_PADDING +
               positionIndex * (EDGE_TOAST_HEIGHT + EDGE_TOAST_PADDING)
             : undefined
