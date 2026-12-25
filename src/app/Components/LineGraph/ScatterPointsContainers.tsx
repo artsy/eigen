@@ -74,7 +74,7 @@ export const ScatterDataPointContainer: React.FC<ScatterDataPointContainerProps>
   useEffect(() => {
     const observable = ChartGestureObservable.subscribe(observer)
     return () => observable.unsubscribe()
-  }, [])
+  }, [x])
 
   return <Point {...props} />
 }
