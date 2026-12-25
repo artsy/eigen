@@ -96,4 +96,15 @@ describe("useStableShuffle", () => {
     // The shuffled array should be the same object (memoized)
     expect(result.current.shuffled).toBe(firstResult)
   })
+
+  it("should keep the order when it gets the same items in a new array", async () => {
+    const { result, rerender } = await renderHook(() =>
+      useStableShuffle({ items: [1, 2, 3, 4, 5], seed: "test-seed" })
+    )
+    const firstResult = result.current.shuffled
+
+    await rerender(() => {})
+
+    expect(result.current.shuffled).toEqual(firstResult)
+  })
 })
