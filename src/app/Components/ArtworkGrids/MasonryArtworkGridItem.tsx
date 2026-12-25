@@ -7,9 +7,13 @@ import ArtworkGridItem, {
 } from "app/Components/ArtworkGrids/ArtworkGridItem"
 import { PartnerOffer } from "app/Scenes/Activity/components/PartnerOfferCreatedNotification"
 import { Sentinel } from "app/utils/Sentinel"
+import { useMaxHeaderImageHeight } from "app/utils/hooks/useMaxHeaderImageHeight"
 import { NUM_COLUMNS_MASONRY } from "app/utils/masonryHelpers"
 import { ViewProps } from "react-native"
 import { FragmentRefs } from "relay-runtime"
+
+// The text below an artwork, and most of the large title that is above the first one when a list opens
+const ARTWORK_TEXT_HEIGHT = 160
 
 interface Artwork {
   readonly id: string
@@ -71,6 +75,7 @@ export const MasonryArtworkGridItem: React.FC<MasonryArtworkGridItemProps> = ({
   const space = useSpace()
   const { width: screenWidth } = useScreenDimensions()
   const width = gridWidth ?? screenWidth
+  const maxImageHeight = useMaxHeaderImageHeight(ARTWORK_TEXT_HEIGHT)
 
   const imgAspectRatio = item.image?.aspectRatio ?? 1
   // No paddings are needed for single column grids
@@ -90,6 +95,9 @@ export const MasonryArtworkGridItem: React.FC<MasonryArtworkGridItemProps> = ({
       >
         <ArtworkGridItem
           {...rest}
+          // An artwork that has the full width can get taller than the page. Keep it whole and in
+          // sight together with its text
+          {...(numColumns === 1 && { fitToFrame: true, maxFrameHeight: maxImageHeight })}
           artwork={item}
           artworkMetaStyle={artworkMetaStyle}
           contextModule={contextModule}
