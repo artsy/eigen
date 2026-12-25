@@ -13,7 +13,7 @@ import ArtworkGridItem from "app/Components/ArtworkGrids/ArtworkGridItem"
 import { FilteredArtworkGridZeroState } from "app/Components/ArtworkGrids/FilteredArtworkGridZeroState"
 import { HeaderArtworksFilterWithTotalArtworks } from "app/Components/HeaderArtworksFilter/HeaderArtworksFilterWithTotalArtworks"
 import { extractNodes } from "app/utils/extractNodes"
-import { NUM_COLUMNS_MASONRY, ON_END_REACHED_THRESHOLD_MASONRY } from "app/utils/masonryHelpers"
+import { ON_END_REACHED_THRESHOLD_MASONRY, useNumColumnsMasonry } from "app/utils/masonryHelpers"
 import { AnimatedMasonryListFooter } from "app/utils/masonryHelpers/AnimatedMasonryListFooter"
 import { ExtractNodeType } from "app/utils/relayHelpers"
 import { Schema } from "app/utils/track"
@@ -36,6 +36,7 @@ export const ArtistSeriesArtworks: React.FC<ArtistSeriesArtworksProps> = ({ arti
   )
   const tracking = useTracking()
   const { width } = useScreenDimensions()
+  const numColumns = useNumColumnsMasonry()
   const space = useSpace()
   const [isFilterArtworksModalVisible, setFilterArtworkModalVisible] = useState(false)
 
@@ -108,7 +109,7 @@ export const ArtistSeriesArtworks: React.FC<ArtistSeriesArtworksProps> = ({ arti
   const renderItem: ListRenderItem<Artworks> = useCallback(
     ({ item, index }) => {
       const imgAspectRatio = item.image?.aspectRatio ?? 1
-      const imgWidth = width / NUM_COLUMNS_MASONRY - space(2) - space(1)
+      const imgWidth = width / numColumns - space(2) - space(1)
       const imgHeight = imgWidth / imgAspectRatio
 
       return (
@@ -122,7 +123,7 @@ export const ArtistSeriesArtworks: React.FC<ArtistSeriesArtworksProps> = ({ arti
         />
       )
     },
-    [width, space, data.internalID, data.slug]
+    [width, numColumns, space, data.internalID, data.slug]
   )
 
   const contentContainerStyle = useMemo(() => ({ paddingHorizontal: space(1) }), [space])
@@ -161,7 +162,7 @@ export const ArtistSeriesArtworks: React.FC<ArtistSeriesArtworksProps> = ({ arti
       <Tabs.Masonry
         testID="ArtistSeriesArtworksGrid"
         data={artworksList}
-        numColumns={NUM_COLUMNS_MASONRY}
+        numColumns={numColumns}
         keyboardShouldPersistTaps="handled"
         innerRef={gridRef}
         ListEmptyComponent={listEmptyComponent}

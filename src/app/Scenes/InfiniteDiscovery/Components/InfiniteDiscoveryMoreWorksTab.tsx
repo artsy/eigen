@@ -11,7 +11,7 @@ import ArtworkGridItem from "app/Components/ArtworkGrids/ArtworkGridItem"
 import { PAGE_SIZE } from "app/Components/constants"
 import { extractNodes } from "app/utils/extractNodes"
 import { withSuspense } from "app/utils/hooks/withSuspense"
-import { NUM_COLUMNS_MASONRY, ON_END_REACHED_THRESHOLD_MASONRY } from "app/utils/masonryHelpers"
+import { ON_END_REACHED_THRESHOLD_MASONRY, useNumColumnsMasonry } from "app/utils/masonryHelpers"
 import { AnimatedMasonryListFooter } from "app/utils/masonryHelpers/AnimatedMasonryListFooter"
 import { PlaceholderGrid } from "app/utils/placeholderGrid"
 import { ExtractNodeType } from "app/utils/relayHelpers"
@@ -31,6 +31,7 @@ export const MoreWorksTab: React.FC<MoreWorksTabProps> = ({ artworks: _artworks 
   const { data, hasNext, isLoadingNext, loadNext } = usePaginationFragment(fragment, _artworks)
   const space = useSpace()
   const { width } = useScreenDimensions()
+  const numColumns = useNumColumnsMasonry()
 
   const artworks = useMemo(() => extractNodes(data.artworksConnection), [data.artworksConnection])
 
@@ -45,7 +46,7 @@ export const MoreWorksTab: React.FC<MoreWorksTabProps> = ({ artworks: _artworks 
   const renderItem: ListRenderItem<MoreWorksArtwork> = useCallback(
     ({ item, index }) => {
       const imgAspectRatio = item.image?.aspectRatio ?? 1
-      const imgWidth = width / NUM_COLUMNS_MASONRY - space(2) - space(1)
+      const imgWidth = width / numColumns - space(2) - space(1)
       const imgHeight = imgWidth / imgAspectRatio
 
       return (
@@ -60,7 +61,7 @@ export const MoreWorksTab: React.FC<MoreWorksTabProps> = ({ artworks: _artworks 
         />
       )
     },
-    [width, space]
+    [width, numColumns, space]
   )
 
   const contentContainerStyle = useMemo(() => ({ paddingHorizontal: space(1) }), [space])
@@ -95,7 +96,7 @@ export const MoreWorksTab: React.FC<MoreWorksTabProps> = ({ artworks: _artworks 
   const masonry = (
     <Tabs.Masonry
       data={artworks}
-      numColumns={NUM_COLUMNS_MASONRY}
+      numColumns={numColumns}
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={contentContainerStyle}
       keyExtractor={keyExtractor}

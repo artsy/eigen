@@ -1,0 +1,54 @@
+diff --git a/dist/recyclerview/hooks/useRecyclerViewController.js b/dist/recyclerview/hooks/useRecyclerViewController.js
+index 08724d1f33824ef563948cff17904d7f497739d4..0765bd1f670c4a06bd6d6788d4fc7d9960d4aff4 100644
+--- a/dist/recyclerview/hooks/useRecyclerViewController.js
++++ b/dist/recyclerview/hooks/useRecyclerViewController.js
+@@ -26,6 +26,7 @@ export function useRecyclerViewController(recyclerViewManager, ref, scrollViewRe
+     const [_, setRenderId] = useState(0);
+     const pauseOffsetCorrection = useRef(false);
+     const lastDataLengthRef = useRef(recyclerViewManager.getDataLength());
++    const lastNumColumnsRef = useRef(recyclerViewManager.numColumns);
+     const { setTimeout } = useUnmountAwareTimeout();
+     // Track the first visible item for maintaining scroll position
+     const firstVisibleItemKey = useRef(undefined);
+@@ -91,6 +92,9 @@ export function useRecyclerViewController(recyclerViewManager, ref, scrollViewRe
+             currentDataLength > 0 &&
+             recyclerViewManager.shouldMaintainVisibleContentPosition()) {
+             const hasDataChanged = currentDataLength !== lastDataLengthRef.current;
++            // While the header is still in view there is no place to keep
++            const hasNumColumnsChanged = recyclerViewManager.numColumns !== lastNumColumnsRef.current &&
++                recyclerViewManager.getLastScrollOffset() > 0;
+             // If we have a tracked first visible item, maintain its position
+             if (firstVisibleItemKey.current) {
+                 // Try engaged indices first (fast O(n) over rendered items), then
+@@ -106,11 +110,22 @@ export function useRecyclerViewController(recyclerViewManager, ref, scrollViewRe
+                 const currentIndexOfFirstVisibleItem = (_a = recyclerViewManager
+                     .getEngagedIndices()
+                     .findValue((index) => recyclerViewManager.getDataKey(index) ===
+-                    firstVisibleItemKey.current)) !== null && _a !== void 0 ? _a : (hasDataChanged || recyclerViewManager.ignoreScrollEvents
++                    firstVisibleItemKey.current)) !== null && _a !== void 0 ? _a : (hasDataChanged || hasNumColumnsChanged || recyclerViewManager.ignoreScrollEvents
+                     ? data === null || data === void 0 ? void 0 : data.findIndex((item, index) => recyclerViewManager.getDataKey(index) ===
+                         firstVisibleItemKey.current)
+                     : undefined);
+                 if (currentIndexOfFirstVisibleItem !== undefined &&
++                    currentIndexOfFirstVisibleItem >= 0 &&
++                    hasNumColumnsChanged) {
++                    // Every item has moved, too far to shift the offset. Scroll back to the same item.
++                    handlerMethods.scrollToIndex({
++                        index: currentIndexOfFirstVisibleItem,
++                        animated: false,
++                        viewOffset: recyclerViewManager.getLastScrollOffset() -
++                            firstVisibleItemLayout.current.y,
++                    });
++                }
++                else if (currentIndexOfFirstVisibleItem !== undefined &&
+                     currentIndexOfFirstVisibleItem >= 0) {
+                     // Calculate the difference in position and apply the offset
+                     const diff = horizontal
+@@ -154,6 +169,7 @@ export function useRecyclerViewController(recyclerViewManager, ref, scrollViewRe
+             computeFirstVisibleIndexForOffsetCorrection();
+         }
+         lastDataLengthRef.current = recyclerViewManager.getDataLength();
++        lastNumColumnsRef.current = recyclerViewManager.numColumns;
+     }, [
+         recyclerViewManager,
+         scrollAnchorRef,
