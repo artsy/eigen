@@ -214,6 +214,7 @@
 		CB762B3E2911A5E100881194 /* ar_vir_opening_frame.jpg in Resources */ = {isa = PBXBuildFile; fileRef = CB762B362911A5E100881194 /* ar_vir_opening_frame.jpg */; };
 		CBA500F32C654F8400DDBCC0 /* AppDelegate+DeeplinkTimeout.m in Sources */ = {isa = PBXBuildFile; fileRef = CBA500F22C654F8400DDBCC0 /* AppDelegate+DeeplinkTimeout.m */; };
 		CBA500F62C6553FF00DDBCC0 /* ARTDeeplinkTimeoutModule.m in Sources */ = {isa = PBXBuildFile; fileRef = CBA500F52C6553FF00DDBCC0 /* ARTDeeplinkTimeoutModule.m */; };
+		CBF27102E5B21D9000C48486 /* ARTVerticalBarModule.m in Sources */ = {isa = PBXBuildFile; fileRef = CBF27101E5B21D9000C48486 /* ARTVerticalBarModule.m */; };
 		CBC1F3F12E68CF11008CCF48 /* ARAppDelegateHelper.mm in Sources */ = {isa = PBXBuildFile; fileRef = CBC1F3F02E68CF11008CCF48 /* ARAppDelegateHelper.mm */; };
 		CBC1F3F42E68D0D7008CCF48 /* ARWindow.m in Sources */ = {isa = PBXBuildFile; fileRef = CBC1F3F32E68D0D4008CCF48 /* ARWindow.m */; };
 		CBD794D72BBB5622003B3CB5 /* StarscreamExtensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBD794D62BBB5622003B3CB5 /* StarscreamExtensions.swift */; };
@@ -893,6 +894,8 @@
 		CBA500F22C654F8400DDBCC0 /* AppDelegate+DeeplinkTimeout.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "AppDelegate+DeeplinkTimeout.m"; sourceTree = "<group>"; };
 		CBA500F42C6553FF00DDBCC0 /* ARTDeeplinkTimeoutModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ARTDeeplinkTimeoutModule.h; sourceTree = "<group>"; };
 		CBA500F52C6553FF00DDBCC0 /* ARTDeeplinkTimeoutModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ARTDeeplinkTimeoutModule.m; sourceTree = "<group>"; };
+		CBF27100E5B21D9000C48486 /* ARTVerticalBarModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ARTVerticalBarModule.h; sourceTree = "<group>"; };
+		CBF27101E5B21D9000C48486 /* ARTVerticalBarModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ARTVerticalBarModule.m; sourceTree = "<group>"; };
 		CBA7CF22282BF6310025AEA5 /* Artsy_Tests-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "Artsy_Tests-Info.plist"; sourceTree = "<group>"; };
 		CBC1F3EF2E68CF11008CCF48 /* ARAppDelegateHelper.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ARAppDelegateHelper.h; sourceTree = "<group>"; };
 		CBC1F3F02E68CF11008CCF48 /* ARAppDelegateHelper.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = ARAppDelegateHelper.mm; sourceTree = "<group>"; };
@@ -2844,6 +2847,8 @@
 				CBE3259E27E275A200395A93 /* ARTNativeScreenPresenterModule.m */,
 				CBA500F42C6553FF00DDBCC0 /* ARTDeeplinkTimeoutModule.h */,
 				CBA500F52C6553FF00DDBCC0 /* ARTDeeplinkTimeoutModule.m */,
+				CBF27100E5B21D9000C48486 /* ARTVerticalBarModule.h */,
+				CBF27101E5B21D9000C48486 /* ARTVerticalBarModule.m */,
 				CBE3249927E275A100395A93 /* ARTArtsyNativeModule.h */,
 				CBE324AE27E275A100395A93 /* ARTArtsyNativeModule.m */,
 				CA11AB1E0000000000000001 /* ARStorefront.swift */,
@@ -3691,6 +3696,7 @@
 				CBE326D827E275A300395A93 /* UIViewController+BlurredStatusView.swift in Sources */,
 				CBE3270427E275A300395A93 /* LiveAuctionCurrentLotCTAPositionManager.swift in Sources */,
 				CBA500F62C6553FF00DDBCC0 /* ARTDeeplinkTimeoutModule.m in Sources */,
+				CBF27102E5B21D9000C48486 /* ARTVerticalBarModule.m in Sources */,
 				CBE326B827E275A300395A93 /* LiveAuctionSaleViewController.swift in Sources */,
 				CBE326CA27E275A300395A93 /* SaleOnHoldOverlayView.swift in Sources */,
 				CBE3267127E275A300395A93 /* UITableViewController+Animations.swift in Sources */,

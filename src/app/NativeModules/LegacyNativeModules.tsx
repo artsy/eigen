@@ -80,6 +80,10 @@ interface LegacyNativeModules {
   ARTDeeplinkTimeoutModule: {
     invalidateDeeplinkTimeout(): void
   }
+  ARTVerticalBarModule: {
+    addListener(eventName: string): void
+    removeListeners(count: number): void
+  }
 }
 
 const LegacyNativeModulesAndroid = {
@@ -97,6 +101,11 @@ const LegacyNativeModulesAndroid = {
 
   ARTDeeplinkTimeoutModule: {
     invalidateDeeplinkTimeout: noop("invalidateTimeout"),
+  },
+
+  ARTVerticalBarModule: {
+    addListener: () => null,
+    removeListeners: () => null,
   },
 
   ARCocoaConstantsModule: {
@@ -135,6 +144,7 @@ const LegacyNativeModulesAndroid = {
 
 const LegacyNativeModulesIOS: LegacyNativeModules = {
   ARTDeeplinkTimeoutModule: AllNativeModules.ARTDeeplinkTimeoutModule,
+  ARTVerticalBarModule: AllNativeModules.ARTVerticalBarModule,
   ARTNativeScreenPresenterModule: AllNativeModules.ARTNativeScreenPresenterModule,
   ARCocoaConstantsModule: AllNativeModules.ARCocoaConstantsModule,
   ArtsyNativeModule: AllNativeModules.ArtsyNativeModule,

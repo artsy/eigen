@@ -2,6 +2,7 @@ import { ActionType, ContextModule, OwnerType, TappedPopover } from "@artsy/cohe
 import { Flex, Text, Touchable } from "@artsy/palette-mobile"
 import { fetchPriceRange } from "app/Components/PriceRange/fetchPriceRange"
 import { OnboardingPopover } from "app/Components/ProgressiveOnboarding/OnboardingPopover"
+import { useTabBarPopoverPlacement } from "app/Navigation/AuthenticatedRoutes/TabBarSideProvider"
 import { GlobalStore } from "app/store/GlobalStore"
 import { PROGRESSIVE_ONBOARDING_PRICE_RANGE_POPOVER_HOME } from "app/store/ProgressiveOnboardingModel"
 // eslint-disable-next-line no-restricted-imports
@@ -27,6 +28,7 @@ export const ProgressiveOnboardingPriceRangeHome: React.FC<React.PropsWithChildr
   const [hasPriceRange, setHasPriceRange] = useState<boolean | null>(null)
 
   const tracking = useTracking()
+  const placement = useTabBarPopoverPlacement()
 
   const { dismiss } = GlobalStore.actions.progressiveOnboarding
 
@@ -67,7 +69,7 @@ export const ProgressiveOnboardingPriceRangeHome: React.FC<React.PropsWithChildr
         !deferHomeTooltipsThisSession
       }
       delay={PRICE_RANGE_ONBOARDING_POPOVER_DELAY}
-      placement="top"
+      placement={placement}
       onDismiss={handleDismiss}
       title={
         <Touchable accessibilityRole="button" noFeedback onPress={onPress}>

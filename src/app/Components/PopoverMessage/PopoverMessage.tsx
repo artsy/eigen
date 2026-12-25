@@ -1,4 +1,5 @@
 import { Flex, Box, useColor, Text, Touchable } from "@artsy/palette-mobile"
+import { useTabBarSideInsets } from "app/Navigation/AuthenticatedRoutes/TabBarSideProvider"
 import { useScreenDimensions } from "app/utils/hooks"
 import { Animated, StyleProp, ViewStyle } from "react-native"
 import { usePopoverMessage } from "./popoverMessageHooks"
@@ -76,6 +77,7 @@ export const PopoverMessage: React.FC<PopoverMessageProps> = (props) => {
     onUndoPress,
   } = props
   const { safeAreaInsets } = useScreenDimensions()
+  const { left, right } = useTabBarSideInsets()
   const { hide } = usePopoverMessage()
   const colors = useColorsByType(type)
 
@@ -157,8 +159,8 @@ export const PopoverMessage: React.FC<PopoverMessageProps> = (props) => {
     <AnimatedFlex
       testID="popover-message"
       position="absolute"
-      left={`${safeAreaInsets.left + EDGE_POPOVER_MESSAGE_PADDING}px`}
-      right={`${safeAreaInsets.right + EDGE_POPOVER_MESSAGE_PADDING}px`}
+      left={`${left + EDGE_POPOVER_MESSAGE_PADDING}px`}
+      right={`${right + EDGE_POPOVER_MESSAGE_PADDING}px`}
       bottom={
         placement === "bottom" ? safeAreaInsets.bottom + EDGE_POPOVER_MESSAGE_PADDING : undefined
       }

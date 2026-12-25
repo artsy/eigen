@@ -1,5 +1,5 @@
 import { ChevronLeftIcon, CloseIcon } from "@artsy/icons/native"
-import { DEFAULT_HIT_SLOP, Screen, THEMES, Touchable } from "@artsy/palette-mobile"
+import { DEFAULT_HIT_SLOP, THEMES, Touchable } from "@artsy/palette-mobile"
 import { createNativeStackNavigator } from "@react-navigation/native-stack"
 import { DEFAULT_SCREEN_ANIMATION_DURATION } from "app/Components/constants"
 import { ScreenWrapper } from "app/Navigation/AuthenticatedRoutes/ScreenWrapper"
@@ -75,11 +75,9 @@ export const registerScreen = ({ name, module, ...props }: StackNavigatorScreenP
         const hidesBottomTabs = module.options?.hidesBottomTabs || isModalScreen(module)
 
         return (
-          <Screen.SafeAreaSides>
-            <ScreenWrapper hidesBottomTabs={hidesBottomTabs}>
-              <module.Component {...params} {...{ ...screenProps }} />
-            </ScreenWrapper>
-          </Screen.SafeAreaSides>
+          <ScreenWrapper hidesBottomTabs={hidesBottomTabs}>
+            <module.Component {...params} {...{ ...screenProps }} />
+          </ScreenWrapper>
         )
       }}
     />

@@ -4,6 +4,7 @@ import { PortalProvider } from "@gorhom/portal"
 import FlagProvider from "@unleash/proxy-client-react"
 import { ArtworkListsProvider } from "app/Components/ArtworkLists/ArtworkListsStore"
 import { ShareSheetProvider } from "app/Components/ShareSheet/ShareSheetContext"
+import { TabBarSideProvider } from "app/Navigation/AuthenticatedRoutes/TabBarSideProvider"
 import { WrappedFlagProvider } from "app/system/flags/Components/WrappedFlagProvider"
 import { getRelayEnvironment } from "app/system/relay/defaultEnvironment"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
@@ -33,6 +34,7 @@ export const Providers: React.FC<{ children: React.ReactNode }> = ({ children })
       SafeAreaProvider,
       // @ts-expect-error still needed: type mismatch
       ScreenDimensionsProvider, // uses: SafeAreaProvider
+      TabBarSideProvider, // uses: GlobalStoreProvider, SafeAreaProvider
       RelayDefaultEnvProvider,
       ThemeWithDarkModeSupport, // uses: GlobalStoreProvider
       // TODO: rename to ScreenContextProvider
@@ -68,6 +70,7 @@ export const TestProviders: React.FC<
       PortalProvider,
       // @ts-expect-error still needed: type mismatch
       ScreenDimensionsProvider,
+      TabBarSideProvider,
       !skipRelay && RelayDefaultEnvProvider,
       Theme,
       Screen.ScreenScrollContextProvider,

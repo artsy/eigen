@@ -2,6 +2,7 @@ import { Touchable } from "@artsy/palette-mobile"
 import { act, fireEvent, screen, within } from "@testing-library/react-native"
 import { PopoverMessageItem } from "app/Components/PopoverMessage/PopoverMessage"
 import { usePopoverMessage } from "app/Components/PopoverMessage/popoverMessageHooks"
+import * as TabBarSide from "app/Navigation/AuthenticatedRoutes/TabBarSideProvider"
 import { flushPromiseQueue } from "app/utils/tests/flushPromiseQueue"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
 import { StyleSheet, Text } from "react-native"
@@ -115,13 +116,10 @@ describe("PopoverMessage", () => {
     expect(style.bottom).not.toBeUndefined()
   })
 
-  it("stays clear of the left and right safe areas", async () => {
-    const hooks = jest.requireMock("app/utils/hooks")
-    const dimensions = hooks.useScreenDimensions()
-    const safeAreaInsets = { ...dimensions.safeAreaInsets, left: 20, right: 84 }
+  it("stays clear of what covers the left and right of the window", async () => {
     const spy = jest
-      .spyOn(hooks, "useScreenDimensions")
-      .mockReturnValue({ ...dimensions, safeAreaInsets })
+      .spyOn(TabBarSide, "useTabBarSideInsets")
+      .mockReturnValue({ left: 84, right: 20 })
 
     await renderWithWrappers(
       <TestRenderer options={{ title: "Some title", message: "Some message" }} />
@@ -129,7 +127,7 @@ describe("PopoverMessage", () => {
 
     await pressShowButton()
 
-    expect(screen.getByTestId(POPOVER_TEST_ID)).toHaveStyle({ left: 30, right: 94 })
+    expect(screen.getByTestId(POPOVER_TEST_ID)).toHaveStyle({ left: 94, right: 30 })
     spy.mockRestore()
   })
 

@@ -1,12 +1,15 @@
+import { Screen } from "@artsy/palette-mobile"
 import { useNavigation } from "@react-navigation/native"
 import { RetryErrorBoundary } from "app/Components/RetryErrorBoundary"
+import { useTabBarSideInsets } from "app/Navigation/AuthenticatedRoutes/TabBarSideProvider"
 import { useBottomTabsInset } from "app/Navigation/AuthenticatedRoutes/useBottomTabsInset"
 import { internal_navigationRef } from "app/Navigation/navigationRef"
 import { moduleDefinitions } from "app/Navigation/utils/moduleDefinitions"
 import { MotiView } from "moti"
-import { memo, useEffect } from "react"
+import { memo, useEffect, useMemo } from "react"
 import { StyleProp, ViewStyle } from "react-native"
 import { useAnimatedStyle, useSharedValue } from "react-native-reanimated"
+import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context"
 import type { AppModule } from "app/Navigation/routes"
 
 export interface ScreenWrapperProps {
@@ -21,6 +24,13 @@ export const ScreenWrapper: React.FC<React.PropsWithChildren<ScreenWrapperProps>
     const bottomTabsInset = useBottomTabsInset()
     // There is no tab bar on modal screens
     const tabBarHeight = hidesBottomTabsProp ? 0 : bottomTabsInset
+
+    const insets = useSafeAreaInsets()
+    const { left, right } = useTabBarSideInsets()
+    const screenInsets = useMemo(
+      () => (hidesBottomTabsProp ? insets : { ...insets, left, right }),
+      [insets, left, right, hidesBottomTabsProp]
+    )
 
     const hideAnimated = useSharedValue(hidesBottomTabsProp)
 
@@ -48,9 +58,13 @@ export const ScreenWrapper: React.FC<React.PropsWithChildren<ScreenWrapperProps>
     }))
 
     return (
-      <RetryErrorBoundary>
-        <MotiView style={animatedStyles as StyleProp<ViewStyle>}>{children}</MotiView>
-      </RetryErrorBoundary>
+      <SafeAreaInsetsContext.Provider value={screenInsets}>
+        <Screen.SafeAreaSides>
+          <RetryErrorBoundary>
+            <MotiView style={animatedStyles as StyleProp<ViewStyle>}>{children}</MotiView>
+          </RetryErrorBoundary>
+        </Screen.SafeAreaSides>
+      </SafeAreaInsetsContext.Provider>
     )
   }
 )
