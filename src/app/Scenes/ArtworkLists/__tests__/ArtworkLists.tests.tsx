@@ -1,8 +1,12 @@
+import "@shopify/flash-list/jestSetup"
 import { act, screen } from "@testing-library/react-native"
 import { ArtworkLists } from "app/Scenes/ArtworkLists/ArtworkLists"
 import { renderWithHookWrappersTL } from "app/utils/tests/renderWithWrappers"
 import { resolveMostRecentRelayOperation } from "app/utils/tests/resolveMostRecentRelayOperation"
 import { createMockEnvironment } from "relay-test-utils"
+
+// Everywhere else it is mocked with a FlatList, which asks for the next page at other times
+jest.mock("@shopify/flash-list", () => jest.requireActual("@shopify/flash-list"))
 
 describe("ArtworkLists", () => {
   let mockEnvironment: ReturnType<typeof createMockEnvironment>
@@ -28,6 +32,32 @@ describe("ArtworkLists", () => {
     expect(await screen.findByText("Saved Artworks")).toBeTruthy()
     expect(screen.getByText("Custom Artwork List 1")).toBeTruthy()
     expect(screen.getByText("Custom Artwork List 2")).toBeTruthy()
+  })
+
+  it("doesn't ask again without end when the next page fails to load", async () => {
+    await renderWithHookWrappersTL(<TestRenderer />, mockEnvironment)
+
+    await act(async () => {
+      await resolveMostRecentRelayOperation(mockEnvironment, {
+        Me: () => ({
+          savedArtworksArtworkList,
+          customArtworkLists: {
+            ...customArtworkLists,
+            pageInfo: { hasNextPage: true, endCursor: "cursor" },
+          },
+        }),
+      })
+    })
+
+    let failures = 0
+    while (mockEnvironment.mock.getAllOperations().length > 0 && failures < 5) {
+      await act(async () => {
+        mockEnvironment.mock.rejectMostRecentOperation(new Error("offline"))
+      })
+      failures++
+    }
+
+    expect(failures).toBe(1)
   })
 
   describe("Artwork lists item count", () => {

@@ -1,9 +1,7 @@
-import { isTablet } from "react-native-device-info"
+import { useScreenDimensions } from "@artsy/palette-mobile"
 
 export const useArtworkListsColCount = () => {
-  if (isTablet()) {
-    return 3
-  }
+  const { width } = useScreenDimensions()
 
-  return 2
+  return width > 700 ? 3 : 2
 }
