@@ -4,11 +4,6 @@ import { TrendingSearches } from "app/Scenes/Search/TrendingSearches/TrendingSea
 import { mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
 
-jest.mock("@react-navigation/bottom-tabs", () => ({
-  ...jest.requireActual("@react-navigation/bottom-tabs"),
-  useBottomTabBarHeight: () => 0,
-}))
-
 const { renderWithRelay } = setupTestWrapper<useTrendingSearchesQuery>({
   Component: TrendingSearches,
 })

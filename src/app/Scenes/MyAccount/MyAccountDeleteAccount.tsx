@@ -5,7 +5,7 @@ import { useNavigation } from "@react-navigation/native"
 import { MyAccountDeleteAccountQuery } from "__generated__/MyAccountDeleteAccountQuery.graphql"
 import { MyAccountDeleteAccount_me$data } from "__generated__/MyAccountDeleteAccount_me.graphql"
 import { DeleteAccountInput } from "__generated__/deleteUserAccountMutation.graphql"
-import { BOTTOM_TABS_HEIGHT } from "app/Navigation/AuthenticatedRoutes/tabsConstants"
+import { useBottomTabsInset } from "app/Navigation/AuthenticatedRoutes/useBottomTabsInset"
 import { GlobalStore } from "app/store/GlobalStore"
 import { getRelayEnvironment } from "app/system/relay/defaultEnvironment"
 import { KeyboardAwareForm } from "app/utils/keyboard/KeyboardAwareForm"
@@ -33,6 +33,7 @@ const MyAccountDeleteAccount: React.FC<MyAccountDeleteAccountProps> = ({ me: { h
   const [password, setPassword] = useState<string>("")
   const [bottomOffset, setBottomOffset] = useState(0)
   const { bottom } = useSafeAreaInsets()
+  const bottomTabsInset = useBottomTabsInset()
   const space = useSpace()
 
   const navigation = useNavigation()
@@ -108,10 +109,7 @@ const MyAccountDeleteAccount: React.FC<MyAccountDeleteAccountProps> = ({ me: { h
         </Flex>
       </KeyboardAwareForm>
 
-      <KeyboardStickyView
-        onLayout={handleOnLayout}
-        offset={{ opened: bottom + BOTTOM_TABS_HEIGHT }}
-      >
+      <KeyboardStickyView onLayout={handleOnLayout} offset={{ opened: bottomTabsInset }}>
         <Flex p={1} backgroundColor="mono0">
           <Button
             block
