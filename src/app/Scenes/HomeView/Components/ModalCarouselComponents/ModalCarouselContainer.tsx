@@ -1,13 +1,14 @@
 import { ActionType, ContextModule, OwnerType } from "@artsy/cohesion"
-import { BackButton, Button, Flex, useColor, useSpace } from "@artsy/palette-mobile"
+import { BackButton, Button, Flex, useSpace } from "@artsy/palette-mobile"
+import { WindowModal } from "app/Components/Modals/WindowModal"
 import { Tab } from "app/Scenes/MyCollection/MyCollection"
 // eslint-disable-next-line no-restricted-imports
 import { navigate, switchTab } from "app/system/navigation/navigate"
 import { screen } from "app/utils/track/helpers"
 import { useEffect, useRef, useState } from "react"
-import { BackHandler, LayoutAnimation, Modal, TouchableOpacity } from "react-native"
+import { BackHandler, LayoutAnimation, TouchableOpacity } from "react-native"
 import PagerView, { PagerViewOnPageScrollEvent } from "react-native-pager-view"
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useTracking } from "react-tracking"
 
 export interface FullScreenCarouselProps {
@@ -23,7 +24,6 @@ export const ModalCarouselContainer: React.FC<React.PropsWithChildren<FullScreen
   toggleModal,
 }) => {
   const { trackEvent } = useTracking()
-  const color = useColor()
 
   if (!Array.isArray(children) || children.length === 0) {
     throw new Error("FullScreenCarousel requires at least one child")
@@ -35,7 +35,7 @@ export const ModalCarouselContainer: React.FC<React.PropsWithChildren<FullScreen
 
   const [activeStep, setActiveStep] = useState(initialPage)
   const pagerViewRef = useRef<PagerView>(null)
-  const { top: topInset } = useSafeAreaInsets()
+  const { top: topInset, bottom: bottomInset } = useSafeAreaInsets()
 
   const handleIndexChange = (e: PagerViewOnPageScrollEvent) => {
     if (e.nativeEvent.position !== undefined) {
@@ -78,7 +78,7 @@ export const ModalCarouselContainer: React.FC<React.PropsWithChildren<FullScreen
 
   return (
     <Flex>
-      <Modal visible={isVisible} style={{ flex: 1 }} animationType="slide">
+      <WindowModal visible={isVisible} style={{ flex: 1 }} animationType="slide">
         <Steps
           numberOfSteps={Array.isArray(children) ? children.length : 0}
           activeStep={activeStep}
@@ -108,7 +108,7 @@ export const ModalCarouselContainer: React.FC<React.PropsWithChildren<FullScreen
           />
         </Flex>
 
-        <SafeAreaView style={{ flex: 1, backgroundColor: color("mono0") }}>
+        <Flex flex={1} backgroundColor="mono0" style={{ paddingBottom: bottomInset }}>
           <PagerView
             style={{ flex: 1 }}
             initialPage={0}
@@ -124,8 +124,8 @@ export const ModalCarouselContainer: React.FC<React.PropsWithChildren<FullScreen
             goToNextPage={() => pagerViewRef.current?.setPage(activeStep + 1)}
             dismissModal={() => toggleModal(false)}
           />
-        </SafeAreaView>
-      </Modal>
+        </Flex>
+      </WindowModal>
     </Flex>
   )
 }

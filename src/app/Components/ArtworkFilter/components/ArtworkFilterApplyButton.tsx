@@ -12,7 +12,7 @@ import {
 import { ProgressiveOnboardingAlertFinish } from "app/Components/ProgressiveOnboarding/ProgressiveOnboardingAlertFinish"
 import { useState } from "react"
 import { Pressable } from "react-native"
-import { SafeAreaView } from "react-native-safe-area-context"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { ResponsiveValue } from "styled-system"
 
 export interface ArtworkFilterApplyButtonProps {
@@ -67,10 +67,11 @@ export const ArtworkFilterApplyButton: React.FC<ArtworkFilterApplyButtonProps> =
     progressiveOnboardingEnabled,
   } = props
   const color = useColor()
+  const { bottom: bottomInset } = useSafeAreaInsets()
 
   if (onCreateAlertPress) {
     return (
-      <SafeAreaView
+      <Box
         style={{
           shadowColor: color("mono100"),
           shadowOffset: {
@@ -81,10 +82,9 @@ export const ArtworkFilterApplyButton: React.FC<ArtworkFilterApplyButtonProps> =
           shadowRadius: 12,
           elevation: 12,
           backgroundColor: color("mono0"),
-          // the bottom padding that is created by safeareaview in almost all > X apple devices
-          // is somewhere around 35px. This is a hack to make sure that the button is
-          // displayed 40px above the bottom of the screen.
-          paddingBottom: -15,
+          // the bottom inset in almost all > X apple devices is somewhere around 35px. This is
+          // a hack to make sure that the button is displayed 40px above the bottom of the screen.
+          paddingBottom: bottomInset - 15,
         }}
       >
         <Box p={2} backgroundColor="mono0">
@@ -124,7 +124,7 @@ export const ArtworkFilterApplyButton: React.FC<ArtworkFilterApplyButtonProps> =
             <InnerButton label="Show Results" onPress={onPress} />
           </Box>
         </Box>
-      </SafeAreaView>
+      </Box>
     )
   }
 

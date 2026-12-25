@@ -5,6 +5,7 @@ import {
   useNavigationContainerRef,
 } from "@react-navigation/native"
 import { TransitionPresets, createStackNavigator } from "@react-navigation/stack"
+import { WindowModal } from "app/Components/Modals/WindowModal"
 import { useNavigationTheme } from "app/Navigation/useNavigationTheme"
 import {
   SavedSearchStoreProvider,
@@ -16,7 +17,6 @@ import { AlertPriceRangeScreenQueryRenderer } from "app/Scenes/SavedSearchAlert/
 import { ConfirmationScreen } from "app/Scenes/SavedSearchAlert/screens/ConfirmationScreen"
 import { SavedSearchFilterScreen } from "app/Scenes/SavedSearchAlert/screens/SavedSearchFilterScreen"
 import { useLocalizedUnit } from "app/utils/useLocalizedUnit"
-import { Modal } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import {
   CreateSavedSearchAlertNavigationStack,
@@ -71,7 +71,7 @@ export const CreateSavedSearchAlert: React.FC<CreateSavedSearchAlertProps> = (pr
     >
       <NavigationIndependentTree>
         <NavigationContainer theme={theme} ref={navigationRef}>
-          <Modal
+          <WindowModal
             visible={visible}
             onDismiss={onDismiss}
             onRequestClose={handleRequestClose}
@@ -123,7 +123,7 @@ export const CreateSavedSearchAlert: React.FC<CreateSavedSearchAlertProps> = (pr
                 />
               </Stack.Navigator>
             </Flex>
-          </Modal>
+          </WindowModal>
         </NavigationContainer>
       </NavigationIndependentTree>
     </SavedSearchStoreProvider>

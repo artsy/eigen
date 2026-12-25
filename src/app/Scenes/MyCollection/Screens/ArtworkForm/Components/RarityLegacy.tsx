@@ -1,11 +1,12 @@
 import { Flex, Separator, Text } from "@artsy/palette-mobile"
 import { Input, INPUT_HEIGHT, InputTitle } from "app/Components/Input"
+import { WindowModal } from "app/Components/Modals/WindowModal"
 import { NavigationHeader } from "app/Components/NavigationHeader"
 import { Select } from "app/Components/Select"
 import { useArtworkForm } from "app/Scenes/MyCollection/Screens/ArtworkForm/Form/useArtworkForm"
 import { artworkRarityClassifications } from "app/utils/artworkRarityClassifications"
 import React, { useState } from "react"
-import { Modal, Platform } from "react-native"
+import { Platform } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 export type AttributionClassType = "LIMITED_EDITION" | "OPEN_EDITION" | "UNIQUE" | "UNKNOWN_EDITION"
@@ -81,7 +82,7 @@ export const RarityInfoModal: React.FC<{
   const insets = useSafeAreaInsets()
 
   return (
-    <Modal
+    <WindowModal
       visible={visible}
       onRequestClose={onDismiss}
       testID="RarityInfoModal"
@@ -107,6 +108,6 @@ export const RarityInfoModal: React.FC<{
           ))}
         </Flex>
       </Flex>
-    </Modal>
+    </WindowModal>
   )
 }

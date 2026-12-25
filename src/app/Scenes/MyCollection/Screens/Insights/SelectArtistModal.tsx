@@ -1,17 +1,16 @@
-import { Flex, Text, useColor } from "@artsy/palette-mobile"
+import { Flex, Screen, Text } from "@artsy/palette-mobile"
 import { ArtistItem_artist$key } from "__generated__/ArtistItem_artist.graphql"
 import {
   MedianSalePriceAtAuctionQuery,
   MedianSalePriceAtAuctionQuery$data,
 } from "__generated__/MedianSalePriceAtAuctionQuery.graphql"
 import { SelectArtistModal_myCollectionInfo$key } from "__generated__/SelectArtistModal_myCollectionInfo.graphql"
+import { WindowModal } from "app/Components/Modals/WindowModal"
 import { NavigationHeader } from "app/Components/NavigationHeader"
 import { SearchInput } from "app/Components/SearchInput"
 import { extractNodes } from "app/utils/extractNodes"
 import { normalizeText } from "app/utils/normalizeText"
 import React, { useEffect, useState } from "react"
-import { Modal } from "react-native"
-import { SafeAreaView } from "react-native-safe-area-context"
 import { graphql, usePaginationFragment } from "react-relay"
 import { SelectArtistList } from "./Components/MyCollectionSelectArtist"
 import { artistsQueryVariables } from "./MedianSalePriceAtAuction"
@@ -29,8 +28,6 @@ export const SelectArtistModal: React.FC<SelectArtistModalProps> = ({
   onItemPress,
   queryData,
 }) => {
-  const color = useColor()
-
   const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
     MedianSalePriceAtAuctionQuery,
     SelectArtistModal_myCollectionInfo$key
@@ -60,13 +57,13 @@ export const SelectArtistModal: React.FC<SelectArtistModalProps> = ({
   }, [query])
 
   return (
-    <Modal
+    <WindowModal
       testID="select-artist-modal"
       visible={visible}
       onDismiss={closeModal}
       animationType="slide"
     >
-      <SafeAreaView style={{ flex: 1, backgroundColor: color("background") }} edges={["top"]}>
+      <Screen>
         <NavigationHeader onLeftButtonPress={closeModal} hideBottomDivider>
           <Text variant="sm-display">Select Artist</Text>
         </NavigationHeader>
@@ -94,8 +91,8 @@ export const SelectArtistModal: React.FC<SelectArtistModalProps> = ({
             onItemPress={onItemPress}
           />
         </Flex>
-      </SafeAreaView>
-    </Modal>
+      </Screen>
+    </WindowModal>
   )
 }
 

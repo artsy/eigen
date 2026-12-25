@@ -2,7 +2,8 @@ import { Flex, Box, Text, useSpace } from "@artsy/palette-mobile"
 import { ImageWithFallback } from "app/Components/ImageWithFallback/ImageWithFallback"
 // eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
-import { Dimensions, TouchableWithoutFeedback } from "react-native"
+import { useScreenDimensions } from "app/utils/hooks"
+import { TouchableWithoutFeedback } from "react-native"
 import type { Fair } from "app/Scenes/CityGuide/utils/types"
 
 const FAIR_IMAGE_SIZE = 58
@@ -14,13 +15,14 @@ export interface Props {
 
 export const CityGuideFairItemRow: React.FC<Props> = ({ item }) => {
   const space = useSpace()
+  const { width } = useScreenDimensions()
 
   const handleTap = () => {
     navigate(`/fair/${item.slug}`)
   }
 
   const fairImage = item.image ? item.image.url : null
-  const boxWidth = Dimensions.get("window").width - 62 - space(4) - space(1)
+  const boxWidth = width - 62 - space(4) - space(1)
 
   return (
     <TouchableWithoutFeedback accessibilityRole="button" onPress={handleTap}>
