@@ -11,8 +11,7 @@ import { useMemo } from "react"
  */
 export const useStableShuffle = <T>({ items, seed }: { items: T[]; seed?: string }) => {
   const randomSeed = seed ?? dailySeed()
-  const { shuffle } = useMemo(() => seededShuffle(randomSeed), [randomSeed])
-  const shuffled = useMemo(() => shuffle(items), [shuffle, items])
+  const shuffled = useMemo(() => seededShuffle(randomSeed).shuffle(items), [randomSeed, items])
 
   return { shuffled, seed: randomSeed }
 }

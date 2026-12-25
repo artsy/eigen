@@ -1,4 +1,5 @@
-import { Flex, Screen, Spacer, useSpace } from "@artsy/palette-mobile"
+import { Flex, Screen, Spacer, useScreenDimensions, useSpace } from "@artsy/palette-mobile"
+import { FlashList } from "@shopify/flash-list"
 import { ViewingRoomsListFeatured_featured$key } from "__generated__/ViewingRoomsListFeatured_featured.graphql"
 import { ViewingRoomsListQuery } from "__generated__/ViewingRoomsListQuery.graphql"
 import { ViewingRoomsList_viewingRooms$key } from "__generated__/ViewingRoomsList_viewingRooms.graphql"
@@ -6,12 +7,11 @@ import { SectionTitle } from "app/Components/SectionTitle"
 import { PAGE_SIZE } from "app/Components/constants"
 import { RailScrollRef } from "app/Scenes/HomeView/Components/types"
 import { extractNodes } from "app/utils/extractNodes"
-import { useScreenDimensions } from "app/utils/hooks"
 import { PlaceholderBox, PlaceholderText, ProvidePlaceholderContext } from "app/utils/placeholders"
 import { ProvideScreenTracking, Schema } from "app/utils/track"
-import { times } from "lodash"
-import { Fragment, Suspense, useRef, useState } from "react"
-import { FlatList, RefreshControl } from "react-native"
+import { clamp, times } from "lodash"
+import { Fragment, Suspense, useMemo, useRef, useState } from "react"
+import { RefreshControl } from "react-native"
 import { graphql, useFragment, useLazyLoadQuery, usePaginationFragment } from "react-relay"
 import { featuredFragment, FeaturedRail } from "./Components/ViewingRoomsListFeatured"
 import { ViewingRoomsListItem } from "./Components/ViewingRoomsListItem"
@@ -42,15 +42,14 @@ export const viewingRoomsListScreenQuery = graphql`
   }
 `
 
+const MIN_COLUMN_WIDTH = 320
+
+/** As many columns as the page has room for, up to three */
 const useNumColumns = () => {
-  const { width, orientation } = useScreenDimensions()
-  const isIPad = width > 700
+  const space = useSpace()
+  const { width } = useScreenDimensions()
 
-  if (!isIPad) {
-    return 1
-  }
-
-  return orientation === "portrait" ? 2 : 3
+  return clamp(Math.floor((width - space(2)) / (MIN_COLUMN_WIDTH + space(2))), 1, 3)
 }
 
 export const ViewingRoomsList = () => {
@@ -64,7 +63,11 @@ export const ViewingRoomsList = () => {
     ViewingRoomsListQuery,
     ViewingRoomsList_viewingRooms$key
   >(fragmentSpec, queryData)
-  const viewingRooms = extractNodes(data.viewingRoomsConnection)
+  // FlashList asks for the next page again whenever it gets a new array, so make one only for new data
+  const viewingRooms = useMemo(
+    () => extractNodes(data.viewingRoomsConnection),
+    [data.viewingRoomsConnection]
+  )
 
   const featuredData = useFragment<ViewingRoomsListFeatured_featured$key>(
     featuredFragment,
@@ -93,13 +96,13 @@ export const ViewingRoomsList = () => {
   return (
     <ProvideScreenTracking info={tracks.screen()}>
       <Flex flexDirection="column" justifyContent="space-between" height="100%">
-        <FlatList
+        <FlashList
+          testID="viewing-rooms-list"
           numColumns={numColumns}
-          key={`${numColumns}`}
           contentContainerStyle={{
             paddingTop: space(2),
           }}
-          ListHeaderComponent={() => (
+          ListHeaderComponent={
             <>
               {featuredLength > 0 && (
                 <>
@@ -111,39 +114,20 @@ export const ViewingRoomsList = () => {
               )}
               <SectionTitle title="Latest" mx={2} />
             </>
-          )}
+          }
           data={viewingRooms}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
-          keyExtractor={(item) => `${item.internalID}-${numColumns}`}
-          renderItem={({ item, index }) => {
-            if (numColumns === 1) {
-              return (
-                <Flex mx={2}>
-                  <ViewingRoomsListItem item={item} />
-                </Flex>
-              )
-            } else {
-              return (
-                <Flex flex={1 / numColumns} flexDirection="row">
-                  {/* left list padding */ index % numColumns === 0 && <Spacer x={2} />}
-                  {/* left side separator */ index % numColumns > 0 && <Spacer x={1} />}
-                  <Flex flex={1}>
-                    <ViewingRoomsListItem item={item} />
-                  </Flex>
-                  {
-                    /* right side separator*/ index % numColumns < numColumns - 1 && (
-                      <Spacer x={1} />
-                    )
-                  }
-                  {
-                    /* right list padding */ index % numColumns === numColumns - 1 && (
-                      <Spacer x={2} />
-                    )
-                  }
-                </Flex>
-              )
-            }
-          }}
+          keyExtractor={(item) => item.internalID}
+          renderItem={({ item, index }) => (
+            // The key keeps FlashList from reusing a card, which would not prefetch its new room
+            <Flex
+              key={item.internalID}
+              pl={index % numColumns === 0 ? 2 : 1}
+              pr={index % numColumns === numColumns - 1 ? 2 : 1}
+            >
+              <ViewingRoomsListItem item={item} />
+            </Flex>
+          )}
           ItemSeparatorComponent={() => <Spacer y={4} />}
           onEndReached={handleLoadMore}
           onEndReachedThreshold={1}
