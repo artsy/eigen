@@ -84,6 +84,8 @@ export interface ArtworkProps extends ArtworkActionTrackingProps {
   hideCreateAlertOnArtworkPreview?: boolean
   /** fit the artwork to the frame with limited height */
   fitToFrame?: boolean
+  /** How tall the frame can be, when that is not what the grid on Home uses */
+  maxFrameHeight?: number
   /** Shows a check on the image and turns off navigation and the long-press menu. Pass it only in grids that select artworks. */
   isSelected?: boolean
 }
@@ -121,6 +123,7 @@ export const Artwork: React.FC<ArtworkProps> = memo(
     updateRecentSearchesOnTap = false,
     hideCreateAlertOnArtworkPreview = false,
     fitToFrame = false,
+    maxFrameHeight,
     isSelected,
   }) => {
     const itemRef = useRef<any>(null)
@@ -272,7 +275,7 @@ export const Artwork: React.FC<ArtworkProps> = memo(
     const displayArtworkSocialSignal =
       !isAuction && !displayLimitedTimeOfferSignal && !!collectorSignals
 
-    const maxFramedImageHeight = isIPad ? screenHeight / 2.5 : MAX_IMAGE_HEIGHT
+    const maxFramedImageHeight = maxFrameHeight ?? (isIPad ? screenHeight / 2.5 : MAX_IMAGE_HEIGHT)
     const framedImageHeight = height === undefined ? height : Math.min(height, maxFramedImageHeight)
 
     return (
@@ -330,6 +333,8 @@ export const Artwork: React.FC<ArtworkProps> = memo(
                     style={{
                       backgroundColor: color("mono5"),
                       width: "100%",
+                      // With one artwork per row the picture is wider than the text below it
+                      minWidth: Number(height ?? 0) * (artwork.image.aspectRatio ?? 1),
                       alignItems: "center",
                       justifyContent: "center",
                     }}
