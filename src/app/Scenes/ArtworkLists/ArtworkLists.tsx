@@ -1,4 +1,5 @@
 import { Flex, Screen, Spacer, Spinner, useSpace } from "@artsy/palette-mobile"
+import { FlashList } from "@shopify/flash-list"
 import { ArtworkListsQuery, ArtworkListsQuery$data } from "__generated__/ArtworkListsQuery.graphql"
 import { ArtworkLists_collectionsConnection$key } from "__generated__/ArtworkLists_collectionsConnection.graphql"
 import { ArtworkLists_savedArtworksList$key } from "__generated__/ArtworkLists_savedArtworksList.graphql"
@@ -9,16 +10,17 @@ import { SavesHeader } from "app/Scenes/Favorites/Components/SavesHeader"
 import { extractNodes } from "app/utils/extractNodes"
 import { withSuspense } from "app/utils/hooks/withSuspense"
 import { compact } from "lodash"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { RefreshControl, StyleProp, ViewStyle } from "react-native"
 import { isTablet } from "react-native-device-info"
+import Animated from "react-native-reanimated"
 import { graphql, useFragment, useLazyLoadQuery, usePaginationFragment } from "react-relay"
 
 /**
  * We should query 1 less custom artwork list
  * since "Saved Artworks" is also displayed (the default artwork list)
  *
- * === MOBILE ===
+ * === MOBILE === (3 columns when the window is wide, for example on an open foldable)
  * 1 default artwork list + 11 custom artwork lists = 12 artwork lists
  * 12 / 2 column = 6 rows
  *
@@ -44,6 +46,7 @@ const ArtworkListsContent: React.FC<ArtworkListsContentProps & ArtworkListsProps
 }) => {
   const space = useSpace()
   const artworkListsColCount = useArtworkListsColCount()
+  const { scrollHandler } = Screen.useListenForScreenScroll()
   const [refreshing, setRefreshing] = useState(false)
 
   const { data, loadNext, hasNext, isLoadingNext, refetch } = usePaginationFragment<
@@ -57,9 +60,7 @@ const ArtworkListsContent: React.FC<ArtworkListsContentProps & ArtworkListsProps
   )
 
   const savedArtworksArtworkList = savedArtworksData?.me?.savedArtworksArtworkList
-  const customArtworkLists = extractNodes(data.me?.customArtworkLists)
-
-  const artworksList = [savedArtworksArtworkList, ...customArtworkLists]
+  const customArtworkLists = data.me?.customArtworkLists
 
   const handleLoadMore = () => {
     if (!hasNext || isLoadingNext) {
@@ -82,43 +83,58 @@ const ArtworkListsContent: React.FC<ArtworkListsContentProps & ArtworkListsProps
     )
   }
 
-  const artworkSections = compact(
-    artworksList.map((artworkList) => {
-      if (!artworkList) {
-        return null
-      }
+  // FlashList asks for the next page again whenever it gets a new array, so when loading a page
+  // fails a new array on every render would make it try again without end
+  const artworkSections = useMemo(() => {
+    const artworksList = [savedArtworksArtworkList, ...extractNodes(customArtworkLists)]
 
-      const isDefaultArtworkList = artworkList?.internalID === savedArtworksArtworkList?.internalID
-      return {
-        key: artworkList?.internalID,
-        content: (
-          <ArtworkListItem
-            artworkList={artworkList}
-            imagesLayout={isDefaultArtworkList ? "grid" : "stacked"}
-          />
-        ),
-      }
-    })
-  )
+    return compact(
+      artworksList.map((artworkList) => {
+        if (!artworkList) {
+          return null
+        }
+
+        const isDefaultArtworkList =
+          artworkList?.internalID === savedArtworksArtworkList?.internalID
+        return {
+          key: artworkList?.internalID,
+          content: (
+            <ArtworkListItem
+              key={artworkList?.internalID}
+              artworkList={artworkList}
+              imagesLayout={isDefaultArtworkList ? "grid" : "stacked"}
+            />
+          ),
+        }
+      })
+    )
+  }, [customArtworkLists, savedArtworksArtworkList])
 
   return (
-    <Screen.FlatList
-      contentContainerStyle={[{ paddingHorizontal: space(2) }, style]}
+    <AnimatedFlashList
+      // The items bring their own space at the right
+      contentContainerStyle={[{ paddingLeft: space(2) }, style]}
       data={artworkSections}
       renderItem={({ item }) => item.content}
       numColumns={artworkListsColCount}
       keyExtractor={(item) => item.key}
       onEndReached={handleLoadMore}
+      onEndReachedThreshold={2}
       ListFooterComponent={() =>
         isLoadingNext && hasNext ? (
-          <Flex my={4} flexDirection="row" justifyContent="center">
+          <Flex my={4} pr={2} flexDirection="row" justifyContent="center">
             <Spinner />
           </Flex>
         ) : (
           <Spacer y={2} />
         )
       }
-      ListHeaderComponent={<SavesHeader />}
+      ListHeaderComponent={
+        <Flex pr={2}>
+          <SavesHeader />
+        </Flex>
+      }
+      onScroll={scrollHandler}
       refreshControl={
         <RefreshControl
           onRefresh={handleRefresh}
@@ -129,6 +145,9 @@ const ArtworkListsContent: React.FC<ArtworkListsContentProps & ArtworkListsProps
     />
   )
 }
+
+// Unlike a FlatList, it can change its number of columns without starting over at the top
+const AnimatedFlashList = Animated.createAnimatedComponent(FlashList) as unknown as typeof FlashList
 
 export const ArtworkLists: React.FC<ArtworkListsProps> = withSuspense({
   Component: ({ style, headerHeight }) => {

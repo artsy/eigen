@@ -46,8 +46,7 @@ export const FindInspirationDifferently: React.FC = () => {
   const isDarkMode = colorScheme === "dark"
   const cardBackgroundColor = isDarkMode ? "mono5" : "mono100"
   const cardTextColor = isDarkMode ? "mono100" : "mono0"
-  const isTabletDevice = isTablet()
-  const columns = isTabletDevice ? 4 : 2
+  const columns = screenWidth > 700 ? 4 : 2
   const cardWidth = (screenWidth - space(2) * 2 - space(1) * (columns - 1)) / columns
   const cardHeight = Math.max(125, cardWidth * 0.8)
   const cityGuideHref = enableCityGuideItineraries ? "/city-guide" : "/local-discovery"
@@ -119,7 +118,7 @@ export const FindInspirationDifferently: React.FC = () => {
       ),
       beta: enableCityGuideItineraries,
       // City Guide (both the new and the legacy versions) is not supported on tablets
-      visible: !isTabletDevice,
+      visible: !isTablet(),
       destinationOwnerType: cityGuideOwnerType,
     },
     {
@@ -157,6 +156,7 @@ export const FindInspirationDifferently: React.FC = () => {
             onPress={() => trackCardGroup(card.destinationOwnerType, card.href)}
           >
             <Flex
+              testID={`discovery-card-${card.title}`}
               width={cardWidth}
               height={cardHeight}
               backgroundColor={cardBackgroundColor}

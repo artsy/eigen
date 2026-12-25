@@ -6,6 +6,7 @@ import { useEnableArtsyLens } from "app/utils/hooks/useEnableArtsyLens"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
+import { Dimensions } from "react-native"
 import { isTablet } from "react-native-device-info"
 
 jest.mock("app/utils/hooks/useEnableArtAssistant", () => ({
@@ -170,5 +171,27 @@ describe("FindInspirationDifferently", () => {
 
     expect(screen.queryByText("City Guide")).not.toBeOnTheScreen()
     expect(screen.getByText("Discover Daily")).toBeOnTheScreen()
+  })
+
+  describe("in windows of different widths", () => {
+    const initialWindow = Dimensions.get("window")
+
+    afterEach(() => {
+      Dimensions.set({ window: initialWindow })
+    })
+
+    it.each([
+      { width: 466, cardsInARow: 2 },
+      { width: 951, cardsInARow: 4 },
+    ])("fits $cardsInARow cards in a row at $width", async ({ width, cardsInARow }) => {
+      Dimensions.set({ window: { ...initialWindow, width, height: 670 } })
+
+      await renderWithWrappers(<FindInspirationDifferently />)
+
+      const room = width - 2 * 20 - (cardsInARow - 1) * 10
+      expect(screen.getByTestId("discovery-card-Discover Daily")).toHaveStyle({
+        width: room / cardsInARow,
+      })
+    })
   })
 })
