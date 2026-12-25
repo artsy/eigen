@@ -1,5 +1,5 @@
 import { ArtsyLogoIcon } from "@artsy/icons/native"
-import { Flex, Spacer, Text, useScreenDimensions } from "@artsy/palette-mobile"
+import { Flex, Screen, Spacer, Text, useScreenDimensions } from "@artsy/palette-mobile"
 import { AuthContext } from "app/Scenes/Onboarding/Screens/Auth/AuthContext"
 import { ALWAYS_BLACK, ALWAYS_WHITE } from "app/utils/colors"
 import { MotiView } from "moti"
@@ -18,49 +18,51 @@ export const AuthBackground: React.FC = () => {
     <Flex backgroundColor={ALWAYS_BLACK} height="100%" pt="-200px" pb="-200px">
       <AnimatedBackground />
 
-      <Flex alignItems="center" width="100%">
-        <ArtsyLogoIcon height={25} width={75} mt={safeArea.top} fill={ALWAYS_WHITE} />
-      </Flex>
+      <Screen.SafeAreaSides>
+        <Flex alignItems="center" width="100%">
+          <ArtsyLogoIcon height={25} width={75} mt={safeArea.top} fill={ALWAYS_WHITE} />
+        </Flex>
 
-      <Flex flex={1} px={2} justifyContent="center" position="relative" top={-safeArea.top * 2}>
-        <MotiView
-          from={{
-            opacity: isModalExpanded ? 1 : 0,
-            translateY: isMounted ? 0 : 20,
-          }}
-          animate={{
-            opacity: isModalExpanded ? 0 : 1,
-            translateY: 0,
-          }}
-          transition={{
-            type: "timing",
-            duration: (() => {
-              if (isModalExpanded) return 200
-              if (isMounted) return 300
-              return 800
-            })(),
-            delay: (() => {
-              if (isModalExpanded) return 0
-              if (isMounted) return 100
-              return 1000
-            })(),
-            easing: isMounted ? Easing.linear : Easing.out(Easing.circle),
-          }}
-        >
-          <Flex maxWidth={isTablet() ? 600 : undefined} gap={isTablet() ? 2 : 1}>
-            <Text variant={isTablet() ? "xxl" : "xl"} color={ALWAYS_WHITE} selectable={false}>
-              Discover and Buy Art That Moves You
-            </Text>
+        <Flex flex={1} px={2} justifyContent="center" position="relative" top={-safeArea.top * 2}>
+          <MotiView
+            from={{
+              opacity: isModalExpanded ? 1 : 0,
+              translateY: isMounted ? 0 : 20,
+            }}
+            animate={{
+              opacity: isModalExpanded ? 0 : 1,
+              translateY: 0,
+            }}
+            transition={{
+              type: "timing",
+              duration: (() => {
+                if (isModalExpanded) return 200
+                if (isMounted) return 300
+                return 800
+              })(),
+              delay: (() => {
+                if (isModalExpanded) return 0
+                if (isMounted) return 100
+                return 1000
+              })(),
+              easing: isMounted ? Easing.linear : Easing.out(Easing.circle),
+            }}
+          >
+            <Flex maxWidth={isTablet() ? 600 : undefined} gap={isTablet() ? 2 : 1}>
+              <Text variant={isTablet() ? "xxl" : "xl"} color={ALWAYS_WHITE} selectable={false}>
+                Discover and Buy Art That Moves You
+              </Text>
 
-            <Text variant={isTablet() ? "lg" : "sm"} color={ALWAYS_WHITE} selectable={false}>
-              Your personalized guide to fresh artworks and the latest stories—and the easiest way
-              to buy art you love.
-            </Text>
-          </Flex>
+              <Text variant={isTablet() ? "lg" : "sm"} color={ALWAYS_WHITE} selectable={false}>
+                Your personalized guide to fresh artworks and the latest stories—and the easiest way
+                to buy art you love.
+              </Text>
+            </Flex>
 
-          <Spacer y={2} />
-        </MotiView>
-      </Flex>
+            <Spacer y={2} />
+          </MotiView>
+        </Flex>
+      </Screen.SafeAreaSides>
     </Flex>
   )
 }

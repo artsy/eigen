@@ -4,10 +4,10 @@ import { CARD_WIDTH } from "app/Components/CardRail/CardRailCard"
 import { CardWithMetaData, useNumColumns } from "app/Components/Cards/CardWithMetaData"
 import { FairFollowButton } from "app/Components/FairFollowButton"
 import { MultipleImageLayout } from "app/Components/MultipleImageLayout"
+import { useScreenDimensions } from "app/utils/hooks"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { compact, concat, take } from "lodash"
 import { memo } from "react"
-import { useWindowDimensions } from "react-native"
 import { graphql, useFragment } from "react-relay"
 
 interface FairCardProps {
@@ -22,7 +22,7 @@ export const FairCard: React.FC<FairCardProps> = memo(({ fair: fairFragment, onP
 
   const numColumns = useNumColumns()
   const { space } = useTheme()
-  const { width: screenWidth } = useWindowDimensions()
+  const { width: screenWidth } = useScreenDimensions()
 
   if (!fair) {
     return null

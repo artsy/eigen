@@ -228,6 +228,11 @@ export const features = {
     readyForRelease: false,
     showInDevMenu: true,
   },
+  AREnableTabBarAtSide: {
+    description: "Show the tab bar at the side where the system puts its own bars",
+    readyForRelease: false,
+    showInDevMenu: true,
+  },
   AREnableNewHomeFeed: {
     description: "Enable new home feed experience",
     readyForRelease: false,

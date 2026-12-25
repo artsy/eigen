@@ -1,6 +1,7 @@
 import { ActionType, ContextModule, OwnerType, TappedPopover } from "@artsy/cohesion"
 import { Flex, Text, Touchable } from "@artsy/palette-mobile"
 import { OnboardingPopover } from "app/Components/ProgressiveOnboarding/OnboardingPopover"
+import { useTabBarPopoverPlacement } from "app/Navigation/AuthenticatedRoutes/TabBarSideProvider"
 import { GlobalStore } from "app/store/GlobalStore"
 import { PROGRESSIVE_ONBOARDING_FAVORITES_TAB } from "app/store/ProgressiveOnboardingModel"
 // eslint-disable-next-line no-restricted-imports
@@ -14,6 +15,7 @@ export const ProgressiveOnboardingFavoritesTab: React.FC<React.PropsWithChildren
   children,
 }) => {
   const tracking = useTracking()
+  const placement = useTabBarPopoverPlacement()
 
   const newUserOnboardingSavedArtworksCount = GlobalStore.useAppState(
     (state) => state.infiniteDiscovery.sessionState.newUserOnboardingSavedArtworks.length
@@ -43,7 +45,7 @@ export const ProgressiveOnboardingFavoritesTab: React.FC<React.PropsWithChildren
       id={PROGRESSIVE_ONBOARDING_FAVORITES_TAB}
       when={newUserOnboardingSavedArtworksCount >= 1 && currentRoute === "Home" && isReady}
       delay={FAVORITES_TAB_ONBOARDING_POPOVER_DELAY}
-      placement="top"
+      placement={placement}
       backgroundStyle={{ backgroundColor: "transparent" }}
       onDismiss={handleDismiss}
       title={

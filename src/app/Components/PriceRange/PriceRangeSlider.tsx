@@ -1,7 +1,7 @@
 import { Flex, Text, useColor } from "@artsy/palette-mobile"
 import MultiSlider from "@ptomasroos/react-native-multi-slider"
 import { DEFAULT_RANGE, RANGE_DOT_SIZE } from "app/Components/PriceRange/constants"
-import { useWindowDimensions } from "react-native"
+import { useScreenDimensions } from "app/utils/hooks"
 
 const SLIDER_STEP_VALUE = 100
 
@@ -18,7 +18,7 @@ export const PriceRangeSlider: React.FC<PriceRangeSliderProps> = ({
   onMultiSliderValuesChangeStart,
   onMultiSliderValuesChangeFinish,
 }) => {
-  const { width } = useWindowDimensions()
+  const { width } = useScreenDimensions()
   const color = useColor()
   const [defaultMinValue, defaultMaxValue] = DEFAULT_RANGE
 

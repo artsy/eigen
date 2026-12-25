@@ -8,7 +8,7 @@ import mockRNCNetInfo from "@react-native-community/netinfo/jest/netinfo-mock.js
 import mockStripe from "@stripe/stripe-react-native/jest/mock.js"
 import { ArtsyNativeModule } from "app/NativeModules/ArtsyNativeModule"
 import { LegacyNativeModules } from "app/NativeModules/LegacyNativeModules"
-import { ScreenDimensionsWithSafeAreas } from "app/utils/hooks"
+import { ScreenDimensions } from "app/utils/hooks"
 import { mockPostEventToProviders, mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
 import { mockFetchNotificationPermissions } from "app/utils/tests/mockFetchNotificationPermissions"
 import { mockNavigate, mockReplace, mockSetParams } from "app/utils/tests/navigationMocks"
@@ -617,6 +617,10 @@ function getNativeModules(): OurNativeModules {
     ARTDeeplinkTimeoutModule: {
       invalidateDeeplinkTimeout: jest.fn(),
     },
+    ARTVerticalBarModule: {
+      addListener: jest.fn(),
+      removeListeners: jest.fn(),
+    },
 
     ARCocoaConstantsModule: {
       UIApplicationOpenSettingsURLString: "UIApplicationOpenSettingsURLString",
@@ -669,6 +673,10 @@ jest.mock("app/NativeModules/LegacyNativeModules", () => ({
     },
     ARTDeeplinkTimeoutModule: {
       invalidateDeeplinkTimeout: jest.fn(),
+    },
+    ARTVerticalBarModule: {
+      addListener: jest.fn(),
+      removeListeners: jest.fn(),
     },
     ARCocoaConstantsModule: {
       UIApplicationOpenSettingsURLString: "UIApplicationOpenSettingsURLString",
@@ -739,10 +747,11 @@ beforeEach(() => {
 })
 
 jest.mock("app/utils/hooks", () => {
-  const React = require("react")
-  const screenDimensions: ScreenDimensionsWithSafeAreas = {
+  const screenDimensions: ScreenDimensions = {
     width: 380,
     height: 550,
+    scale: 2,
+    fontScale: 1,
     orientation: "portrait",
     size: "small",
     isSmallScreen: true,
@@ -755,12 +764,6 @@ jest.mock("app/utils/hooks", () => {
   }
 
   return {
-    ScreenDimensionsContext: {
-      Consumer: ({ children }: any) => children(screenDimensions),
-    },
-    ProvideScreenDimensions: ({ children }: React.PropsWithChildren<{}>) => {
-      return React.createElement(React.Fragment, null, children)
-    },
     useScreenDimensions: () => screenDimensions,
     useOffscreenStyle: () => ({}),
   }

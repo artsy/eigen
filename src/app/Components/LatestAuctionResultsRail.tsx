@@ -5,7 +5,7 @@ import { BrowseMoreRailCard } from "app/Components/BrowseMoreRailCard"
 import { CardRailFlatList } from "app/Components/CardRail/CardRailFlatList"
 import { AuctionResultListItemFragmentContainer } from "app/Components/Lists/AuctionResultListItem"
 import { SectionTitle } from "app/Components/SectionTitle"
-import { AUCTION_RESULT_CARD_WIDTH } from "app/Scenes/HomeView/Sections/HomeViewSectionAuctionResults"
+import { useAuctionResultCardWidth } from "app/Scenes/HomeView/Sections/HomeViewSectionAuctionResults"
 import {
   HORIZONTAL_FLATLIST_INTIAL_NUMBER_TO_RENDER_DEFAULT,
   HORIZONTAL_FLATLIST_WINDOW_SIZE,
@@ -20,6 +20,7 @@ interface Props {
 
 export const LatestAuctionResultsRail: React.FC<Props> = ({ me }) => {
   const { trackEvent } = useTracking()
+  const cardWidth = useAuctionResultCardWidth()
 
   const data = useFragment(latestAuctionResultsRailFragment, me)
 
@@ -51,7 +52,7 @@ export const LatestAuctionResultsRail: React.FC<Props> = ({ me }) => {
             <AuctionResultListItemFragmentContainer
               showArtistName
               auctionResult={item}
-              width={AUCTION_RESULT_CARD_WIDTH}
+              width={cardWidth}
               withHorizontalPadding={false}
               onPress={() => {
                 trackEvent(tracks.tappedThumbnail(item.internalID, index))

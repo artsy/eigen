@@ -1,9 +1,9 @@
 import { Box, Image, Text } from "@artsy/palette-mobile"
 import { CollectionHeader_collection$key } from "__generated__/CollectionHeader_collection.graphql"
 import { ReadMore } from "app/Components/ReadMore"
+import { useScreenDimensions } from "app/utils/hooks"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { Schema } from "app/utils/track"
-import { Dimensions } from "react-native"
 import { isTablet } from "react-native-device-info"
 import { graphql, useFragment } from "react-relay"
 
@@ -20,7 +20,7 @@ export const CollectionHeader: React.FC<CollectionHeaderProps> = ({ collection }
   const { title, image, headerImage, descriptionMarkdown } = data
   const defaultHeaderUrl = image?.edges?.[0]?.node?.image?.url || ""
   const url = headerImage ? headerImage : defaultHeaderUrl
-  const { width: screenWidth } = Dimensions.get("window")
+  const { width: screenWidth } = useScreenDimensions()
 
   return (
     <>

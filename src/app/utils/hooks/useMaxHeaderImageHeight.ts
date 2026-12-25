@@ -1,6 +1,6 @@
 import { NAVBAR_HEIGHT } from "@artsy/palette-mobile"
 import { HeaderHeightContext } from "@react-navigation/elements"
-import { BOTTOM_TABS_HEIGHT } from "app/Navigation/AuthenticatedRoutes/tabsConstants"
+import { useBottomTabsInset } from "app/Navigation/AuthenticatedRoutes/useBottomTabsInset"
 import { useScreenDimensions } from "app/utils/hooks"
 import { useContext } from "react"
 import { PixelRatio } from "react-native"
@@ -17,8 +17,9 @@ export const useMaxHeaderImageHeight = (textHeight: number) => {
   // This is 0 on the pages that hide the navigator's header and have one from palette
   const navigatorHeaderHeight = useContext(HeaderHeightContext)
   const headerHeight = navigatorHeaderHeight || safeAreaInsets.top + NAVBAR_HEIGHT
+  const bottomTabsInset = useBottomTabsInset()
 
-  const pageHeight = height - headerHeight - BOTTOM_TABS_HEIGHT - safeAreaInsets.bottom
+  const pageHeight = height - headerHeight - bottomTabsInset
 
   // In a very short window, or with very large text, the picture still gets half of the page
   return Math.max(pageHeight - textHeight * PixelRatio.getFontScale(), pageHeight / 2)
