@@ -45,6 +45,7 @@ import { useScreenReaderAndFontScaleTracking } from "./utils/useScreenReaderAndF
 import useSyncNativeAuthState from "./utils/useSyncAuthState"
 
 require("./system/ignoreLogs")
+require("./system/ignoreEmptyKeyboard")
 
 if (__DEV__) {
   // Don't open RN dev menu with shake. We use it for our own Dev Menu.

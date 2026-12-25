@@ -452,3 +452,15 @@ When we migrate the remaining native Objective-C view controllers off `FLKAutoLa
 `ios/patches/FLKAutoLayout+1.0.1.diff` is applied by the `cocoapods-patch` plugin (`plugin 'cocoapods-patch'` in `ios/Podfile`, gem pinned in the `Gemfile`), the same mechanism as the AFNetworking and ORStackView patches above.
 
 In DEBUG builds, `NSLayoutConstraint+FLKAutoLayoutDebug.m` overrides `-[NSLayoutConstraint description]` and calls the private `asciiArtDescription`. That private method exists on `NSLayoutConstraint` but not on the private subclass `NSAutoresizingMaskLayoutConstraint`, so anything that logs or describes an autoresizing-mask constraint crashes with `-[NSAutoresizingMaskLayoutConstraint asciiArtDescription]: unrecognized selector sent to instance`. The patch (upstream PR #55) drops the `asciiArtDescription` call from the overridden `description`, keeping the rest of the debug output.
+
+## ignoreEmptyKeyboard
+
+#### When can we remove this:
+
+When iOS no longer announces a keyboard without a height, or when `@react-navigation/bottom-tabs` and React Native's `KeyboardAvoidingView` ignore one.
+
+#### Explanation/Context:
+
+When a foldable iPhone opens or closes, iOS can send `keyboardWillShow` with a keyboard of height 0 in the middle of the window, without a `keyboardWillHide` after it. `tabBarHideOnKeyboard` then keeps the tab bar hidden, and the `KeyboardAvoidingView` in palette's `Screen` keeps the page shorter, until a real keyboard opens and closes.
+
+`src/app/system/ignoreEmptyKeyboard.ts` wraps `Keyboard.addListener` on iOS, so that no listener gets such an event. With a real keyboard open, iOS sends a hide and then the new size when the phone opens or closes, and those pass.
