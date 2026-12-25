@@ -1,5 +1,7 @@
+import { NAVBAR_HEIGHT } from "@artsy/palette-mobile"
 import { screen } from "@testing-library/react-native"
 import { FairArticlesQuery } from "__generated__/FairArticlesQuery.graphql"
+import { BOTTOM_TABS_HEIGHT } from "app/Navigation/AuthenticatedRoutes/tabsConstants"
 import { FAIR2_ARTICLES_QUERY, FairArticlesPaginationContainer } from "app/Scenes/Fair/FairArticles"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
 
@@ -30,5 +32,14 @@ describe("FairArticles", () => {
 
     expect(screen.getAllByText(/Example Article/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Example Author/).length).toBeGreaterThan(0)
+  })
+
+  it("keeps the first picture and its text in sight in a window that isn't tall", async () => {
+    await renderWithRelay()
+
+    // The window is 550 tall in tests, with a safe area of 20 at the top and a space of 60 below it
+    expect(screen.getByTestId("fair-articles-hero-image")).toHaveStyle({
+      height: 550 - 20 - NAVBAR_HEIGHT - BOTTOM_TABS_HEIGHT - 20 - 60,
+    })
   })
 })

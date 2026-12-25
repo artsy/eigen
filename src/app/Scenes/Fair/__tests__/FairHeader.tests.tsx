@@ -1,6 +1,9 @@
+import { NAVBAR_HEIGHT } from "@artsy/palette-mobile"
 import { screen } from "@testing-library/react-native"
+import { BOTTOM_TABS_HEIGHT } from "app/Navigation/AuthenticatedRoutes/tabsConstants"
 import { FairHeader } from "app/Scenes/Fair/Components/FairHeader"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
+import { PixelRatio } from "react-native"
 import { graphql } from "react-relay"
 
 describe("FairHeader", () => {
@@ -26,6 +29,16 @@ describe("FairHeader", () => {
     await renderWithRelay({ Fair: () => ({ name: "Art Basel Hong Kong 2020" }) })
 
     expect(screen.getByText("Art Basel Hong Kong 2020")).toBeOnTheScreen()
+  })
+
+  it("keeps room for the text below the picture in a window that isn't tall", async () => {
+    jest.spyOn(PixelRatio, "getFontScale").mockReturnValue(1)
+    // The window is 550 tall in tests, with a safe area of 20 at the top
+    const pageHeight = 550 - 20 - NAVBAR_HEIGHT - BOTTOM_TABS_HEIGHT
+
+    await renderWithRelay({ Fair: () => ({ image: { aspectRatio: 1 } }) })
+
+    expect(screen.getByTestId("fair-header-image")).toHaveStyle({ height: pageHeight - 130 })
   })
 
   it("renders the fair icon", async () => {

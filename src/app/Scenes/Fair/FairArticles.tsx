@@ -13,15 +13,19 @@ import { FairArticlesQuery } from "__generated__/FairArticlesQuery.graphql"
 import { FairArticles_fair$data } from "__generated__/FairArticles_fair.graphql"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { getRelayEnvironment } from "app/system/relay/defaultEnvironment"
+import { useScreenDimensions } from "app/utils/hooks"
 import { useEnvironment } from "app/utils/hooks/useEnvironment"
+import { useMaxHeaderImageHeight } from "app/utils/hooks/useMaxHeaderImageHeight"
 import renderWithLoadProgress from "app/utils/renderWithLoadProgress"
 import { compact } from "lodash"
 import React, { useState } from "react"
-import { Dimensions, FlatList, ScrollView } from "react-native"
+import { FlatList, ScrollView } from "react-native"
 import { createPaginationContainer, graphql, QueryRenderer, RelayPaginationProp } from "react-relay"
 import { FairEditorialShare } from "./Components/FairEditorialShare"
 
 const FAIR2_ARTICLES_PAGE_SIZE = 10
+// The title, the author, the date and the share buttons
+const ARTICLE_TEXT_HEIGHT = 130
 
 interface FairArticlesQueryRendererProps {
   fairID: string
@@ -34,10 +38,15 @@ interface FairArticlesProps {
 
 export const FairArticles: React.FC<FairArticlesProps> = ({ fair, relay }) => {
   const space = useSpace()
+  const { width: screenWidth, safeAreaInsets } = useScreenDimensions()
   const articles = fair.articlesConnection?.edges
   const totalCount = fair.articlesConnection?.totalCount ?? 0
   const [isLoading, setIsLoading] = useState(false)
   const webURL = useEnvironment().webURL
+  // The text of the first article is inside its picture. What is above the picture needs room: the
+  // safe area, which Screen adds below the navigator's header, and a space of 6
+  const maxHeroImageHeight = useMaxHeaderImageHeight(0) - safeAreaInsets.top - space(6)
+  const maxImageHeight = useMaxHeaderImageHeight(ARTICLE_TEXT_HEIGHT)
 
   const handlePress = () => {
     if (!relay.hasMore() || relay.isLoading()) {
@@ -61,7 +70,6 @@ export const FairArticles: React.FC<FairArticlesProps> = ({ fair, relay }) => {
 
   const [{ node: heroArticle }, ...remainingArticles] = compact(articles)
 
-  const { width: screenWidth } = Dimensions.get("screen")
   const imageWidth = screenWidth - space(4)
 
   return (
@@ -73,8 +81,9 @@ export const FairArticles: React.FC<FairArticlesProps> = ({ fair, relay }) => {
               {!!heroArticle?.thumbnailImage?.url && (
                 <Image
                   width={imageWidth}
-                  height={(4 / 3) * imageWidth}
+                  height={Math.min((4 / 3) * imageWidth, maxHeroImageHeight)}
                   src={heroArticle.thumbnailImage.url}
+                  testID="fair-articles-hero-image"
                 />
               )}
               <Box bg="mono0" pt={2} px={2} width="85%" position="absolute" bottom={0} right={0}>
@@ -107,7 +116,7 @@ export const FairArticles: React.FC<FairArticlesProps> = ({ fair, relay }) => {
                   {!!article?.thumbnailImage?.url && (
                     <Image
                       width={imageWidth}
-                      height={(9 / 16) * imageWidth}
+                      height={Math.min((9 / 16) * imageWidth, maxImageHeight)}
                       src={article?.thumbnailImage?.url}
                     />
                   )}

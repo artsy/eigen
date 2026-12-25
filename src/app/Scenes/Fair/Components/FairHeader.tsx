@@ -1,7 +1,12 @@
 import { Flex, Image, Text, useScreenDimensions } from "@artsy/palette-mobile"
 import { FairHeader_fair$key } from "__generated__/FairHeader_fair.graphql"
+import { useMaxHeaderImageHeight } from "app/utils/hooks/useMaxHeaderImageHeight"
 import { graphql, useFragment } from "react-relay"
 import { FairTimingFragmentContainer as FairTiming } from "./FairTiming"
+
+// The name, the dates and how long the fair is still open
+const FAIR_TEXT_HEIGHT = 130
+
 interface FairHeaderProps {
   fair: FairHeader_fair$key
 }
@@ -9,6 +14,7 @@ interface FairHeaderProps {
 export const FairHeader: React.FC<FairHeaderProps> = ({ fair }) => {
   const data = useFragment(fragment, fair)
   const { width } = useScreenDimensions()
+  const maxImageHeight = useMaxHeaderImageHeight(FAIR_TEXT_HEIGHT)
 
   if (!data) {
     return null
@@ -22,8 +28,9 @@ export const FairHeader: React.FC<FairHeaderProps> = ({ fair }) => {
         <Flex alignItems="center" justifyContent="center">
           <Image
             width={width}
-            height={width / data.image.aspectRatio}
+            height={Math.min(width / data.image.aspectRatio, maxImageHeight)}
             src={data.image.imageUrl ?? ""}
+            testID="fair-header-image"
           />
           {!!profileImageUrl && (
             <Flex
