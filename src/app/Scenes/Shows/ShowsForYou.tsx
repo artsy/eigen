@@ -1,11 +1,10 @@
 import { OwnerType } from "@artsy/cohesion"
-import { Flex, Screen, Spacer } from "@artsy/palette-mobile"
+import { Flex, Screen } from "@artsy/palette-mobile"
 import { ShowsForYouQuery } from "__generated__/ShowsForYouQuery.graphql"
 import { ShowsForYou_showsConnection$key } from "__generated__/ShowsForYou_showsConnection.graphql"
 import {
-  CardWithMetaDataListItem,
+  CardsWithMetaDataList,
   CardsWithMetaDataListPlaceholder as ShowsForYouPlaceholder,
-  useNumColumns,
 } from "app/Components/Cards/CardWithMetaData"
 import { ShowCardContainer } from "app/Components/ShowCard"
 import { goBack } from "app/system/navigation/navigate"
@@ -13,7 +12,7 @@ import { extractNodes } from "app/utils/extractNodes"
 import { Location, useLocation } from "app/utils/hooks/useLocation"
 import { ProvideScreenTrackingWithCohesionSchema } from "app/utils/track"
 import { screen } from "app/utils/track/helpers"
-import { Suspense, useState } from "react"
+import { Suspense, useMemo, useState } from "react"
 import { ActivityIndicator, RefreshControl } from "react-native"
 import { graphql, useLazyLoadQuery, usePaginationFragment } from "react-relay"
 
@@ -42,13 +41,12 @@ export const ShowsForYouList: React.FC<{ me: any }> = ({ me }) => {
     ShowsForYou_showsConnection$key
   >(showsNearYouConnectionFragment, me)
 
-  const numColumns = useNumColumns()
+  // FlashList asks for the next page again whenever it gets a new array, so make one only for new data
+  const shows = useMemo(() => extractNodes(data?.showsConnection), [data?.showsConnection])
 
   if (!data) {
     return null
   }
-
-  const shows = extractNodes(data.showsConnection)
 
   const handleLoadMore = () => {
     if (!hasNext || isLoadingNext) {
@@ -73,24 +71,15 @@ export const ShowsForYouList: React.FC<{ me: any }> = ({ me }) => {
         <Screen.AnimatedHeader onBack={goBack} title="Shows for You" />
         <Screen.StickySubHeader title="Shows for You" />
         <Screen.Body fullwidth>
-          <Screen.FlatList
+          <CardsWithMetaDataList
             testID="shows-for-you-flat-list"
-            numColumns={numColumns}
-            key={`${numColumns}`}
             data={shows}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
             keyExtractor={(item) => `${item.internalID}`}
-            renderItem={({ item, index }) => {
-              return (
-                <CardWithMetaDataListItem index={index}>
-                  <ShowCardContainer show={item} isFluid />
-                </CardWithMetaDataListItem>
-              )
-            }}
-            ItemSeparatorComponent={() => <Spacer y={4} />}
+            renderCard={(item) => <ShowCardContainer show={item} isFluid />}
             onEndReached={handleLoadMore}
             onEndReachedThreshold={1}
-            style={{ paddingTop: 20 }}
+            contentContainerStyle={{ paddingTop: 20 }}
             ListFooterComponent={() => (
               <Flex
                 alignItems="center"

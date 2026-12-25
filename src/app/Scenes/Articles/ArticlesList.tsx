@@ -1,7 +1,7 @@
-import { Spacer, Flex, Screen } from "@artsy/palette-mobile"
+import { Flex } from "@artsy/palette-mobile"
 import { ArticleCard_article$data } from "__generated__/ArticleCard_article.graphql"
 import { ArticleCardContainer } from "app/Components/ArticleCard"
-import { CardWithMetaDataListItem, useNumColumns } from "app/Components/Cards/CardWithMetaData"
+import { CardsWithMetaDataList } from "app/Components/Cards/CardWithMetaData"
 import { ActivityIndicator, RefreshControl } from "react-native"
 interface ArticlesListProps {
   articles: ArticleCard_article$data[]
@@ -22,30 +22,17 @@ export const ArticlesList: React.FC<ArticlesListProps> = ({
   handleOnPress,
   handleRefresh,
 }) => {
-  const numColumns = useNumColumns()
-
   return (
-    <Screen.FlatList
-      numColumns={numColumns}
-      key={`${numColumns}`}
+    <CardsWithMetaDataList
       data={articles}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
-      keyExtractor={(item) => `${item.internalID}-${numColumns}`}
-      renderItem={({ item, index }) => {
-        return (
-          <CardWithMetaDataListItem index={index}>
-            <ArticleCardContainer
-              article={item as any}
-              isFluid
-              onPress={() => handleOnPress(item)}
-            />
-          </CardWithMetaDataListItem>
-        )
-      }}
-      ItemSeparatorComponent={() => <Spacer y={4} />}
+      keyExtractor={(item) => item.internalID}
+      renderCard={(item) => (
+        <ArticleCardContainer article={item as any} isFluid onPress={() => handleOnPress(item)} />
+      )}
       onEndReached={handleLoadMore}
       onEndReachedThreshold={1}
-      style={{ paddingTop: 20 }}
+      contentContainerStyle={{ paddingTop: 20 }}
       ListFooterComponent={() => (
         <Flex
           alignItems="center"

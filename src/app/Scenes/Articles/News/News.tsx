@@ -12,7 +12,7 @@ import { extractNodes } from "app/utils/extractNodes"
 import { withSuspense } from "app/utils/hooks/withSuspense"
 import { ProvideScreenTrackingWithCohesionSchema } from "app/utils/track"
 import { screen } from "app/utils/track/helpers"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { useLazyLoadQuery, usePaginationFragment, graphql } from "react-relay"
 import { useTracking } from "react-tracking"
 
@@ -50,7 +50,8 @@ export const News: React.FC<{ retryKey?: number }> = ({ retryKey = 0 }) => {
     tracking.trackEvent(tapEvent)
   }
 
-  const articles = extractNodes(data.articlesConnection)
+  // FlashList asks for the next page again whenever it gets a new array, so make one only for new data
+  const articles = useMemo(() => extractNodes(data.articlesConnection), [data.articlesConnection])
 
   return (
     <Screen>

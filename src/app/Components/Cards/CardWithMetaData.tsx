@@ -8,8 +8,10 @@ import {
   Spacer,
   Text,
   useScreenDimensions,
+  useSpace,
   useTheme,
 } from "@artsy/palette-mobile"
+import { FlashList, FlashListProps } from "@shopify/flash-list"
 import { CARD_WIDTH } from "app/Components/CardRail/CardRailCard"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { goBack } from "app/system/navigation/navigate"
@@ -18,12 +20,13 @@ import {
   ProvidePlaceholderContext,
   RandomWidthPlaceholderText,
 } from "app/utils/placeholders"
-import { times } from "lodash"
+import { clamp, times } from "lodash"
 import { FlatList, GestureResponderEvent, useWindowDimensions } from "react-native"
-import { isTablet } from "react-native-device-info"
+import Animated from "react-native-reanimated"
 
 export const CARD_IMAGE_WIDTH = 295
 export const CARD_IMAGE_HEIGHT = 230
+const MIN_COLUMN_WIDTH = 320
 
 interface CardWithMetaDataProps {
   isFluid?: boolean
@@ -176,6 +179,43 @@ const ListHeader = ({ title = "" }) => (
   </Text>
 )
 
+// Unlike a FlatList, it can change its number of columns without starting over at the top
+const AnimatedFlashList = Animated.createAnimatedComponent(FlashList) as unknown as typeof FlashList
+
+interface CardsWithMetaDataListProps<T>
+  extends Omit<FlashListProps<T>, "numColumns" | "onScroll" | "renderItem"> {
+  keyExtractor: (item: T, index: number) => string
+  renderCard: (item: T) => React.ReactElement
+}
+
+export const CardsWithMetaDataList = <T,>({
+  keyExtractor,
+  renderCard,
+  ...rest
+}: CardsWithMetaDataListProps<T>) => {
+  const numColumns = useNumColumns()
+  const { scrollHandler } = Screen.useListenForScreenScroll()
+
+  return (
+    <AnimatedFlashList
+      // FlashList keeps the first card in sight in place, so it would hide new ones above it after
+      // a refresh. With a new first card the list starts over at the top
+      key={rest.data?.length ? keyExtractor(rest.data[0], 0) : undefined}
+      keyExtractor={keyExtractor}
+      numColumns={numColumns}
+      renderItem={({ item, index }) => (
+        // The key gives every card its own state, for example whether its page is already prefetched
+        <CardWithMetaDataListItem key={keyExtractor(item, index)} index={index}>
+          {renderCard(item)}
+        </CardWithMetaDataListItem>
+      )}
+      ItemSeparatorComponent={() => <Spacer y={4} />}
+      onScroll={scrollHandler}
+      {...rest}
+    />
+  )
+}
+
 interface CardWithMetaDataListItemProps {
   index: number
 }
@@ -183,28 +223,25 @@ interface CardWithMetaDataListItemProps {
 export const CardWithMetaDataListItem: React.FC<
   React.PropsWithChildren<CardWithMetaDataListItemProps>
 > = ({ children, index }) => {
+  const space = useSpace()
   const numColumns = useNumColumns()
 
-  if (numColumns === 1) {
-    return <Flex mx={2}>{children}</Flex>
-  }
-
-  const ml = index % numColumns === 0 ? 2 : 1
-  const mr = index % numColumns < numColumns - 1 ? 1 : 2
+  // The same room at the sides and between the columns, shared so that every column is as wide
+  const column = index % numColumns
+  const marginLeft = space(2) * (1 - column / numColumns)
+  const marginRight = (space(2) * (column + 1)) / numColumns
 
   return (
-    <Flex flex={1 / numColumns} flexDirection="row" ml={ml} mr={mr}>
+    <Flex flex={1 / numColumns} flexDirection="row" style={{ marginLeft, marginRight }}>
       <Flex flex={1}>{children}</Flex>
     </Flex>
   )
 }
 
+/** As many columns as the page has room for, up to three */
 export const useNumColumns = () => {
-  const { orientation } = useScreenDimensions()
+  const space = useSpace()
+  const { width } = useScreenDimensions()
 
-  if (!isTablet()) {
-    return 1
-  }
-
-  return orientation === "portrait" ? 2 : 3
+  return clamp(Math.floor((width - space(2)) / (MIN_COLUMN_WIDTH + space(2))), 1, 3)
 }

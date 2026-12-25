@@ -16,7 +16,6 @@ import { screen } from "app/utils/track/helpers"
 import { times } from "lodash"
 import { Suspense } from "react"
 import { ActivityIndicator } from "react-native"
-import { isTablet } from "react-native-device-info"
 import { graphql, useLazyLoadQuery, usePaginationFragment } from "react-relay"
 
 interface GalleriesForYouProps {
@@ -178,7 +177,7 @@ const GalleriesForYouPlaceholder: React.FC = () => {
 
   const { width: screenWidth } = useScreenDimensions()
 
-  const width = (isTablet() ? MAX_PARTNER_LIST_ITEM_WIDTH : screenWidth) - 2 * space(2)
+  const width = Math.min(screenWidth, MAX_PARTNER_LIST_ITEM_WIDTH) - 2 * space(2)
 
   return (
     <ProvidePlaceholderContext>
