@@ -97,19 +97,10 @@ export const saveToken = async (token: string) => {
 }
 
 /**
- * Deletes the device's push notification token from the server, so stale tokens
- * (e.g. from logged-out test accounts) don't accumulate against the user.
- * @returns True if the token was deleted (or there was nothing to delete), false on failure
- */
 export const deleteToken = async () => {
-  // The whole body is guarded: sign-out awaits this before clearing storage, so a
-  // throw here (e.g. a rejected AsyncStorage read) must not block sign-out.
   try {
     let token = await AsyncStorage.getItem(PUSH_NOTIFICATION_TOKEN)
 
-    // On iOS the device is also registered natively (independent of saveToken), so
-    // AsyncStorage can be empty while Gravity still has the device. Fall back to the
-    // natively-stored APNs token so it still gets cleaned up.
     if (!token && Platform.OS === "ios") {
       token = await LegacyNativeModules.ArtsyNativeModule.getPushToken()
     }
@@ -143,9 +134,6 @@ export const deleteToken = async () => {
 
     const request = new Request(url, { method: "DELETE", headers })
 
-    // RN's Android OkHttp client has no request timeout, so a stalled connection
-    // would hang this request forever — and sign-out awaits it before clearing
-    // storage, trapping the user signed in. Abort after a few seconds instead.
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), 5000)
 
@@ -161,8 +149,6 @@ export const deleteToken = async () => {
       if (__DEV__) {
         console.warn(`Push Token ${token} was NOT deleted`, response.status)
       } else if (response.status !== 401 && response.status !== 403) {
-        // Sign-out on a dead session (expired token, account deletion) makes this
-        // 401/403 by design — a known gap, not worth Sentry error noise.
         captureMessage(`Error deleting push notification token: ${response.status}`, "error")
       }
       return false
@@ -179,8 +165,6 @@ export const deleteToken = async () => {
     if (__DEV__) {
       console.warn(`error`, error)
     } else {
-      // A rejected/aborted fetch here is usually just an offline sign-out, which is
-      // normal — report at "warning" so it isn't treated as an error.
       captureMessage(`Error deleting push notification token: ${error}`, "warning")
     }
     return false

@@ -31,9 +31,6 @@ export const EnvironmentOptions: React.FC<{ onClose: () => void }> = ({ onClose 
         text: "Log Out & Switch",
         style: "destructive",
         onPress: async () => {
-          // Sign out first, while the current environment is still active, so the
-          // device-token DELETE hits this environment's Gravity with its own token —
-          // not the one we're switching to. (No need to sign out if already logged out.)
           if (!!globalStoreInstance().getState().auth.userID) {
             await GlobalStore.actions.auth.signOut()
           }

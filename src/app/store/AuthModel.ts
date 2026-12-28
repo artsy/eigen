@@ -1076,7 +1076,6 @@ export const getAuthModel = (): AuthModel => ({
     SiftReactNative.unsetUserId()
     SegmentTrackingProvider.identify?.(undefined, { is_temporary_user: 1 })
 
-    // Delete the push token before AsyncStorage/credentials are cleared below.
     await deleteToken()
 
     await Promise.all([
