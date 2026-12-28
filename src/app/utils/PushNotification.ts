@@ -179,7 +179,9 @@ export const deleteToken = async () => {
     if (__DEV__) {
       console.warn(`error`, error)
     } else {
-      captureMessage(`Error deleting push notification token: ${error}`, "error")
+      // A rejected/aborted fetch here is usually just an offline sign-out, which is
+      // normal — report at "warning" so it isn't treated as an error.
+      captureMessage(`Error deleting push notification token: ${error}`, "warning")
     }
     return false
   }
