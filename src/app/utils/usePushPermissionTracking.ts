@@ -42,9 +42,16 @@ export const reportPushPermissionStatus = async () => {
 }
 
 export const usePushPermissionTracking = () => {
+  // Wait for the persisted store to hydrate, otherwise the launch report reads the default
+  // null lastStatus before unpersist() resolves — identifying on every cold launch, missing
+  // changes made while the app was closed, and getting clobbered by rehydrate.
+  const isHydrated = GlobalStore.useAppState((state) => state.sessionState.isHydrated)
+
   useEffect(() => {
-    reportPushPermissionStatus()
-  }, [])
+    if (isHydrated) {
+      reportPushPermissionStatus()
+    }
+  }, [isHydrated])
 
   useAppState({ onForeground: reportPushPermissionStatus })
 }

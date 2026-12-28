@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native"
-import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
+import { __globalStoreTestUtils__, GlobalStore, GlobalStoreProvider } from "app/store/GlobalStore"
 import { PushAuthorizationStatus } from "app/system/notifications/getNotificationsPermissions"
 import { mockPostEventToProviders } from "app/utils/tests/globallyMockedStuff"
 import { mockTryGetNotificationPermissionsStatus } from "app/utils/tests/mockFetchNotificationPermissions"
@@ -140,7 +140,7 @@ describe("usePushPermissionTracking", () => {
   it("reports on mount and again when the app returns to the foreground", async () => {
     mockStatus.mockResolvedValue(PushAuthorizationStatus.Authorized)
 
-    await renderHook(() => usePushPermissionTracking())
+    await renderHook(() => usePushPermissionTracking(), { wrapper: GlobalStoreProvider })
     await waitFor(() => expect(mockStatus).toHaveBeenCalledTimes(1))
 
     await act(async () => {
@@ -148,5 +148,19 @@ describe("usePushPermissionTracking", () => {
     })
 
     expect(mockStatus).toHaveBeenCalledTimes(2)
+  })
+
+  it("waits for the persisted store to hydrate before the launch report", async () => {
+    __globalStoreTestUtils__?.injectState({ sessionState: { isHydrated: false } })
+    mockStatus.mockResolvedValue(PushAuthorizationStatus.Authorized)
+
+    await renderHook(() => usePushPermissionTracking(), { wrapper: GlobalStoreProvider })
+    expect(mockStatus).not.toHaveBeenCalled()
+
+    await act(async () => {
+      GlobalStore.actions.setSessionState({ isHydrated: true })
+    })
+
+    expect(mockStatus).toHaveBeenCalledTimes(1)
   })
 })
