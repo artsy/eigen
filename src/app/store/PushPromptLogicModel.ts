@@ -6,12 +6,15 @@ export interface PushPromptLogicModel {
   pushNotificationSystemDialogRejected: boolean
   pushNotificationSystemDialogSeen: boolean
   pushNotificationDialogLastSeenTimestamp: number | null
+  // Last OS-level push-enabled state we reported, to detect changes across launches.
+  lastPushNotificationPermissionStatus: boolean | null
 
   setPushPermissionsRequestedThisSession: Action<PushPromptLogicModel, boolean>
   setPushNotificationSettingsPromptSeen: Action<PushPromptLogicModel, boolean>
   setPushNotificationSystemDialogRejected: Action<PushPromptLogicModel, boolean>
   setPushNotificationSystemDialogSeen: Action<PushPromptLogicModel, boolean>
   setPushNotificationDialogLastSeenTimestamp: Action<PushPromptLogicModel, number>
+  setLastPushNotificationPermissionStatus: Action<PushPromptLogicModel, boolean>
 }
 
 export const getPushPromptLogicModel = (): PushPromptLogicModel => ({
@@ -20,6 +23,7 @@ export const getPushPromptLogicModel = (): PushPromptLogicModel => ({
   pushNotificationSystemDialogRejected: false,
   pushNotificationSystemDialogSeen: false,
   pushNotificationDialogLastSeenTimestamp: null,
+  lastPushNotificationPermissionStatus: null,
 
   setPushPermissionsRequestedThisSession: action((state, payload) => {
     state.pushPermissionsRequestedThisSession = payload
@@ -35,5 +39,8 @@ export const getPushPromptLogicModel = (): PushPromptLogicModel => ({
   }),
   setPushNotificationDialogLastSeenTimestamp: action((state, payload) => {
     state.pushNotificationDialogLastSeenTimestamp = payload
+  }),
+  setLastPushNotificationPermissionStatus: action((state, payload) => {
+    state.lastPushNotificationPermissionStatus = payload
   }),
 })

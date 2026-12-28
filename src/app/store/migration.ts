@@ -74,9 +74,10 @@ export const Versions = {
   RemoveOnboardingArtQuizState: 61,
   AddLastSavedListModel: 62,
   AddSavedAtToLastSavedList: 63,
+  AddLastPushNotificationPermissionStatus: 64,
 }
 
-export const CURRENT_APP_VERSION = Versions.AddSavedAtToLastSavedList
+export const CURRENT_APP_VERSION = Versions.AddLastPushNotificationPermissionStatus
 
 export type Migrations = Record<number, (oldState: any) => any>
 export const artsyAppMigrations: Migrations = {
@@ -412,6 +413,9 @@ export const artsyAppMigrations: Migrations = {
     if (state.lastSavedList.lastSavedList && !state.lastSavedList.lastSavedList.savedAt) {
       state.lastSavedList.lastSavedList.savedAt = 0
     }
+  },
+  [Versions.AddLastPushNotificationPermissionStatus]: (state) => {
+    state.artsyPrefs.pushPromptLogic.lastPushNotificationPermissionStatus = null
   },
 }
 

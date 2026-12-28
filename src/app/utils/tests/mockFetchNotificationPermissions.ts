@@ -1,7 +1,11 @@
-import { getNotificationPermissionsStatus } from "app/system/notifications/getNotificationsPermissions"
+import {
+  getNotificationPermissionsStatus,
+  getPushNotificationsEnabled,
+} from "app/system/notifications/getNotificationsPermissions"
 
 jest.mock("app/system/notifications/getNotificationsPermissions", () => ({
   getNotificationPermissionsStatus: jest.fn(),
+  getPushNotificationsEnabled: jest.fn(),
   PushAuthorizationStatus: {
     NotDetermined: "notDetermined",
     Authorized: "authorized",
@@ -11,4 +15,8 @@ jest.mock("app/system/notifications/getNotificationsPermissions", () => ({
 
 export const mockFetchNotificationPermissions = () => {
   return getNotificationPermissionsStatus as jest.Mock<any>
+}
+
+export const mockGetPushNotificationsEnabled = () => {
+  return getPushNotificationsEnabled as jest.Mock<any>
 }
