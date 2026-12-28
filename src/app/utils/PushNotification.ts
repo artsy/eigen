@@ -96,7 +96,6 @@ export const saveToken = async (token: string) => {
   return true
 }
 
-/**
 export const deleteToken = async () => {
   try {
     let token = await AsyncStorage.getItem(PUSH_NOTIFICATION_TOKEN)
