@@ -228,6 +228,7 @@ describe("PushNotification", () => {
 
   describe("deleteToken", () => {
     afterEach(async () => {
+      jest.useRealTimers()
       await AsyncStorage.clear()
     })
 
@@ -340,18 +341,14 @@ describe("PushNotification", () => {
 
       const resultPromise = deleteToken()
 
-      // Let the pre-fetch awaits settle so the request is in flight and the timeout is armed.
-      for (let i = 0; i < 5; i++) {
-        await Promise.resolve()
-      }
-      jest.advanceTimersByTime(5000)
+      // Advance to the abort timeout; the async variant also flushes the pre-fetch
+      // awaits, so it doesn't depend on a fixed number of microtask ticks.
+      await jest.advanceTimersByTimeAsync(5000)
 
       const result = await resultPromise
 
       expect(result).toBe(false)
       expect(await AsyncStorage.getItem(PUSH_NOTIFICATION_TOKEN)).toBe("stored-token")
-
-      jest.useRealTimers()
     })
   })
 })
