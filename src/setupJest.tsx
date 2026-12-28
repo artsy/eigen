@@ -907,7 +907,6 @@ jest.mock("app/utils/Sentinel", () => {
 
 jest.mock("app/system/notifications/getNotificationsPermissions", () => ({
   getNotificationPermissionsStatus: mockFetchNotificationPermissions,
-  getPushNotificationsEnabled: jest.fn(),
   PushAuthorizationStatus: {
     NotDetermined: "notDetermined",
     Authorized: "authorized",

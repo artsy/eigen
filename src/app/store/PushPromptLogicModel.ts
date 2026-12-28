@@ -1,3 +1,4 @@
+import { PushAuthorizationStatus } from "app/system/notifications/getNotificationsPermissions"
 import { Action, action } from "easy-peasy"
 
 export interface PushPromptLogicModel {
@@ -6,15 +7,15 @@ export interface PushPromptLogicModel {
   pushNotificationSystemDialogRejected: boolean
   pushNotificationSystemDialogSeen: boolean
   pushNotificationDialogLastSeenTimestamp: number | null
-  // Last OS-level push-enabled state we reported, to detect changes across launches.
-  lastPushNotificationPermissionStatus: boolean | null
+  // Last OS-level push permission we reported, to detect changes across launches.
+  lastPushNotificationPermissionStatus: PushAuthorizationStatus | null
 
   setPushPermissionsRequestedThisSession: Action<PushPromptLogicModel, boolean>
   setPushNotificationSettingsPromptSeen: Action<PushPromptLogicModel, boolean>
   setPushNotificationSystemDialogRejected: Action<PushPromptLogicModel, boolean>
   setPushNotificationSystemDialogSeen: Action<PushPromptLogicModel, boolean>
   setPushNotificationDialogLastSeenTimestamp: Action<PushPromptLogicModel, number>
-  setLastPushNotificationPermissionStatus: Action<PushPromptLogicModel, boolean>
+  setLastPushNotificationPermissionStatus: Action<PushPromptLogicModel, PushAuthorizationStatus>
 }
 
 export const getPushPromptLogicModel = (): PushPromptLogicModel => ({
