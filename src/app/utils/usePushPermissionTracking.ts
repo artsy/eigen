@@ -7,6 +7,7 @@ import { SegmentTrackingProvider } from "app/utils/track/SegmentTrackingProvider
 import { postEventToProviders } from "app/utils/track/providers"
 import useAppState from "app/utils/useAppState"
 import { useEffect } from "react"
+import { Platform } from "react-native"
 
 // Reads the OS push permission on every launch/foreground and, only when it moves off the
 // last status we stored, refreshes the `has enabled notifications` identify trait and fires
@@ -14,13 +15,25 @@ import { useEffect } from "react"
 // lets analysts tell a first-time opt-in (from notDetermined) apart from someone
 // re-enabling in Settings (from denied).
 export const reportPushPermissionStatus = async () => {
-  const status = await tryGetNotificationPermissionsStatus()
+  const rawStatus = await tryGetNotificationPermissionsStatus()
   // Couldn't read the OS permission; don't report a fabricated status.
-  if (status === null) {
+  if (rawStatus === null) {
     return
   }
 
-  const lastStatus = unsafe_getPushPromptSettings()?.lastPushNotificationPermissionStatus
+  const settings = unsafe_getPushPromptSettings()
+
+  // On Android 13+ the OS reports DENIED before the POST_NOTIFICATIONS prompt has ever been
+  // shown, so treat a pre-prompt denial as notDetermined — otherwise a first-time opt-in
+  // reads as denied -> authorized, the label reserved for re-enabling in Settings.
+  const status =
+    Platform.OS === "android" &&
+    rawStatus === PushAuthorizationStatus.Denied &&
+    !settings?.pushNotificationSystemDialogSeen
+      ? PushAuthorizationStatus.NotDetermined
+      : rawStatus
+
+  const lastStatus = settings?.lastPushNotificationPermissionStatus
   // Unchanged since the last report — skip, so identify doesn't fire on every foreground.
   if (lastStatus === status) {
     return

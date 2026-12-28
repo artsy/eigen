@@ -9,11 +9,13 @@ import {
   reportPushPermissionStatus,
   usePushPermissionTracking,
 } from "app/utils/usePushPermissionTracking"
+import { Platform } from "react-native"
 
 jest.mock("app/utils/useAppState")
 
 const mockStatus = mockTryGetNotificationPermissionsStatus()
 const mockUseAppState = useAppState as jest.Mock
+const originalPlatformOS = Platform.OS
 
 let identifySpy: jest.SpyInstance
 
@@ -25,6 +27,7 @@ beforeEach(() => {
 
 afterEach(() => {
   identifySpy.mockRestore()
+  Platform.OS = originalPlatformOS
 })
 
 const injectLastStatus = (lastPushNotificationPermissionStatus: PushAuthorizationStatus | null) => {
@@ -133,6 +136,39 @@ describe("reportPushPermissionStatus", () => {
     expect(identifySpy).not.toHaveBeenCalled()
     expect(mockPostEventToProviders).not.toHaveBeenCalled()
     expect(storedStatus()).toBe(PushAuthorizationStatus.Authorized)
+  })
+
+  it("treats an Android first-time grant as an opt-in, not a Settings re-enable", async () => {
+    Platform.OS = "android"
+    __globalStoreTestUtils__?.injectState({
+      artsyPrefs: {
+        pushPromptLogic: {
+          pushNotificationSystemDialogSeen: false,
+          lastPushNotificationPermissionStatus: null,
+        },
+      },
+    })
+
+    // Android reports DENIED before the POST_NOTIFICATIONS prompt is shown.
+    mockStatus.mockResolvedValue(PushAuthorizationStatus.Denied)
+    await reportPushPermissionStatus()
+
+    // Baseline stored as notDetermined, not denied, and nothing emitted yet.
+    expect(storedStatus()).toBe(PushAuthorizationStatus.NotDetermined)
+    expect(mockPostEventToProviders).not.toHaveBeenCalled()
+
+    // The user grants: the dialog has now been seen and the OS reports AUTHORIZED.
+    __globalStoreTestUtils__?.injectState({
+      artsyPrefs: { pushPromptLogic: { pushNotificationSystemDialogSeen: true } },
+    })
+    mockStatus.mockResolvedValue(PushAuthorizationStatus.Authorized)
+    await reportPushPermissionStatus()
+
+    expect(mockPostEventToProviders).toHaveBeenCalledWith({
+      action: "pushPermissionStatusChanged",
+      previous_status: PushAuthorizationStatus.NotDetermined,
+      status: PushAuthorizationStatus.Authorized,
+    })
   })
 })
 
