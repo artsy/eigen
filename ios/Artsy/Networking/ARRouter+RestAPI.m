@@ -256,11 +256,6 @@
     return [self requestWithMethod:@"POST" path:ARNewDeviceURL parameters:params];
 }
 
-+ (NSURLRequest *)newDeleteDeviceRequest:(NSString *)token
-{
-    return [self requestWithMethod:@"DELETE" path:[NSString stringWithFormat:ARDeleteDeviceURL, token]];
-}
-
 + (NSURLRequest *)graphQLRequestForQuery:(NSString *)query
 {
     return [self graphQLRequestForQuery:query variables:nil];

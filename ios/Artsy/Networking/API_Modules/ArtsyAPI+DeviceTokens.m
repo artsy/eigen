@@ -29,25 +29,5 @@
     
     return nil;
 }
-
-+ (AFHTTPRequestOperation *)deleteAPNTokenForCurrentDeviceWithCompletion:(void (^)(void))completion
-{
-    NSString *token = [[NSUserDefaults standardUserDefaults] stringForKey:ARAPNSDeviceTokenKey];
-    if (!token) {
-        completion();
-        return nil;
-    }
-    NSURLRequest *request = [ARRouter newDeleteDeviceRequest:token];
-
-    if (!request) {
-        completion();
-        return nil;
-    }
-    return [ArtsyAPI performRequest:request success:^ (id _) {
-        completion();
-    } failure:^(NSURLRequest *request, NSHTTPURLResponse *response, NSError *error) {
-        completion();
-    }];
-}
 @end
 

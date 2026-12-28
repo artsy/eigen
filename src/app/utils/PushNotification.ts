@@ -95,6 +95,66 @@ export const saveToken = async (token: string) => {
   return true
 }
 
-module.exports = {
-  saveToken,
+/**
+ * Deletes the device's push notification token from the server, so stale tokens
+ * (e.g. from logged-out test accounts) don't accumulate against the user.
+ * @returns True if the token was deleted (or there was nothing to delete), false on failure
+ */
+export const deleteToken = async () => {
+  const token = await AsyncStorage.getItem(PUSH_NOTIFICATION_TOKEN)
+
+  if (!token) {
+    return true
+  }
+
+  const { authenticationToken, userAgent } = getCurrentEmissionState()
+
+  if (!authenticationToken) {
+    if (__DEV__) {
+      console.warn(`Cannot delete push token: No authentication token available`)
+    } else {
+      captureMessage(
+        `Error deleting push notification token: No authentication token available`,
+        "error"
+      )
+    }
+    return false
+  }
+
+  const environment = unsafe__getEnvironment()
+  const url = `${environment.gravityURL}/api/v1/device/${encodeURIComponent(token)}`
+
+  const headers = {
+    "Content-Type": "application/json",
+    "X-ACCESS-TOKEN": authenticationToken,
+    "User-Agent": userAgent,
+  }
+
+  const request = new Request(url, { method: "DELETE", headers })
+
+  // RN's Android OkHttp client has no request timeout, so a stalled connection
+  // would hang this request forever — and sign-out awaits it before clearing
+  // storage, trapping the user signed in. Abort after a few seconds instead.
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 5000)
+
+  try {
+    await fetch(request, { signal: controller.signal })
+    await AsyncStorage.removeItem(PUSH_NOTIFICATION_TOKEN)
+  } catch (error) {
+    if (__DEV__) {
+      console.warn(`error`, error)
+    } else {
+      captureMessage(`Error deleting push notification token: ${error}`, "error")
+    }
+    return false
+  } finally {
+    clearTimeout(timeout)
+  }
+
+  if (__DEV__) {
+    console.log(`Push Token ${token} deleted!`)
+  }
+
+  return true
 }

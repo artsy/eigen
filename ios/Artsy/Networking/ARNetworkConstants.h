@@ -35,7 +35,6 @@ extern NSString *const ARProfileInformationURLFormat;
 extern NSString *const ARNewArtistSearchURL;
 
 extern NSString *const ARNewDeviceURL;
-extern NSString *const ARDeleteDeviceURL;
 
 extern NSString *const ARSystemTimeURL;
 

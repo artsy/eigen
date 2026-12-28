@@ -65,7 +65,6 @@
 #pragma mark - Misc Site
 
 + (NSURLRequest *)newSetDeviceAPNTokenRequest:(NSString *)token forDevice:(NSString *)device;
-+ (NSURLRequest *)newDeleteDeviceRequest:(NSString *)token;
 + (NSURLRequest *)newSystemTimeRequest;
 
 #pragma mark - Pages

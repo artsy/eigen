@@ -38,7 +38,6 @@ NSString *const ARNewArtistSearchURL = @"/api/v1/match/artists";
 NSString *const ARNotificationsURL = @"/api/v1/me/notifications";
 
 NSString *const ARNewDeviceURL = @"/api/v1/device";
-NSString *const ARDeleteDeviceURL = @"/api/v1/device/%@";
 
 NSString *const ARSystemTimeURL = @"/api/v1/system/time";
 
