@@ -80,8 +80,8 @@ describe("reportPushPermissionStatus", () => {
 
     expect(mockPostEventToProviders).toHaveBeenCalledWith({
       action: "pushPermissionStatusChanged",
-      from: PushAuthorizationStatus.NotDetermined,
-      to: PushAuthorizationStatus.Authorized,
+      previous_status: PushAuthorizationStatus.NotDetermined,
+      status: PushAuthorizationStatus.Authorized,
     })
     expect(storedStatus()).toBe(PushAuthorizationStatus.Authorized)
   })
@@ -94,8 +94,8 @@ describe("reportPushPermissionStatus", () => {
 
     expect(mockPostEventToProviders).toHaveBeenCalledWith({
       action: "pushPermissionStatusChanged",
-      from: PushAuthorizationStatus.Denied,
-      to: PushAuthorizationStatus.Authorized,
+      previous_status: PushAuthorizationStatus.Denied,
+      status: PushAuthorizationStatus.Authorized,
     })
     expect(storedStatus()).toBe(PushAuthorizationStatus.Authorized)
   })
@@ -108,8 +108,8 @@ describe("reportPushPermissionStatus", () => {
 
     expect(mockPostEventToProviders).toHaveBeenCalledWith({
       action: "pushPermissionStatusChanged",
-      from: PushAuthorizationStatus.Authorized,
-      to: PushAuthorizationStatus.Denied,
+      previous_status: PushAuthorizationStatus.Authorized,
+      status: PushAuthorizationStatus.Denied,
     })
     expect(storedStatus()).toBe(PushAuthorizationStatus.Denied)
   })

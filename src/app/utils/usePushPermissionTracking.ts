@@ -34,8 +34,8 @@ export const reportPushPermissionStatus = async () => {
     // TODO: type as ActionType.pushPermissionStatusChanged once @artsy/cohesion ships it.
     postEventToProviders({
       action: "pushPermissionStatusChanged",
-      from: lastStatus,
-      to: status,
+      previous_status: lastStatus,
+      status,
     })
   }
   GlobalStore.actions.artsyPrefs.pushPromptLogic.setLastPushNotificationPermissionStatus(status)
