@@ -1575,13 +1575,16 @@ describe("AuthModel", () => {
         order.push("clear")
       })
 
-      await GlobalStore.actions.auth.signOut()
+      try {
+        await GlobalStore.actions.auth.signOut()
 
-      expect(deleteTokenSpy).toHaveBeenCalledTimes(1)
-      expect(order).toEqual(["deleteToken", "clear"])
-
-      deleteTokenSpy.mockRestore()
-      clearStorageSpy.mockRestore()
+        expect(deleteTokenSpy).toHaveBeenCalledTimes(1)
+        expect(order).toEqual(["deleteToken", "clear"])
+      } finally {
+        // Restore even if an assertion fails, so the AsyncStorage.clear spy can't leak.
+        deleteTokenSpy.mockRestore()
+        clearStorageSpy.mockRestore()
+      }
     })
 
     it("clears user access token", async () => {

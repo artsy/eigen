@@ -160,7 +160,9 @@ export const deleteToken = async () => {
     if (!response.ok) {
       if (__DEV__) {
         console.warn(`Push Token ${token} was NOT deleted`, response.status)
-      } else {
+      } else if (response.status !== 401 && response.status !== 403) {
+        // Sign-out on a dead session (expired token, account deletion) makes this
+        // 401/403 by design — a known gap, not worth Sentry error noise.
         captureMessage(`Error deleting push notification token: ${response.status}`, "error")
       }
       return false

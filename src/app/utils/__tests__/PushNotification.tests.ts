@@ -310,8 +310,9 @@ describe("PushNotification", () => {
 
     it("falls back to the natively-stored token on iOS when storage is empty", async () => {
       Platform.OS = "ios"
-      // Nothing in AsyncStorage, but the device registered natively.
-      ;(LegacyNativeModules.ArtsyNativeModule.getPushToken as jest.Mock).mockResolvedValue(
+      // Nothing in AsyncStorage, but the device registered natively. Once-only so the
+      // resolved value doesn't leak into later iOS tests (clearAllMocks keeps implementations).
+      ;(LegacyNativeModules.ArtsyNativeModule.getPushToken as jest.Mock).mockResolvedValueOnce(
         "native-token"
       )
       mockFetch.mockResolvedValue({ ok: true })
