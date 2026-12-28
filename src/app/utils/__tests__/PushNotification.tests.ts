@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage"
+import { LegacyNativeModules } from "app/NativeModules/LegacyNativeModules"
 import { getCurrentEmissionState, unsafe__getEnvironment } from "app/store/GlobalStore"
 import { deleteToken, saveToken, PUSH_NOTIFICATION_TOKEN } from "app/utils/PushNotification"
 import { Platform } from "react-native"
@@ -232,7 +233,7 @@ describe("PushNotification", () => {
 
     it("deletes the stored token from the server and clears it locally", async () => {
       await AsyncStorage.setItem(PUSH_NOTIFICATION_TOKEN, "stored-token")
-      mockFetch.mockResolvedValue({})
+      mockFetch.mockResolvedValue({ ok: true })
 
       const result = await deleteToken()
 
@@ -254,7 +255,7 @@ describe("PushNotification", () => {
 
     it("url-encodes the token in the path", async () => {
       await AsyncStorage.setItem(PUSH_NOTIFICATION_TOKEN, "token/with+special")
-      mockFetch.mockResolvedValue({})
+      mockFetch.mockResolvedValue({ ok: true })
 
       await deleteToken()
 
@@ -294,6 +295,35 @@ describe("PushNotification", () => {
 
       expect(result).toBe(false)
       expect(await AsyncStorage.getItem(PUSH_NOTIFICATION_TOKEN)).toBe("stored-token")
+    })
+
+    it("returns false and keeps the token on a non-2xx response", async () => {
+      await AsyncStorage.setItem(PUSH_NOTIFICATION_TOKEN, "stored-token")
+      mockFetch.mockResolvedValue({ ok: false, status: 500 })
+
+      const result = await deleteToken()
+
+      expect(result).toBe(false)
+      expect(await AsyncStorage.getItem(PUSH_NOTIFICATION_TOKEN)).toBe("stored-token")
+    })
+
+    it("falls back to the natively-stored token on iOS when storage is empty", async () => {
+      Platform.OS = "ios"
+      // Nothing in AsyncStorage, but the device registered natively.
+      ;(LegacyNativeModules.ArtsyNativeModule.getPushToken as jest.Mock).mockResolvedValue(
+        "native-token"
+      )
+      mockFetch.mockResolvedValue({ ok: true })
+
+      const result = await deleteToken()
+
+      expect(result).toBe(true)
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          url: "https://api.artsy.net/api/v1/device/native-token",
+        }),
+        expect.anything()
+      )
     })
 
     it("aborts a stalled request after the timeout so sign-out can proceed", async () => {
