@@ -23,7 +23,6 @@ import {
 // eslint-disable-next-line no-restricted-imports
 import { GoBackProps, goBack, navigate, navigationEvents } from "app/system/navigation/navigate"
 import { extractNodes } from "app/utils/extractNodes"
-import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { ProvidePlaceholderContext } from "app/utils/placeholders"
 import { RefreshEvents, SAVED_ALERT_REFRESH_KEY } from "app/utils/refreshHelpers"
 import { ProvideScreenTracking, Schema } from "app/utils/track"
@@ -59,7 +58,6 @@ const SORT_OPTIONS: SortOption[] = [
 export const SavedSearchesList: React.FC<SavedSearchesListProps> = (props) => {
   const { me, fetchingMore, refreshMode, onRefresh, onLoadMore, onAlertPress } = props
   const { space } = useTheme()
-  const enableTapToShowBottomSheet = useFeatureFlag("AREnableAlertBottomSheet")
   const [items, setItems] = useState(
     extractNodes(me.alertsConnection).map((node) => ({ ...node, isSwipingActive: false }))
   )
@@ -111,17 +109,13 @@ export const SavedSearchesList: React.FC<SavedSearchesListProps> = (props) => {
             alert={item}
             isSwipingActive={item.isSwipingActive}
             onPress={(alert) => {
-              if (!!enableTapToShowBottomSheet) {
-                const artworksCount = alert.artworksConnection?.counts?.total ?? 0
+              const artworksCount = alert.artworksConnection?.counts?.total ?? 0
 
-                onAlertPress({
-                  id: alert.internalID,
-                  title: alert.title,
-                  artworksCount: artworksCount,
-                })
-              } else {
-                navigate(`favorites/alerts/${alert.internalID}/edit`)
-              }
+              onAlertPress({
+                id: alert.internalID,
+                title: alert.title,
+                artworksCount: artworksCount,
+              })
             }}
             onDelete={(id) => {
               // remove item from the list
@@ -154,7 +148,6 @@ export const SavedSearchesList: React.FC<SavedSearchesListProps> = (props) => {
 export const SavedSearchesListWrapper: React.FC<SavedSearchListWrapperProps> = (props) => {
   const { relay } = props
 
-  const enableTapToShowBottomSheet = useFeatureFlag("AREnableAlertBottomSheet")
   const [modalVisible, setModalVisible] = useState(false)
   const [selectedAlert, setSelectedAlert] = useState<BottomSheetAlert | null>(null)
   const [selectedSortValue, setSelectedSortValue] = useState("ENABLED_AT_DESC")
@@ -339,7 +332,7 @@ export const SavedSearchesListWrapper: React.FC<SavedSearchListWrapperProps> = (
             onModalFinishedClosing={handleSortByModalClosed}
           />
 
-          {!!enableTapToShowBottomSheet && !!selectedAlert && (
+          {!!selectedAlert && (
             <AlertBottomSheet
               alert={selectedAlert}
               onDismiss={() => {

@@ -1,7 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react-native"
 import { SavedSearchesListTestsQuery } from "__generated__/SavedSearchesListTestsQuery.graphql"
 import { SavedSearchesListPaginationContainer as SavedSearchesList } from "app/Scenes/SavedSearchAlertsList/Components/SavedSearchesList"
-import { __globalStoreTestUtils__ } from "app/store/GlobalStore"
 import { flushPromiseQueue } from "app/utils/tests/flushPromiseQueue"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
 import { Alert } from "react-native"
@@ -127,8 +126,6 @@ describe("SavedSearches", () => {
 
   describe("tapping on an alert", () => {
     it("opens the bottom sheet", async () => {
-      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableAlertBottomSheet: true })
-
       await renderWithRelay({
         Me: () => ({
           alertsConnection: {
