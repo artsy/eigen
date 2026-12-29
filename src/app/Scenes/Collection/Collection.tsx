@@ -20,7 +20,6 @@ import { CollectionOverview } from "app/Scenes/Collection/CollectionOverview"
 import { CollectionArtworksFragmentContainer as CollectionArtworks } from "app/Scenes/Collection/Screens/CollectionArtworks"
 import { CollectionHeader } from "app/Scenes/Collection/Screens/CollectionHeader"
 import { goBack } from "app/system/navigation/navigate"
-import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { PlaceholderGrid } from "app/utils/placeholderGrid"
 import { ProvideScreenTracking, Schema } from "app/utils/track"
 import { isEmpty } from "lodash"
@@ -147,14 +146,12 @@ export const CollectionScreen: React.FC<CollectionScreenProps> = ({ collectionID
 
 const CollectionPlaceholder: React.FC = () => {
   const { width } = useScreenDimensions()
-  const shouldHideHeaderImage = useFeatureFlag("AREnableCollectionsWithoutHeaderImage")
 
   return (
     <Screen>
       <Screen.Header onBack={goBack} rightElements={<ShareIcon width={23} height={23} />} />
       <Screen.Body fullwidth>
         <Skeleton>
-          {!shouldHideHeaderImage && <SkeletonBox width={width} height={250} />}
           <Spacer y={2} />
           <Flex px={2}>
             <SkeletonText variant="lg">Collection Name</SkeletonText>

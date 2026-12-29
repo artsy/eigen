@@ -102,11 +102,6 @@ export const features = {
     readyForRelease: true,
     echoFlagKey: "AREnableAlertBottomSheet",
   },
-  AREnableCollectionsWithoutHeaderImage: {
-    description: "Remove the header image from collections",
-    readyForRelease: true,
-    echoFlagKey: "AREnableCollectionsWithoutHeaderImage",
-  },
   AREnablePaymentFailureBanner: {
     description: "Enable payment failure banner",
     readyForRelease: true,
