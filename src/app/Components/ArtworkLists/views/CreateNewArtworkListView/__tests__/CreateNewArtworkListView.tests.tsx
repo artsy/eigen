@@ -221,11 +221,7 @@ describe("CreateNewArtworkListView", () => {
       expect(screen.getByText("New list")).toBeOnTheScreen()
     })
 
-    it("default state with AREnableArtworkListOfferability ff on", async () => {
-      __globalStoreTestUtils__?.injectFeatureFlags({
-        AREnableArtworkListOfferability: true,
-      })
-
+    it("default state with the share list option", async () => {
       await renderWithRelay()
 
       expect(screen.getByText("New list")).toBeOnTheScreen()

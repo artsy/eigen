@@ -10,7 +10,6 @@ import { ArtworkListEntity, ArtworkListMode } from "app/Components/ArtworkLists/
 import { useCreateNewArtworkList } from "app/Components/ArtworkLists/views/CreateNewArtworkListView/useCreateNewArtworkList"
 import { ArtworkListsViewName } from "app/Components/ArtworkLists/views/constants"
 import { useAnalyticsContext } from "app/system/analytics/AnalyticsContext"
-import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { FormikHelpers } from "formik"
 import { useTracking } from "react-tracking"
 
@@ -24,7 +23,6 @@ export const CreateNewArtworkListForm: React.FC = () => {
   const analytics = useAnalyticsContext()
   const { trackEvent } = useTracking()
   const [commitMutation] = useCreateNewArtworkList()
-  const AREnableArtworkListOfferability = useFeatureFlag("AREnableArtworkListOfferability")
 
   const setRecentlyAddedArtworkList = (artworkList: ArtworkListEntity) => {
     _setRecentlyAddedArtworkList({
@@ -64,10 +62,7 @@ export const CreateNewArtworkListForm: React.FC = () => {
       variables: {
         input: {
           name: values.name,
-          // add shareableWithPartners to the input only if the feature flag is enabled
-          ...(AREnableArtworkListOfferability
-            ? { shareableWithPartners: values.shareableWithPartners }
-            : {}),
+          shareableWithPartners: values.shareableWithPartners,
         },
       },
       onCompleted: (data) => {

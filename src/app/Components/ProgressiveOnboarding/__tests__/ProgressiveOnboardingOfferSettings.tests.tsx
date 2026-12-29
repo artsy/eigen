@@ -62,7 +62,6 @@ describe("ProgressiveOnboardingOfferSettings", () => {
     __globalStoreTestUtils__?.injectState({
       progressiveOnboarding: { sessionState: { isReady: true } },
     })
-    __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtworkListOfferability: true })
     await wrapper()
 
     expect(screen.getByText("Popover")).toBeOnTheScreen()
@@ -72,7 +71,6 @@ describe("ProgressiveOnboardingOfferSettings", () => {
     __globalStoreTestUtils__?.injectState({
       progressiveOnboarding: { sessionState: { isReady: true } },
     })
-    __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtworkListOfferability: true })
     await wrapper()
 
     await fireEvent.press(screen.getByText("Popover"))

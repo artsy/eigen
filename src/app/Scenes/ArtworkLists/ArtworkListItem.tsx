@@ -6,7 +6,6 @@ import { StackedImageLayout } from "app/Scenes/ArtworkLists/StackedImageLayout"
 import { useArtworkListsColCount } from "app/Scenes/ArtworkLists/useArtworkListsColCount"
 import { useFavoritesTracking } from "app/Scenes/Favorites/useFavoritesTracking"
 import { RouterLink } from "app/system/navigation/RouterLink"
-import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { graphql, useFragment } from "react-relay"
 
 interface ArtworkListItemProps {
@@ -24,7 +23,6 @@ export const ArtworkListItem: React.FC<ArtworkListItemProps> = ({ artworkList, i
   const allOffsets = offset * (numColumns + 1)
   const containerWidth = screen.width - allOffsets
   const itemWidth = containerWidth / numColumns
-  const isArtworkListOfferabilityEnabled = useFeatureFlag("AREnableArtworkListOfferability")
 
   const item = useFragment(artworkListItemFragment, artworkList)
   const imageURLs = (item.representativeArtworks ?? []).map(
@@ -67,9 +65,7 @@ export const ArtworkListItem: React.FC<ArtworkListItemProps> = ({ artworkList, i
               </Text>
             </Flex>
 
-            {!item.shareableWithPartners && !!isArtworkListOfferabilityEnabled && (
-              <HideIcon ml={0.5} fill="mono100" />
-            )}
+            {!item.shareableWithPartners && <HideIcon ml={0.5} fill="mono100" />}
           </Flex>
           <Text variant="xs" color="mono60" numberOfLines={1}>
             {artworksCountText}

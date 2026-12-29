@@ -202,10 +202,6 @@ describe("ArtworkList", () => {
   })
 
   describe("Artwork list shareability with partners", () => {
-    beforeEach(() => {
-      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtworkListOfferability: true })
-    })
-
     it("should display the HideIcon if not shareable with partners", async () => {
       const { mockResolveLastOperation } = await renderWithRelay()
 

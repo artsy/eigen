@@ -44,10 +44,6 @@ describe("ArtworkListEmptyState", () => {
   })
 
   describe("Shareability with partners", () => {
-    beforeEach(() => {
-      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtworkListOfferability: true })
-    })
-
     it("renderes the HideIcon if not shareable with partners", async () => {
       await renderWithRelay({
         Me: () => ({ artworkList: { default: false, shareableWithPartners: false } }),

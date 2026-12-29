@@ -4,7 +4,6 @@ import { useIsFocused } from "@react-navigation/native"
 import { OnboardingPopover } from "app/Components/ProgressiveOnboarding/OnboardingPopover"
 import { GlobalStore } from "app/store/GlobalStore"
 import { PROGRESSIVE_ONBOARDING_OFFER_SETTINGS } from "app/store/ProgressiveOnboardingModel"
-import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 
 export const ProgressiveOnboardingOfferSettings: React.FC<React.PropsWithChildren> = ({
   children,
@@ -14,17 +13,11 @@ export const ProgressiveOnboardingOfferSettings: React.FC<React.PropsWithChildre
     sessionState: { isReady },
   } = GlobalStore.useAppState((state) => state.progressiveOnboarding)
   const isFocused = useIsFocused()
-  const isArtworkListOfferabilityEnabled = useFeatureFlag("AREnableArtworkListOfferability")
 
   return (
     <OnboardingPopover
       id={PROGRESSIVE_ONBOARDING_OFFER_SETTINGS}
-      when={
-        !!isArtworkListOfferabilityEnabled &&
-        !!isReady &&
-        !!isDismissed("signal-interest").status &&
-        isFocused
-      }
+      when={!!isReady && !!isDismissed("signal-interest").status && isFocused}
       delay={500}
       placement="top"
       title={

@@ -337,10 +337,6 @@ describe("ArtworkListsProvider", () => {
       return renderWithRelay(mockResolvers)
     }
 
-    beforeEach(() => {
-      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableArtworkListOfferability: true })
-    })
-
     it("should not be displayed by default", async () => {
       await renderOfferSettings({}, { artwork: null, artworkListOfferSettingsViewVisible: false })
 
