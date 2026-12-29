@@ -97,11 +97,6 @@ export const features = {
     echoFlagKey: "AREnableArtworkListOfferability",
   },
 
-  AREnableAlertBottomSheet: {
-    description: "Enable tapping on alerts to show bottom sheet",
-    readyForRelease: true,
-    echoFlagKey: "AREnableAlertBottomSheet",
-  },
   AREnableCollectionsWithoutHeaderImage: {
     description: "Remove the header image from collections",
     readyForRelease: true,
