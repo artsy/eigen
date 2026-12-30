@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage"
+import messaging from "@react-native-firebase/messaging"
 import { captureMessage } from "@sentry/react-native"
 import { LegacyNativeModules } from "app/NativeModules/LegacyNativeModules"
 import { getCurrentEmissionState, unsafe__getEnvironment } from "app/store/GlobalStore"
@@ -98,13 +99,27 @@ export const saveToken = async (token: string) => {
 
 export const deleteToken = async () => {
   try {
-    let token = await AsyncStorage.getItem(PUSH_NOTIFICATION_TOKEN)
-
-    if (!token && Platform.OS === "ios") {
-      token = await LegacyNativeModules.ArtsyNativeModule.getPushToken()
+    let token: string | null
+    if (Platform.OS === "android") {
+      // The live FCM token is authoritative; AsyncStorage is cleared on sign-out and goes
+      // stale across reinstalls/token refreshes, which left devices undeleted in Gravity.
+      token = await messaging()
+        .getToken()
+        .catch(() => null)
+      if (!token) {
+        token = await AsyncStorage.getItem(PUSH_NOTIFICATION_TOKEN)
+      }
+    } else {
+      token = await AsyncStorage.getItem(PUSH_NOTIFICATION_TOKEN)
+      if (!token) {
+        token = await LegacyNativeModules.ArtsyNativeModule.getPushToken()
+      }
     }
 
     if (!token) {
+      if (__DEV__) {
+        console.warn("Cannot delete push token: no token found")
+      }
       return true
     }
 
