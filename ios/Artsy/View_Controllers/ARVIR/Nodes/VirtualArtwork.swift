@@ -10,6 +10,12 @@ class VirtualArtwork: SCNNode {
     // Drop the shadow slightly down the wall (+Z) so it reads as cast by overhead light.
     private static let shadowDrop: CGFloat = 0.005
 
+    // Visible canvas edges: neutral off-white, matte PBR so they shade in the same light as the
+    // face. Deliberately a neutral "invented" edge rather than guessing (and misrepresenting) the
+    // work's real edge color.
+    private static let edgeColor = UIColor(white: 0.9, alpha: 1.0)
+    private static let edgeRoughness: CGFloat = 0.9
+
     init(config: ARAugmentedRealityConfig) {
         super.init()
         self.geometry = VirtualArtwork.box(withConfig: config)
@@ -68,7 +74,14 @@ class VirtualArtwork: SCNNode {
 
         let lengthMeters = convertInchesToMeters(config.depth)
 
-        // Sides / Back
+        let edgeMaterial = SCNMaterial()
+        edgeMaterial.diffuse.contents = edgeColor
+        edgeMaterial.locksAmbientWithDiffuse = true
+        edgeMaterial.lightingModel = .physicallyBased
+        edgeMaterial.metalness.contents = 0.0
+        edgeMaterial.roughness.contents = edgeRoughness
+
+        // Back face sits flush against the wall and is never seen; leave it black.
         let blackMaterial = coloredMaterial(withColor: .black)
 
         // Front
@@ -82,7 +95,7 @@ class VirtualArtwork: SCNNode {
          A bit confusing but SCNBox assumes an orientation similar to a box on the ground and for our placement code we want an orientation similar to an artwork placed on a wall, therefore we switch length and height
          **/
         let box = SCNBox(width: widthMeters, height: lengthMeters, length: heightMeters, chamferRadius: 0.0);
-        box.materials =  [blackMaterial, blackMaterial, blackMaterial, blackMaterial, imageMaterial, blackMaterial]
+        box.materials =  [edgeMaterial, edgeMaterial, edgeMaterial, edgeMaterial, imageMaterial, blackMaterial]
         box.name = "Artwork"
         return box
     }
