@@ -88,7 +88,13 @@ class ARAugmentedWallBasedVIRViewController: UIViewController {
 
         // Allow screen to be dimmed again
         UIApplication.shared.isIdleTimerDisabled = false
+        artwork?.stopTrackedRaycast()
         sceneView.session.pause()
+    }
+
+    deinit {
+        artwork?.stopTrackedRaycast()
+        sceneView?.session.pause()
     }
 
 
@@ -158,8 +164,8 @@ class ARAugmentedWallBasedVIRViewController: UIViewController {
             artwork.simdWorldTransform = initialResult.worldTransform
         }
 
-        return self.sceneView.session.trackedRaycast(query) { (results) in
-            self.setVirtualArtwork3DPosition(results, with: artwork)
+        return self.sceneView.session.trackedRaycast(query) { [weak self] (results) in
+            self?.setVirtualArtwork3DPosition(results, with: artwork)
         }
     }
 
