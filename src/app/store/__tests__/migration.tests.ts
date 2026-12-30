@@ -1422,4 +1422,24 @@ describe("App version Versions.AddInfiniteDiscoveryModel", () => {
       expect(migratedState.lastSavedList.lastSavedList).toBeNull()
     })
   })
+
+  describe("App version Versions.AddLastPushNotificationPermissionStatus", () => {
+    const migrationToTest = Versions.AddLastPushNotificationPermissionStatus
+
+    it("seeds the last push permission status as null", () => {
+      const previousState = migrate({
+        state: { version: 0 },
+        toVersion: migrationToTest - 1,
+      }) as any
+
+      const migratedState = migrate({
+        state: previousState,
+        toVersion: migrationToTest,
+      }) as any
+
+      expect(
+        migratedState.artsyPrefs.pushPromptLogic.lastPushNotificationPermissionStatus
+      ).toBeNull()
+    })
+  })
 })
