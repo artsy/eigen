@@ -216,6 +216,13 @@ describe("reportPushPermissionStatus", () => {
       status: PushPermissionStatus.denied,
     })
     expect(storedStatus()).toBe(PushAuthorizationStatus.Denied)
+
+    // A second foreground with the same denial must not remap the stored Denied baseline
+    // back to notDetermined, which would fire a spurious denied -> notDetermined event.
+    await reportPushPermissionStatus()
+
+    expect(mockPostEventToProviders).toHaveBeenCalledTimes(1)
+    expect(storedStatus()).toBe(PushAuthorizationStatus.Denied)
   })
 
   it("does not remap a denial on iOS", async () => {
