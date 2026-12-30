@@ -1,10 +1,12 @@
 import { appleAuth } from "@invertase/react-native-apple-authentication"
 import CookieManager from "@preeternal/react-native-cookie-manager"
+import AsyncStorage from "@react-native-async-storage/async-storage"
 import { GoogleSignin } from "@react-native-google-signin/google-signin"
 import * as Sentry from "@sentry/react-native"
 import { LegacyNativeModules } from "app/NativeModules/LegacyNativeModules"
 import { AuthError } from "app/store/AuthError"
 import { __globalStoreTestUtils__, GlobalStore } from "app/store/GlobalStore"
+import * as PushNotification from "app/utils/PushNotification"
 import { mockPostEventToProviders } from "app/utils/tests/globallyMockedStuff"
 import { jwtDecode } from "jwt-decode"
 import { Platform } from "react-native"
@@ -1556,6 +1558,33 @@ describe("AuthModel", () => {
       expect(LegacyNativeModules.ArtsyNativeModule.clearUserData).not.toHaveBeenCalled()
       await GlobalStore.actions.auth.signOut()
       expect(LegacyNativeModules.ArtsyNativeModule.clearUserData).toHaveBeenCalledTimes(1)
+    })
+
+    it("deletes the push token before clearing storage", async () => {
+      Platform.OS = "ios"
+      // The token must be deleted while credentials/storage still exist, so this
+      // guards against anyone reordering the delete after AsyncStorage.clear().
+      const order: string[] = []
+      const deleteTokenSpy = jest
+        .spyOn(PushNotification, "deleteToken")
+        .mockImplementation(async () => {
+          order.push("deleteToken")
+          return true
+        })
+      const clearStorageSpy = jest.spyOn(AsyncStorage, "clear").mockImplementation(async () => {
+        order.push("clear")
+      })
+
+      try {
+        await GlobalStore.actions.auth.signOut()
+
+        expect(deleteTokenSpy).toHaveBeenCalledTimes(1)
+        expect(order).toEqual(["deleteToken", "clear"])
+      } finally {
+        // Restore even if an assertion fails, so the AsyncStorage.clear spy can't leak.
+        deleteTokenSpy.mockRestore()
+        clearStorageSpy.mockRestore()
+      }
     })
 
     it("clears user access token", async () => {

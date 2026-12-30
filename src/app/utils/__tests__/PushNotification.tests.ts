@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage"
+import { LegacyNativeModules } from "app/NativeModules/LegacyNativeModules"
 import { getCurrentEmissionState, unsafe__getEnvironment } from "app/store/GlobalStore"
-import { saveToken } from "app/utils/PushNotification"
+import { deleteToken, saveToken, PUSH_NOTIFICATION_TOKEN } from "app/utils/PushNotification"
 import { Platform } from "react-native"
 import DeviceInfo from "react-native-device-info"
 
@@ -222,6 +223,133 @@ describe("PushNotification", () => {
       expect(mockFetch).not.toHaveBeenCalled()
 
       expect(result).toBe(true)
+    })
+  })
+
+  describe("deleteToken", () => {
+    afterEach(async () => {
+      jest.useRealTimers()
+      await AsyncStorage.clear()
+    })
+
+    it("deletes the stored token from the server and clears it locally", async () => {
+      await AsyncStorage.setItem(PUSH_NOTIFICATION_TOKEN, "stored-token")
+      mockFetch.mockResolvedValue({ ok: true })
+
+      const result = await deleteToken()
+
+      expect(result).toBe(true)
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          url: "https://api.artsy.net/api/v1/device/stored-token",
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+            "X-ACCESS-TOKEN": "mock-auth-token",
+            "User-Agent": "mock-user-agent",
+          },
+        }),
+        expect.objectContaining({ signal: expect.anything() })
+      )
+      expect(await AsyncStorage.getItem(PUSH_NOTIFICATION_TOKEN)).toBeNull()
+    })
+
+    it("url-encodes the token in the path", async () => {
+      await AsyncStorage.setItem(PUSH_NOTIFICATION_TOKEN, "token/with+special")
+      mockFetch.mockResolvedValue({ ok: true })
+
+      await deleteToken()
+
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          url: "https://api.artsy.net/api/v1/device/token%2Fwith%2Bspecial",
+        }),
+        expect.anything()
+      )
+    })
+
+    it("does nothing when there is no stored token", async () => {
+      const result = await deleteToken()
+
+      expect(result).toBe(true)
+      expect(mockFetch).not.toHaveBeenCalled()
+    })
+
+    it("does not call the server when there is no authentication token", async () => {
+      await AsyncStorage.setItem(PUSH_NOTIFICATION_TOKEN, "stored-token")
+      mockGetCurrentEmissionState.mockReturnValue({
+        authenticationToken: "",
+        userAgent: "mock-user-agent",
+      })
+
+      const result = await deleteToken()
+
+      expect(result).toBe(false)
+      expect(mockFetch).not.toHaveBeenCalled()
+    })
+
+    it("returns false and keeps the token on network error", async () => {
+      await AsyncStorage.setItem(PUSH_NOTIFICATION_TOKEN, "stored-token")
+      mockFetch.mockRejectedValue(new Error("Network error"))
+
+      const result = await deleteToken()
+
+      expect(result).toBe(false)
+      expect(await AsyncStorage.getItem(PUSH_NOTIFICATION_TOKEN)).toBe("stored-token")
+    })
+
+    it("returns false and keeps the token on a non-2xx response", async () => {
+      await AsyncStorage.setItem(PUSH_NOTIFICATION_TOKEN, "stored-token")
+      mockFetch.mockResolvedValue({ ok: false, status: 500 })
+
+      const result = await deleteToken()
+
+      expect(result).toBe(false)
+      expect(await AsyncStorage.getItem(PUSH_NOTIFICATION_TOKEN)).toBe("stored-token")
+    })
+
+    it("falls back to the natively-stored token on iOS when storage is empty", async () => {
+      Platform.OS = "ios"
+      // Nothing in AsyncStorage, but the device registered natively. Once-only so the
+      // resolved value doesn't leak into later iOS tests (clearAllMocks keeps implementations).
+      ;(LegacyNativeModules.ArtsyNativeModule.getPushToken as jest.Mock).mockResolvedValueOnce(
+        "native-token"
+      )
+      mockFetch.mockResolvedValue({ ok: true })
+
+      const result = await deleteToken()
+
+      expect(result).toBe(true)
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          url: "https://api.artsy.net/api/v1/device/native-token",
+        }),
+        expect.anything()
+      )
+    })
+
+    it("aborts a stalled request after the timeout so sign-out can proceed", async () => {
+      jest.useFakeTimers()
+      await AsyncStorage.setItem(PUSH_NOTIFICATION_TOKEN, "stored-token")
+
+      // A connection that never settles until it's aborted.
+      mockFetch.mockImplementation(
+        (_request: Request, init: { signal: AbortSignal }) =>
+          new Promise((_resolve, reject) => {
+            init.signal.addEventListener("abort", () => reject(new Error("Aborted")))
+          })
+      )
+
+      const resultPromise = deleteToken()
+
+      // Advance to the abort timeout; the async variant also flushes the pre-fetch
+      // awaits, so it doesn't depend on a fixed number of microtask ticks.
+      await jest.advanceTimersByTimeAsync(5000)
+
+      const result = await resultPromise
+
+      expect(result).toBe(false)
+      expect(await AsyncStorage.getItem(PUSH_NOTIFICATION_TOKEN)).toBe("stored-token")
     })
   })
 })

@@ -5,8 +5,6 @@
 #import "ARFileUtils.h"
 #import "User.h"
 #import "ARUserManager.h"
-#import "ArtsyAPI+Private.h"
-#import "ArtsyAPI+DeviceTokens.h"
 #import "ARAppConstants.h"
 #import "Artsy-Swift.h"
 
@@ -26,10 +24,8 @@ RCT_EXPORT_METHOD(updateAuthState:(NSString *) token
 
 RCT_EXPORT_METHOD(clearUserData:(RCTPromiseResolveBlock)completion reject:(RCTPromiseRejectBlock) _reject)
 {
-    [ArtsyAPI deleteAPNTokenForCurrentDeviceWithCompletion:^ {
-        [ARUserManager clearUserData];
-        completion(nil);
-    }];
+    [ARUserManager clearUserData];
+    completion(nil);
 }
 
 RCT_EXPORT_METHOD(getPushToken:(RCTPromiseResolveBlock)completion reject:(RCTPromiseRejectBlock) _reject)

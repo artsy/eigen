@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { captureMessage } from "@sentry/react-native"
+import { LegacyNativeModules } from "app/NativeModules/LegacyNativeModules"
 import { getCurrentEmissionState, unsafe__getEnvironment } from "app/store/GlobalStore"
 import { Platform } from "react-native"
 import DeviceInfo from "react-native-device-info"
@@ -95,6 +96,76 @@ export const saveToken = async (token: string) => {
   return true
 }
 
-module.exports = {
-  saveToken,
+export const deleteToken = async () => {
+  try {
+    let token = await AsyncStorage.getItem(PUSH_NOTIFICATION_TOKEN)
+
+    if (!token && Platform.OS === "ios") {
+      token = await LegacyNativeModules.ArtsyNativeModule.getPushToken()
+    }
+
+    if (!token) {
+      return true
+    }
+
+    const { authenticationToken, userAgent } = getCurrentEmissionState()
+
+    if (!authenticationToken) {
+      if (__DEV__) {
+        console.warn(`Cannot delete push token: No authentication token available`)
+      } else {
+        captureMessage(
+          `Error deleting push notification token: No authentication token available`,
+          "error"
+        )
+      }
+      return false
+    }
+
+    const environment = unsafe__getEnvironment()
+    const url = `${environment.gravityURL}/api/v1/device/${encodeURIComponent(token)}`
+
+    const headers = {
+      "Content-Type": "application/json",
+      "X-ACCESS-TOKEN": authenticationToken,
+      "User-Agent": userAgent,
+    }
+
+    const request = new Request(url, { method: "DELETE", headers })
+
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 5000)
+
+    let response
+    try {
+      response = await fetch(request, { signal: controller.signal })
+    } finally {
+      clearTimeout(timeout)
+    }
+
+    // fetch only rejects on network errors, so an HTTP error (401/404/500) lands here.
+    if (!response.ok) {
+      if (__DEV__) {
+        console.warn(`Push Token ${token} was NOT deleted`, response.status)
+      } else if (response.status !== 401 && response.status !== 403) {
+        captureMessage(`Error deleting push notification token: ${response.status}`, "error")
+      }
+      return false
+    }
+
+    await AsyncStorage.removeItem(PUSH_NOTIFICATION_TOKEN)
+
+    if (__DEV__) {
+      console.log(`Push Token ${token} deleted!`)
+    }
+
+    return true
+  } catch (error) {
+    if (__DEV__) {
+      console.warn(`error`, error)
+    } else {
+      captureMessage(`Error deleting push notification token: ${error}`, "warning")
+    }
+    return false
+  }
 }

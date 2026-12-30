@@ -8,6 +8,7 @@ import * as Sentry from "@sentry/react-native"
 import { LegacyNativeModules } from "app/NativeModules/LegacyNativeModules"
 import { clearNavState } from "app/system/navigation/useReloadedDevNavigationState"
 import { _globalCacheRef } from "app/system/relay/defaultEnvironment"
+import { deleteToken } from "app/utils/PushNotification"
 import { assertNever } from "app/utils/assertNever"
 import {
   handleClassicFacebookAuth,
@@ -1074,6 +1075,8 @@ export const getAuthModel = (): AuthModel => ({
     GlobalStore.actions.artsyPrefs.pushPromptLogic.setPushPermissionsRequestedThisSession(false)
     SiftReactNative.unsetUserId()
     SegmentTrackingProvider.identify?.(undefined, { is_temporary_user: 1 })
+
+    await deleteToken()
 
     await Promise.all([
       Platform.OS === "ios"

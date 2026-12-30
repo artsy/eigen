@@ -30,15 +30,14 @@ export const EnvironmentOptions: React.FC<{ onClose: () => void }> = ({ onClose 
       {
         text: "Log Out & Switch",
         style: "destructive",
-        onPress: () => {
+        onPress: async () => {
+          if (!!globalStoreInstance().getState().auth.userID) {
+            await GlobalStore.actions.auth.signOut()
+          }
           GlobalStore.actions.devicePrefs.environment.clearLocalOverrides()
           GlobalStore.actions.devicePrefs.environment.setEnv(newEnv)
           setShowCustomURLOptions(false)
           onClose()
-          // No need to sign out if the user is already logged out
-          if (!!globalStoreInstance().getState().auth.userID) {
-            GlobalStore.actions.auth.signOut()
-          }
           _globalCacheRef?.clear()
         },
       },
