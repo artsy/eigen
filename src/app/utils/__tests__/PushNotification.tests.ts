@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage"
+import messaging from "@react-native-firebase/messaging"
 import { LegacyNativeModules } from "app/NativeModules/LegacyNativeModules"
 import { getCurrentEmissionState, unsafe__getEnvironment } from "app/store/GlobalStore"
 import { deleteToken, saveToken, PUSH_NOTIFICATION_TOKEN } from "app/utils/PushNotification"
@@ -32,10 +33,14 @@ describe("PushNotification", () => {
   const mockGetDeviceNameSync = DeviceInfo.getDeviceNameSync as jest.Mock
   const mockGetBundleId = DeviceInfo.getBundleId as jest.Mock
   const mockFetch = fetch as jest.Mock
+  const mockGetToken = jest.fn()
 
   beforeEach(() => {
     jest.clearAllMocks()
     Platform.OS = "android"
+    ;(messaging as unknown as jest.Mock).mockReturnValue({ getToken: mockGetToken })
+    // Default: no live FCM token, so Android deletion falls back to AsyncStorage.
+    mockGetToken.mockResolvedValue(null)
 
     // Default mocks
     mockUnsafe__getEnvironment.mockReturnValue({
@@ -273,6 +278,56 @@ describe("PushNotification", () => {
 
       expect(result).toBe(true)
       expect(mockFetch).not.toHaveBeenCalled()
+    })
+
+    it("deletes the live FCM token on Android, ignoring a stale stored token", async () => {
+      await AsyncStorage.setItem(PUSH_NOTIFICATION_TOKEN, "stale-stored-token")
+      mockGetToken.mockResolvedValue("live-fcm-token")
+      mockFetch.mockResolvedValue({ ok: true })
+
+      await deleteToken()
+
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          url: "https://api.artsy.net/api/v1/device/live-fcm-token",
+        }),
+        expect.anything()
+      )
+    })
+
+    it("falls back to the stored token on Android when the FCM token read fails", async () => {
+      await AsyncStorage.setItem(PUSH_NOTIFICATION_TOKEN, "stored-token")
+      mockGetToken.mockRejectedValue(new Error("FCM unavailable"))
+      mockFetch.mockResolvedValue({ ok: true })
+
+      await deleteToken()
+
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          url: "https://api.artsy.net/api/v1/device/stored-token",
+        }),
+        expect.anything()
+      )
+    })
+
+    it("does not let a hanging FCM token read stall sign-out", async () => {
+      jest.useFakeTimers()
+      await AsyncStorage.setItem(PUSH_NOTIFICATION_TOKEN, "stored-token")
+      // getToken never settles (e.g. an offline registration request).
+      mockGetToken.mockReturnValue(new Promise(() => {}))
+      mockFetch.mockResolvedValue({ ok: true })
+
+      const resultPromise = deleteToken()
+      await jest.advanceTimersByTimeAsync(3000)
+      const result = await resultPromise
+
+      expect(result).toBe(true)
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          url: "https://api.artsy.net/api/v1/device/stored-token",
+        }),
+        expect.anything()
+      )
     })
 
     it("does not call the server when there is no authentication token", async () => {
