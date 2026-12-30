@@ -97,15 +97,37 @@ export const saveToken = async (token: string) => {
   return true
 }
 
+// getToken() returns the cached token immediately in the common case, but can fall back to an
+// FCM registration request with no timeout of its own. signOut awaits deleteToken before
+// clearing data, so bound the read to keep a slow/offline token fetch from stalling sign-out.
+const GET_TOKEN_TIMEOUT_MS = 3000
+
+const getLiveFCMToken = async (): Promise<string | null> => {
+  let timeout: ReturnType<typeof setTimeout> | undefined
+  const timedOut = new Promise<null>((resolve) => {
+    timeout = setTimeout(() => resolve(null), GET_TOKEN_TIMEOUT_MS)
+  })
+  try {
+    return await Promise.race([
+      messaging()
+        .getToken()
+        .catch(() => null),
+      timedOut,
+    ])
+  } finally {
+    if (timeout) {
+      clearTimeout(timeout)
+    }
+  }
+}
+
 export const deleteToken = async () => {
   try {
     let token: string | null
     if (Platform.OS === "android") {
       // The live FCM token is authoritative; AsyncStorage is cleared on sign-out and goes
       // stale across reinstalls/token refreshes, which left devices undeleted in Gravity.
-      token = await messaging()
-        .getToken()
-        .catch(() => null)
+      token = await getLiveFCMToken()
       if (!token) {
         token = await AsyncStorage.getItem(PUSH_NOTIFICATION_TOKEN)
       }

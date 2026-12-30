@@ -310,6 +310,26 @@ describe("PushNotification", () => {
       )
     })
 
+    it("does not let a hanging FCM token read stall sign-out", async () => {
+      jest.useFakeTimers()
+      await AsyncStorage.setItem(PUSH_NOTIFICATION_TOKEN, "stored-token")
+      // getToken never settles (e.g. an offline registration request).
+      mockGetToken.mockReturnValue(new Promise(() => {}))
+      mockFetch.mockResolvedValue({ ok: true })
+
+      const resultPromise = deleteToken()
+      await jest.advanceTimersByTimeAsync(3000)
+      const result = await resultPromise
+
+      expect(result).toBe(true)
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          url: "https://api.artsy.net/api/v1/device/stored-token",
+        }),
+        expect.anything()
+      )
+    })
+
     it("does not call the server when there is no authentication token", async () => {
       await AsyncStorage.setItem(PUSH_NOTIFICATION_TOKEN, "stored-token")
       mockGetCurrentEmissionState.mockReturnValue({
