@@ -30,18 +30,21 @@ export const reportPushPermissionStatus = async () => {
   }
 
   const settings = unsafe_getPushPromptSettings()
+  const lastStatus = settings?.lastPushNotificationPermissionStatus
 
   // On Android 13+ the OS reports DENIED before the POST_NOTIFICATIONS prompt has ever been
   // shown, so treat a pre-prompt denial as notDetermined — otherwise a first-time opt-in
-  // reads as denied -> authorized, the label reserved for re-enabling in Settings.
+  // reads as denied -> authorized, the label reserved for re-enabling in Settings. Skip once
+  // we've seen Authorized: a previously-granted user (Android <13, or upgraded) never hits the
+  // prompt, so pushNotificationSystemDialogSeen stays false, but turning notifications off is a
+  // real authorized -> denied, not a pre-prompt state.
   const status =
     Platform.OS === "android" &&
     rawStatus === PushAuthorizationStatus.Denied &&
+    lastStatus !== PushAuthorizationStatus.Authorized &&
     !settings?.pushNotificationSystemDialogSeen
       ? PushAuthorizationStatus.NotDetermined
       : rawStatus
-
-  const lastStatus = settings?.lastPushNotificationPermissionStatus
   // Unchanged since the last report — skip, so identify doesn't fire on every foreground.
   if (lastStatus === status) {
     return

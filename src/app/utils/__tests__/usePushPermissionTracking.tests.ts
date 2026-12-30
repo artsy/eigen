@@ -171,6 +171,67 @@ describe("reportPushPermissionStatus", () => {
       status: PushPermissionStatus.authorized,
     })
   })
+
+  it("reports denied on Android once the prompt has been seen", async () => {
+    Platform.OS = "android"
+    __globalStoreTestUtils__?.injectState({
+      artsyPrefs: {
+        pushPromptLogic: {
+          pushNotificationSystemDialogSeen: true,
+          lastPushNotificationPermissionStatus: PushAuthorizationStatus.NotDetermined,
+        },
+      },
+    })
+    mockStatus.mockResolvedValue(PushAuthorizationStatus.Denied)
+
+    await reportPushPermissionStatus()
+
+    expect(mockPostEventToProviders).toHaveBeenCalledWith({
+      action: ActionType.pushPermissionStatusChanged,
+      previous_status: PushPermissionStatus.notDetermined,
+      status: PushPermissionStatus.denied,
+    })
+    expect(storedStatus()).toBe(PushAuthorizationStatus.Denied)
+  })
+
+  it("reports denied on Android when the user was previously granted", async () => {
+    // Android <13 (or post-upgrade): granted by default, prompt never shown, so turning
+    // notifications off must stay a real authorized -> denied, not get remapped.
+    Platform.OS = "android"
+    __globalStoreTestUtils__?.injectState({
+      artsyPrefs: {
+        pushPromptLogic: {
+          pushNotificationSystemDialogSeen: false,
+          lastPushNotificationPermissionStatus: PushAuthorizationStatus.Authorized,
+        },
+      },
+    })
+    mockStatus.mockResolvedValue(PushAuthorizationStatus.Denied)
+
+    await reportPushPermissionStatus()
+
+    expect(mockPostEventToProviders).toHaveBeenCalledWith({
+      action: ActionType.pushPermissionStatusChanged,
+      previous_status: PushPermissionStatus.authorized,
+      status: PushPermissionStatus.denied,
+    })
+    expect(storedStatus()).toBe(PushAuthorizationStatus.Denied)
+  })
+
+  it("does not remap a denial on iOS", async () => {
+    Platform.OS = "ios"
+    injectLastStatus(PushAuthorizationStatus.NotDetermined)
+    mockStatus.mockResolvedValue(PushAuthorizationStatus.Denied)
+
+    await reportPushPermissionStatus()
+
+    expect(mockPostEventToProviders).toHaveBeenCalledWith({
+      action: ActionType.pushPermissionStatusChanged,
+      previous_status: PushPermissionStatus.notDetermined,
+      status: PushPermissionStatus.denied,
+    })
+    expect(storedStatus()).toBe(PushAuthorizationStatus.Denied)
+  })
 })
 
 describe("usePushPermissionTracking", () => {
