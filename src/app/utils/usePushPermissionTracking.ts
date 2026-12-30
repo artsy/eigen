@@ -1,3 +1,5 @@
+import { ActionType, PushPermissionStatus } from "@artsy/cohesion"
+import { PushPermissionStatusChanged } from "@artsy/cohesion/dist/Schema/Events/System"
 import { GlobalStore, unsafe_getPushPromptSettings } from "app/store/GlobalStore"
 import {
   PushAuthorizationStatus,
@@ -8,6 +10,12 @@ import { postEventToProviders } from "app/utils/track/providers"
 import useAppState from "app/utils/useAppState"
 import { useEffect } from "react"
 import { Platform } from "react-native"
+
+const COHESION_STATUS: Record<PushAuthorizationStatus, PushPermissionStatus> = {
+  [PushAuthorizationStatus.NotDetermined]: PushPermissionStatus.notDetermined,
+  [PushAuthorizationStatus.Authorized]: PushPermissionStatus.authorized,
+  [PushAuthorizationStatus.Denied]: PushPermissionStatus.denied,
+}
 
 // Reads the OS push permission on every launch/foreground and, only when it moves off the
 // last status we stored, refreshes the `has enabled notifications` identify trait and fires
@@ -44,12 +52,12 @@ export const reportPushPermissionStatus = async () => {
 
   // Skip the first observation of this install: a null baseline isn't a transition.
   if (lastStatus !== null && lastStatus !== undefined) {
-    // TODO: type as ActionType.pushPermissionStatusChanged once @artsy/cohesion ships it.
-    postEventToProviders({
-      action: "pushPermissionStatusChanged",
-      previous_status: lastStatus,
-      status,
-    })
+    const event: PushPermissionStatusChanged = {
+      action: ActionType.pushPermissionStatusChanged,
+      previous_status: COHESION_STATUS[lastStatus],
+      status: COHESION_STATUS[status],
+    }
+    postEventToProviders(event)
   }
   GlobalStore.actions.artsyPrefs.pushPromptLogic.setLastPushNotificationPermissionStatus(status)
 }

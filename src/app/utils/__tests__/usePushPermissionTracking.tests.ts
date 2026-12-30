@@ -1,3 +1,4 @@
+import { ActionType, PushPermissionStatus } from "@artsy/cohesion"
 import { act, renderHook, waitFor } from "@testing-library/react-native"
 import { __globalStoreTestUtils__, GlobalStore, GlobalStoreProvider } from "app/store/GlobalStore"
 import { PushAuthorizationStatus } from "app/system/notifications/getNotificationsPermissions"
@@ -82,9 +83,9 @@ describe("reportPushPermissionStatus", () => {
     await reportPushPermissionStatus()
 
     expect(mockPostEventToProviders).toHaveBeenCalledWith({
-      action: "pushPermissionStatusChanged",
-      previous_status: PushAuthorizationStatus.NotDetermined,
-      status: PushAuthorizationStatus.Authorized,
+      action: ActionType.pushPermissionStatusChanged,
+      previous_status: PushPermissionStatus.notDetermined,
+      status: PushPermissionStatus.authorized,
     })
     expect(storedStatus()).toBe(PushAuthorizationStatus.Authorized)
   })
@@ -96,9 +97,9 @@ describe("reportPushPermissionStatus", () => {
     await reportPushPermissionStatus()
 
     expect(mockPostEventToProviders).toHaveBeenCalledWith({
-      action: "pushPermissionStatusChanged",
-      previous_status: PushAuthorizationStatus.Denied,
-      status: PushAuthorizationStatus.Authorized,
+      action: ActionType.pushPermissionStatusChanged,
+      previous_status: PushPermissionStatus.denied,
+      status: PushPermissionStatus.authorized,
     })
     expect(storedStatus()).toBe(PushAuthorizationStatus.Authorized)
   })
@@ -110,9 +111,9 @@ describe("reportPushPermissionStatus", () => {
     await reportPushPermissionStatus()
 
     expect(mockPostEventToProviders).toHaveBeenCalledWith({
-      action: "pushPermissionStatusChanged",
-      previous_status: PushAuthorizationStatus.Authorized,
-      status: PushAuthorizationStatus.Denied,
+      action: ActionType.pushPermissionStatusChanged,
+      previous_status: PushPermissionStatus.authorized,
+      status: PushPermissionStatus.denied,
     })
     expect(storedStatus()).toBe(PushAuthorizationStatus.Denied)
   })
@@ -165,9 +166,9 @@ describe("reportPushPermissionStatus", () => {
     await reportPushPermissionStatus()
 
     expect(mockPostEventToProviders).toHaveBeenCalledWith({
-      action: "pushPermissionStatusChanged",
-      previous_status: PushAuthorizationStatus.NotDetermined,
-      status: PushAuthorizationStatus.Authorized,
+      action: ActionType.pushPermissionStatusChanged,
+      previous_status: PushPermissionStatus.notDetermined,
+      status: PushPermissionStatus.authorized,
     })
   })
 })
