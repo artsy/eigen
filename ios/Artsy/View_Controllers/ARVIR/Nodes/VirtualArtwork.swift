@@ -4,9 +4,39 @@ import ARKit
 
 class VirtualArtwork: SCNNode {
 
+    // Phase 3: a soft contact shadow sitting on the wall behind the work, so it reads as attached.
+    private static let shadowScale: CGFloat = 1.2
+    private static let shadowOpacity: CGFloat = 0.5
+    // Drop the shadow slightly down the wall (+Z) so it reads as cast by overhead light.
+    private static let shadowDrop: CGFloat = 0.005
+
     init(config: ARAugmentedRealityConfig) {
         super.init()
         self.geometry = VirtualArtwork.box(withConfig: config)
+        addShadow(config: config)
+    }
+
+    private func addShadow(config: ARAugmentedRealityConfig) {
+        let artworkWidth = VirtualArtwork.convertInchesToMeters(config.size.width)
+        let artworkHeight = VirtualArtwork.convertInchesToMeters(config.size.height)
+        let depth = VirtualArtwork.convertInchesToMeters(config.depth)
+
+        let plane = SCNPlane(width: artworkWidth * VirtualArtwork.shadowScale,
+                             height: artworkHeight * VirtualArtwork.shadowScale)
+        let material = SCNMaterial()
+        material.diffuse.contents = UIImage(named: "ARVIRShadow")
+        material.lightingModel = .constant
+        material.isDoubleSided = true
+        plane.firstMaterial = material
+
+        // The work's image face is local +Y (out of the wall). Lay the plane flat against the wall
+        // and nudge it just past the work's back face so the feathered edge reads as a cast shadow.
+        let shadowNode = SCNNode(geometry: plane)
+        shadowNode.eulerAngles = SCNVector3(-Float.pi / 2, 0, 0)
+        shadowNode.position = SCNVector3(0, -Float(depth / 2) - 0.002, Float(VirtualArtwork.shadowDrop))
+        shadowNode.opacity = VirtualArtwork.shadowOpacity
+        shadowNode.name = "Artwork Shadow"
+        addChildNode(shadowNode)
     }
 
     required init?(coder: NSCoder) {
@@ -46,6 +76,8 @@ class VirtualArtwork: SCNNode {
         imageMaterial.diffuse.contents = config.image
         imageMaterial.locksAmbientWithDiffuse = true
         imageMaterial.lightingModel = .physicallyBased
+        imageMaterial.metalness.contents = 0.0
+        imageMaterial.roughness.contents = 0.9
         /**
          A bit confusing but SCNBox assumes an orientation similar to a box on the ground and for our placement code we want an orientation similar to an artwork placed on a wall, therefore we switch length and height
          **/
