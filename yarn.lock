@@ -26,12 +26,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@artsy/cohesion@npm:4.430.0":
-  version: 4.430.0
-  resolution: "@artsy/cohesion@npm:4.430.0"
+"@artsy/cohesion@npm:4.431.0":
+  version: 4.431.0
+  resolution: "@artsy/cohesion@npm:4.431.0"
   dependencies:
     core-js: "npm:3"
-  checksum: 10c0/cd2647d135d4c6e648bd383d2a190a934d52237be023ac10d834c61db1a8e67f57c45bcc4db1b3bdc76df8e46536d027cd818d07c3c605a9cf2e50398bc21525
+  checksum: 10c0/be062ca78b64f945a20c600b75f3600c23bef994b41d9a375aba69cccf0ee4c5b743390545ad14999d6620a9a471dd39e8fce27c9e9bfaaa669d2720f266961e
   languageName: node
   linkType: hard
 
@@ -13866,7 +13866,7 @@ __metadata:
   resolution: "eigen@workspace:."
   dependencies:
     "@artsy/changelog": "npm:0.1.0"
-    "@artsy/cohesion": "npm:4.430.0"
+    "@artsy/cohesion": "npm:4.431.0"
     "@artsy/icons": "npm:3.87.0"
     "@artsy/palette-mobile": "npm:26.2.0"
     "@artsy/to-title-case": "npm:1.2.1"
