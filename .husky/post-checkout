@@ -2,4 +2,12 @@
 . "$(dirname "$0")/_/husky.sh"
 
 
+# Skip codegen during rebase/merge: git's intermediate checkouts would dirty the
+# working tree and derail the operation ("local changes would be overwritten").
+if [ -d "$(git rev-parse --git-path rebase-merge)" ] || \
+   [ -d "$(git rev-parse --git-path rebase-apply)" ] || \
+   [ -f "$(git rev-parse --git-path MERGE_HEAD)" ]; then
+  exit 0
+fi
+
 yarn relay
