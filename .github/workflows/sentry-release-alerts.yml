@@ -65,7 +65,8 @@ jobs:
           else
             echo "Creating alert '$workflow_name'"
 
-            # One action filter per priority (75 = critical, 50 = warning), both posting to Slack.
+            # Post to Slack on critical (priority 75) only. Warnings and recoveries don't need
+            # anyone to act, so they stay in Sentry and don't post.
             payload=$(jq -n \
               --arg name "$workflow_name" \
               --arg owner "team:${SENTRY_OWNER_TEAM}" \
@@ -74,8 +75,7 @@ jobs:
               def slack_filter($priority): {
                 logicType: "any",
                 conditions: [
-                  { type: "issue_priority_greater_or_equal", comparison: $priority, conditionResult: true },
-                  { type: "issue_priority_deescalating", comparison: $priority, conditionResult: true }
+                  { type: "issue_priority_greater_or_equal", comparison: $priority, conditionResult: true }
                 ],
                 actions: [
                   {
@@ -96,7 +96,7 @@ jobs:
                 enabled: true,
                 owner: $owner,
                 triggers: { logicType: "any-short", conditions: [] },
-                action_filters: [slack_filter(75), slack_filter(50)]
+                action_filters: [slack_filter(75)]
               }')
 
             workflow_id=$(curl --fail-with-body --max-time 30 -X POST "${SENTRY_API}/workflows/" \
