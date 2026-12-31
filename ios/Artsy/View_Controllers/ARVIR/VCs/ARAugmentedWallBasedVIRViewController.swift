@@ -24,14 +24,16 @@ class ARAugmentedWallBasedVIRViewController: UIViewController {
 
     var dateOpenedAR : Date?
 
-    // Phase 4: an owned ambient fill light, driven by ARKit light estimation, gives a reliable
-    // brightness floor. SceneKit's automatic IBL alone left the PBR artwork too dim indoors.
+    // Phase 4: an owned ambient fill light, driven by ARKit light estimation, lifts the PBR artwork
+    // (SceneKit's automatic IBL alone left it too dim indoors) while still tracking the room. Keep
+    // the floor low: a high floor pins dim rooms to a constant level, which both over-lights them
+    // (the work glows brighter than its surroundings) and flattens the response across lighting.
     private let neutralAmbientIntensity: CGFloat = 1000
     private let fillLightGain: CGFloat = 0.5
-    private let minFillIntensity: CGFloat = 400
-    private let maxFillIntensity: CGFloat = 900
+    private let minFillIntensity: CGFloat = 80
+    private let maxFillIntensity: CGFloat = 500
     private let lightingSmoothingFactor: CGFloat = 0.05
-    private var smoothedFillIntensity: CGFloat = 400
+    private var smoothedFillIntensity: CGFloat = 80
     private let fillLightNode: SCNNode = {
         let light = SCNLight()
         light.type = .ambient
