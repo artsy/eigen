@@ -70,11 +70,6 @@ export const features = {
     readyForRelease: true,
     echoFlagKey: "AREnableAuctionHeaderAlertCTA",
   },
-  ARShowCreateAlertInArtistArtworksListFooter: {
-    description: "Show create alert in artist artworks list footer",
-    readyForRelease: true,
-    echoFlagKey: "ARShowCreateAlertInArtistArtworksListFooter",
-  },
   AREnabledDiscoverDailyNegativeSignals: {
     description: "Enable negative signals in Discover Daily",
     readyForRelease: true,
