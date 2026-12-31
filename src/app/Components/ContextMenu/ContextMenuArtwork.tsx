@@ -123,7 +123,7 @@ export const ContextMenuArtwork: React.FC<React.PropsWithChildren<ContextMenuArt
     })
 
     LegacyNativeModules.ARTNativeScreenPresenterModule.presentAugmentedRealityVIR(
-      image.url,
+      image.largeImageURL ?? image.url,
       widthIn,
       heightIn,
       virVideoURL,
@@ -372,6 +372,7 @@ const artworkFragment = graphql`
     }
     image(includeAll: false) {
       url(version: ["larger", "large", "medium", "small", "square"])
+      largeImageURL: url(version: ["normalized", "larger", "large"])
     }
     sale {
       isAuction

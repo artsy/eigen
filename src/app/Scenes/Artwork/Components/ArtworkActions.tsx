@@ -33,7 +33,10 @@ export const ArtworkActions: React.FC<ArtworkActionsProps> = ({ artwork, shareOn
   const openOrUpcomingSale = isOpenOrUpcomingSale(sale)
 
   const openViewInRoom = () => {
-    if (image?.url == null || !((widthCm && heightCm) || diameterCm)) {
+    // Prefer the largest available version for a crisp texture; fall back to the default
+    // url for the occasional image missing those versions.
+    const imageURL = image?.largeImageURL ?? image?.url
+    if (imageURL == null || !((widthCm && heightCm) || diameterCm)) {
       return
     }
 
@@ -49,7 +52,7 @@ export const ArtworkActions: React.FC<ArtworkActionsProps> = ({ artwork, shareOn
     })
 
     LegacyNativeModules.ARTNativeScreenPresenterModule.presentAugmentedRealityVIR(
-      image?.url,
+      imageURL,
       widthIn,
       heightIn,
       slug,
@@ -146,6 +149,7 @@ export const ArtworkActionsFragmentContainer = createFragmentContainer(ArtworkAc
       isHangable
       image {
         url
+        largeImageURL: url(version: ["normalized", "larger", "large", "medium"])
       }
       widthCm
       heightCm
