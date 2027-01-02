@@ -128,9 +128,9 @@ export const ContextMenuArtwork: React.FC<React.PropsWithChildren<ContextMenuArt
       enableImprovedVIR ? image.largeImageURL ?? image.url : image.url,
       widthIn,
       heightIn,
-      virVideoURL,
       slug,
       id,
+      virVideoURL,
       enableImprovedVIR
     )
   }
