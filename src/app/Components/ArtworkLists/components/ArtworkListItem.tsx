@@ -3,7 +3,6 @@ import { Flex, Join, Spacer, Switch, Text } from "@artsy/palette-mobile"
 import { ArtworkListItem_item$key } from "__generated__/ArtworkListItem_item.graphql"
 import { ArtworkListImagePreview } from "app/Components/ArtworkLists/components/ArtworkListImagePreview"
 import { ArtworkListItemSelectedIcon } from "app/Components/ArtworkLists/views/SelectArtworkListsForArtworkView/components/ArtworkListItemSelectedIcon"
-import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { memo } from "react"
 import { TouchableOpacity } from "react-native"
 import { graphql, useFragment } from "react-relay"
@@ -24,13 +23,10 @@ interface ArtworkListItemProps {
 
 const Item: React.FC<ArtworkListItemProps> = (props) => {
   const artworkList = useFragment(ArtworkListItemFragment, props.item)
-  const isArtworkListOfferabilityEnabled = useFeatureFlag("AREnableArtworkListOfferability")
   const imageURL = artworkList.representativeArtworks?.[0]?.image?.resized?.url ?? null
 
   const offerSettingsList =
-    artworkList.shareableWithPartners !== undefined &&
-    artworkList.isSavedArtwork === undefined &&
-    !!isArtworkListOfferabilityEnabled
+    artworkList.shareableWithPartners !== undefined && artworkList.isSavedArtwork === undefined
 
   const getArtworksCountText = () => {
     if (artworkList.artworksCount === 1) {
@@ -78,7 +74,7 @@ const Item: React.FC<ArtworkListItemProps> = (props) => {
                 </Text>
               </Flex>
 
-              {!props.shareableWithPartners && !!isArtworkListOfferabilityEnabled && (
+              {!props.shareableWithPartners && (
                 <HideIcon accessibilityLabel="HideIcon" ml={0.5} fill="mono100" />
               )}
             </Flex>

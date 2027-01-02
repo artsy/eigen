@@ -1,7 +1,6 @@
 import { ChevronSmallRightIcon } from "@artsy/icons/native"
 import { Button, Collapse, Flex, Spacer, Switch, Text, Touchable } from "@artsy/palette-mobile"
 import { CreateNewArtworkListInput } from "app/Components/ArtworkLists/views/CreateNewArtworkListView/components/CreateNewArtworkListInput"
-import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { Formik, FormikHelpers } from "formik"
 import { MotiView } from "moti"
 import { useState } from "react"
@@ -39,7 +38,6 @@ export const CreateOrEditArtworkListForm: React.FC<CreateOrEditArtworkListFormPr
   onSubmit,
 }) => {
   const [isExpanded, setIsExpanded] = useState(false)
-  const AREnableArtworkListOfferability = useFeatureFlag("AREnableArtworkListOfferability")
   const isAndroid = Platform.OS === "android"
 
   const handleSubmit = (
@@ -88,40 +86,36 @@ export const CreateOrEditArtworkListForm: React.FC<CreateOrEditArtworkListFormPr
               autoFocus
             />
 
-            {!!AREnableArtworkListOfferability && (
-              <>
-                <Spacer y={2} />
+            <Spacer y={2} />
 
-                <Flex flexDirection="row" alignItems="center">
-                  <Switch
-                    value={formik.values.shareableWithPartners}
-                    onValueChange={(value) => formik.setFieldValue("shareableWithPartners", value)}
-                  />
-                  <Touchable accessibilityRole="button" onPress={() => setIsExpanded(!isExpanded)}>
-                    <Flex flexDirection="row">
-                      <Text variant="sm-display" color="mono100" mr={0.5} ml={1}>
-                        Share list with galleries
-                      </Text>
-
-                      <MotiView
-                        animate={{ transform: [{ rotate: !!isExpanded ? "-90deg" : "90deg" }] }}
-                        transition={{ type: "timing" }}
-                      >
-                        <ChevronSmallRightIcon fill="mono100" />
-                      </MotiView>
-                    </Flex>
-                  </Touchable>
-                </Flex>
-
-                <Collapse opened={!!isExpanded}>
-                  <Text variant="xs" color="mono60" mt={1}>
-                    Shared lists are eligible to receive offers from galleries. Switching sharing
-                    off will make them visible only to you, and you won't receive offers. List names
-                    are always private.
+            <Flex flexDirection="row" alignItems="center">
+              <Switch
+                value={formik.values.shareableWithPartners}
+                onValueChange={(value) => formik.setFieldValue("shareableWithPartners", value)}
+              />
+              <Touchable accessibilityRole="button" onPress={() => setIsExpanded(!isExpanded)}>
+                <Flex flexDirection="row">
+                  <Text variant="sm-display" color="mono100" mr={0.5} ml={1}>
+                    Share list with galleries
                   </Text>
-                </Collapse>
-              </>
-            )}
+
+                  <MotiView
+                    animate={{ transform: [{ rotate: !!isExpanded ? "-90deg" : "90deg" }] }}
+                    transition={{ type: "timing" }}
+                  >
+                    <ChevronSmallRightIcon fill="mono100" />
+                  </MotiView>
+                </Flex>
+              </Touchable>
+            </Flex>
+
+            <Collapse opened={!!isExpanded}>
+              <Text variant="xs" color="mono60" mt={1}>
+                Shared lists are eligible to receive offers from galleries. Switching sharing off
+                will make them visible only to you, and you won't receive offers. List names are
+                always private.
+              </Text>
+            </Collapse>
 
             {!!isAndroid && (
               <>

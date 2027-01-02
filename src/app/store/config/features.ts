@@ -91,11 +91,6 @@ export const features = {
     readyForRelease: true,
     echoFlagKey: "AREnableProgressiveOnboardingAlerts",
   },
-  AREnableArtworkListOfferability: {
-    description: "Enable Parnter Offer v1.5, edit sharing artwork list with partners for offers",
-    readyForRelease: true,
-    echoFlagKey: "AREnableArtworkListOfferability",
-  },
 
   AREnableAlertBottomSheet: {
     description: "Enable tapping on alerts to show bottom sheet",

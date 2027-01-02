@@ -1,7 +1,6 @@
 import { HideIcon } from "@artsy/icons/native"
 // eslint-disable-next-line no-restricted-imports
 import { Flex, Popover, Text, Touchable } from "@artsy/palette-mobile"
-import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import React, { useState } from "react"
 
 interface ArtworkListTitleProps {
@@ -13,8 +12,6 @@ export const ArtworkListTitle: React.FC<ArtworkListTitleProps> = ({
   title,
   shareableWithPartners,
 }) => {
-  const isArtworkListOfferabilityEnabled = useFeatureFlag("AREnableArtworkListOfferability")
-
   const [isToolTipVisible, setIsToolTipVisible] = useState(false)
 
   const handleDismiss = () => {
@@ -23,7 +20,7 @@ export const ArtworkListTitle: React.FC<ArtworkListTitleProps> = ({
 
   return (
     <Flex mx={2} mb={1} flexDirection="row" alignItems="center">
-      {!shareableWithPartners && !!isArtworkListOfferabilityEnabled ? (
+      {!shareableWithPartners ? (
         <>
           <Text variant="lg">{title}</Text>
           {/*
