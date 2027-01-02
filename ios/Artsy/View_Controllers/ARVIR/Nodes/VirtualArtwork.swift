@@ -44,6 +44,12 @@ class VirtualArtwork: SCNNode {
         // Front
         let imageMaterial = SCNMaterial()
         imageMaterial.diffuse.contents = config.image
+        // A wall work is usually viewed at an angle; without anisotropic filtering SceneKit
+        // blurs oblique surfaces via mipmapping. Trilinear + max anisotropy keeps it crisp.
+        imageMaterial.diffuse.maxAnisotropy = 16
+        imageMaterial.diffuse.mipFilter = .linear
+        imageMaterial.diffuse.magnificationFilter = .linear
+        imageMaterial.diffuse.minificationFilter = .linear
         imageMaterial.locksAmbientWithDiffuse = true
         imageMaterial.lightingModel = .physicallyBased
         /**
