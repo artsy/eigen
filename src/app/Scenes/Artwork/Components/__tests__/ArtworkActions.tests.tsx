@@ -150,6 +150,52 @@ describe("ArtworkActions", () => {
     })
   })
 
+  describe("View in Room", () => {
+    beforeEach(() => {
+      LegacyNativeModules.ARCocoaConstantsModule.AREnabled = true
+    })
+
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
+
+    it("passes the high-res largeImageURL to the native presenter when available", async () => {
+      const spy = jest
+        .spyOn(LegacyNativeModules.ARTNativeScreenPresenterModule, "presentAugmentedRealityVIR")
+        .mockImplementation(() => undefined)
+
+      await renderWithRelay({
+        Artwork: () => ({
+          ...artworkActionsArtwork,
+          image: { url: "image.com/medium", largeImageURL: "image.com/normalized" },
+        }),
+      })
+
+      await fireEvent.press(screen.getByText("View in Room"))
+
+      // lastCall (not calls[0]) so the assertion is robust to the shared native
+      // mock accumulating calls across tests.
+      expect(spy.mock.lastCall?.[0]).toBe("image.com/normalized")
+    })
+
+    it("falls back to the default url when largeImageURL is missing", async () => {
+      const spy = jest
+        .spyOn(LegacyNativeModules.ARTNativeScreenPresenterModule, "presentAugmentedRealityVIR")
+        .mockImplementation(() => undefined)
+
+      await renderWithRelay({
+        Artwork: () => ({
+          ...artworkActionsArtwork,
+          image: { url: "image.com/medium", largeImageURL: null },
+        }),
+      })
+
+      await fireEvent.press(screen.getByText("View in Room"))
+
+      expect(spy.mock.lastCall?.[0]).toBe("image.com/medium")
+    })
+  })
+
   describe("Find similar button", () => {
     const mockUseEnableArtsyLens = useEnableArtsyLens as jest.Mock
 

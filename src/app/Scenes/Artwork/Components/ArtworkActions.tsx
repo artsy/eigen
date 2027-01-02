@@ -149,7 +149,7 @@ export const ArtworkActionsFragmentContainer = createFragmentContainer(ArtworkAc
       isHangable
       image {
         url
-        largeImageURL: url(version: ["normalized", "larger", "large", "medium"])
+        largeImageURL: url(version: ["normalized", "larger", "large"])
       }
       widthCm
       heightCm
