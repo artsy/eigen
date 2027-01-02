@@ -4,7 +4,7 @@ import ARKit
 
 class VirtualArtwork: SCNNode {
 
-    // Phase 3: a soft contact shadow sitting on the wall behind the work, so it reads as attached.
+    // A soft contact shadow sitting on the wall behind the work, so it reads as attached.
     private static let shadowScale: CGFloat = 1.2
     private static let shadowOpacity: CGFloat = 0.5
     // Drop the shadow slightly down the wall (+Z) so it reads as cast by overhead light.
