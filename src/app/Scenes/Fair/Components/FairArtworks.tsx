@@ -24,8 +24,8 @@ import { useScreenDimensions } from "app/utils/hooks"
 import { withSuspense } from "app/utils/hooks/withSuspense"
 import {
   MASONRY_LIST_PAGE_SIZE,
-  NUM_COLUMNS_MASONRY,
   ON_END_REACHED_THRESHOLD_MASONRY,
+  useNumColumnsMasonry,
 } from "app/utils/masonryHelpers"
 import { AnimatedMasonryListFooter } from "app/utils/masonryHelpers/AnimatedMasonryListFooter"
 import { PlaceholderGrid } from "app/utils/placeholderGrid"
@@ -53,6 +53,7 @@ export const FairArtworks: React.FC<FairArtworksProps> = ({
   const tracking = useTracking()
   const space = useSpace()
   const { width } = useScreenDimensions()
+  const numColumns = useNumColumnsMasonry()
   const [isFilterArtworksModalVisible, setFilterArtworkModalVisible] = useState(false)
   const { data, isLoadingNext, hasNext, loadNext, refetch } = usePaginationFragment(fragment, fair)
 
@@ -94,7 +95,7 @@ export const FairArtworks: React.FC<FairArtworksProps> = ({
   const renderItem: ListRenderItem<FairArtworkType> = useCallback(
     ({ item, index }) => {
       const imgAspectRatio = item.image?.aspectRatio ?? 1
-      const imgWidth = width / NUM_COLUMNS_MASONRY - space(2) - space(1)
+      const imgWidth = width / numColumns - space(2) - space(1)
       const imgHeight = imgWidth / imgAspectRatio
 
       return (
@@ -108,7 +109,7 @@ export const FairArtworks: React.FC<FairArtworksProps> = ({
         />
       )
     },
-    [width, space, data.internalID, data.slug]
+    [width, numColumns, space, data.internalID, data.slug]
   )
 
   const handleOnEndReached = useCallback(() => {
@@ -184,7 +185,7 @@ export const FairArtworks: React.FC<FairArtworksProps> = ({
       <Tabs.Masonry
         data={filteredArtworks}
         keyExtractor={(item) => item.id}
-        numColumns={NUM_COLUMNS_MASONRY}
+        numColumns={numColumns}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={contentContainerStyle}
         ListEmptyComponent={listEmptyComponent}
@@ -221,6 +222,7 @@ export const FairArtworksWithoutTabs: React.FC<FairArtworksProps> = ({
   const tracking = useTracking()
   const space = useSpace()
   const { width } = useScreenDimensions()
+  const numColumns = useNumColumnsMasonry()
   const [isFilterArtworksModalVisible, setFilterArtworkModalVisible] = useState(false)
   const { data, isLoadingNext, hasNext, loadNext, refetch } = usePaginationFragment(fragment, fair)
 
@@ -296,7 +298,7 @@ export const FairArtworksWithoutTabs: React.FC<FairArtworksProps> = ({
   const renderItem: ListRenderItem<FairArtworkType> = useCallback(
     ({ item, index }) => {
       const imgAspectRatio = item.image?.aspectRatio ?? 1
-      const imgWidth = width / NUM_COLUMNS_MASONRY - space(2) - space(1)
+      const imgWidth = width / numColumns - space(2) - space(1)
       const imgHeight = imgWidth / imgAspectRatio
 
       return (
@@ -310,7 +312,7 @@ export const FairArtworksWithoutTabs: React.FC<FairArtworksProps> = ({
         />
       )
     },
-    [width, space, data.internalID, data.slug]
+    [width, numColumns, space, data.internalID, data.slug]
   )
 
   const listEmptyComponent = useMemo(
@@ -350,7 +352,7 @@ export const FairArtworksWithoutTabs: React.FC<FairArtworksProps> = ({
       <FlashList
         data={filteredArtworks}
         keyExtractor={(item) => item.id}
-        numColumns={NUM_COLUMNS_MASONRY}
+        numColumns={numColumns}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={contentContainerStyle}
         ListEmptyComponent={listEmptyComponent}

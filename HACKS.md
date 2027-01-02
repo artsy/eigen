@@ -429,6 +429,22 @@ React Native 0.86 removed `StyleSheet.absoluteFillObject`, but drax `1.1.0` stil
 
 The patch replaces `StyleSheet.absoluteFillObject` with `StyleSheet.absoluteFill` in both files, in `src/` (what Metro bundles, through the package's `react-native` entry point) and in `lib/module/`.
 
+## Patch for @shopify/flash-list
+
+#### When can we remove this:
+
+When `@shopify/flash-list` keeps the reader's place itself when `numColumns` changes. `2.3.3` does not do it yet. The patch is for `2.3.2`, so check it again on every bump.
+
+#### Explanation/Context:
+
+Our artwork grids go from two to three columns when the window gets wider, for example when a foldable phone opens or an iPad window is resized. FlashList keeps the place in the list by looking for the first visible item among the items it had rendered, and shifts the offset by how far that item moved. With another number of columns every item moves, and further down the list it moves further than the rendered part. The item is not found, the offset stays, and the reader ends up at different works.
+
+The patch remembers the number of columns. When it changes, FlashList looks for the first visible item in all of the data and scrolls back to it with its own `scrollToIndex`, without an animation.
+
+A list with a fixed number of columns never gets into the new branch. Lists where people switch between a list and a grid do, so those keep the place as well.
+
+Jest mocks FlashList, so no test covers the patch. To check it by hand, for example after a bump: open Collect, scroll down about eight screens, make the window wider and narrower again (open and close a foldable). The same works should be on the screen each time.
+
 ## ORStackView patch in ios/patches
 
 #### When can we remove this:

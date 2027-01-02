@@ -19,8 +19,8 @@ import { TagArtworksFilterHeader } from "app/Scenes/Tag/TagArtworksFilterHeader"
 import { extractNodes } from "app/utils/extractNodes"
 import {
   MASONRY_LIST_PAGE_SIZE,
-  NUM_COLUMNS_MASONRY,
   ON_END_REACHED_THRESHOLD_MASONRY,
+  useNumColumnsMasonry,
 } from "app/utils/masonryHelpers"
 import { AnimatedMasonryListFooter } from "app/utils/masonryHelpers/AnimatedMasonryListFooter"
 import { ExtractNodeType } from "app/utils/relayHelpers"
@@ -42,6 +42,7 @@ const TagArtworks: React.FC<TagArtworksProps> = ({ tag, relay }) => {
   const [isFilterArtworksModalVisible, setFilterArtworkModalVisible] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const { width } = useScreenDimensions()
+  const numColumns = useNumColumnsMasonry()
   const artworksTotal = tag?.artworks?.counts?.total ?? 0
   const initialArtworksTotal = useRef(artworksTotal)
   const artworks = useMemo(() => extractNodes(tag?.artworks) ?? [], [tag?.artworks])
@@ -92,7 +93,7 @@ const TagArtworks: React.FC<TagArtworksProps> = ({ tag, relay }) => {
   const renderItem: ListRenderItem<TagArtworkType> = useCallback(
     ({ item }) => {
       const imgAspectRatio = item.image?.aspectRatio ?? 1
-      const imgWidth = width / NUM_COLUMNS_MASONRY - space(2) - space(1)
+      const imgWidth = width / numColumns - space(2) - space(1)
       const imgHeight = imgWidth / imgAspectRatio
 
       return (
@@ -105,7 +106,7 @@ const TagArtworks: React.FC<TagArtworksProps> = ({ tag, relay }) => {
         />
       )
     },
-    [width, space, tag?.internalID, tag?.slug]
+    [width, numColumns, space, tag?.internalID, tag?.slug]
   )
 
   const contentContainerStyle = useMemo(() => ({ paddingHorizontal: space(1) }), [space])
@@ -149,7 +150,7 @@ const TagArtworks: React.FC<TagArtworksProps> = ({ tag, relay }) => {
     <>
       <Tabs.Masonry
         data={artworks}
-        numColumns={NUM_COLUMNS_MASONRY}
+        numColumns={numColumns}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={contentContainerStyle}
         ListEmptyComponent={listEmptyComponent}

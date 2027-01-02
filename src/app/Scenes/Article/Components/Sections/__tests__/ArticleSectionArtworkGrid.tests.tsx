@@ -3,7 +3,22 @@ import { ArticleSectionArtworkGridTestQuery } from "__generated__/ArticleSection
 import { ArticleSectionArtworkGrid } from "app/Scenes/Article/Components/Sections/ArticleSectionArtworkGrid"
 import { mockTrackEvent } from "app/utils/tests/globallyMockedStuff"
 import { setupTestWrapper } from "app/utils/tests/setupTestWrapper"
+import { Dimensions } from "react-native"
 import { graphql } from "react-relay"
+
+const mockGenericGrid = jest.fn()
+
+jest.mock("app/Components/ArtworkGrids/GenericGrid", () => {
+  const ActualGenericGrid = jest.requireActual("app/Components/ArtworkGrids/GenericGrid").default
+
+  return {
+    __esModule: true,
+    default: (props: any) => {
+      mockGenericGrid(props)
+      return <ActualGenericGrid {...props} />
+    },
+  }
+})
 
 describe("ArticleSectionArtworkGrid", () => {
   const { renderWithRelay } = setupTestWrapper<ArticleSectionArtworkGridTestQuery>({
@@ -42,6 +57,43 @@ describe("ArticleSectionArtworkGrid", () => {
     expect(screen.getByTestId("ArticleSectionArtworkGrid")).toBeOnTheScreen()
     expect(screen.getByTestId("artworkGridItem-First Artwork")).toBeOnTheScreen()
     expect(screen.getByTestId("artworkGridItem-Second Artwork")).toBeOnTheScreen()
+  })
+
+  describe("number of columns", () => {
+    const initialWindow = Dimensions.get("window")
+
+    const renderInWindow = async (width: number, columns: number) => {
+      Dimensions.set({ window: { ...initialWindow, width } })
+
+      await renderWithRelay({
+        Article: () => ({
+          sections: [
+            {
+              __typename: "ArticleSectionArtworkGrid",
+              columns,
+              artworksConnection: { edges: [{ node: { title: "First Artwork" } }] },
+            },
+          ],
+        }),
+      })
+    }
+
+    afterEach(async () => {
+      await screen.unmount()
+      Dimensions.set({ window: initialWindow })
+    })
+
+    it("is the number the article asks for in a wide window", async () => {
+      await renderInWindow(951, 4)
+
+      expect(mockGenericGrid).toHaveBeenLastCalledWith(expect.objectContaining({ numColumns: 4 }))
+    })
+
+    it("is at most two in a narrow window", async () => {
+      await renderInWindow(466, 4)
+
+      expect(mockGenericGrid).toHaveBeenLastCalledWith(expect.objectContaining({ numColumns: 2 }))
+    })
   })
 
   it("tracks taps on artworks", async () => {

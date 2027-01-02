@@ -2,10 +2,12 @@ import { act, screen } from "@testing-library/react-native"
 import { InfiniteScrollArtworksGridTestsQuery } from "__generated__/InfiniteScrollArtworksGridTestsQuery.graphql"
 import { InfiniteScrollArtworksGridContainer } from "app/Components/ArtworkGrids/InfiniteScrollArtworksGrid"
 import { renderWithWrappers } from "app/utils/tests/renderWithWrappers"
+import { Dimensions } from "react-native"
 import { graphql, QueryRenderer } from "react-relay"
 import { createMockEnvironment } from "relay-test-utils"
 
 describe("Artist Series Artworks", () => {
+  const initialWindow = Dimensions.get("window")
   let env: ReturnType<typeof createMockEnvironment>
   const relayMock = {
     loadMore: jest.fn(),
@@ -16,6 +18,10 @@ describe("Artist Series Artworks", () => {
   }
   beforeEach(() => {
     env = createMockEnvironment()
+  })
+
+  afterEach(async () => {
+    await act(() => Dimensions.set({ window: initialWindow }))
   })
 
   const TestRenderer = () => (
@@ -73,6 +79,21 @@ describe("Artist Series Artworks", () => {
 
     expect(screen.getAllByLabelText("Artworks ScrollView")).toHaveLength(1)
     expect(screen.queryByText("Show more")).not.toBeOnTheScreen()
+  })
+
+  it("follows the window with its number of columns", async () => {
+    Dimensions.set({ window: { ...initialWindow, width: 466, height: 678 } })
+
+    await renderWithWrappers(<TestRenderer />)
+    await act(() => {
+      env.mock.resolveMostRecentOperation({ errors: [], data: { ...artworksConnection } })
+    })
+    expect(screen.getAllByLabelText(/^Section \d$/)).toHaveLength(2)
+
+    await act(() => {
+      Dimensions.set({ window: { ...initialWindow, width: 951, height: 669 } })
+    })
+    expect(screen.getAllByLabelText(/^Section \d$/)).toHaveLength(3)
   })
 })
 

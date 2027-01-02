@@ -8,7 +8,7 @@ import { NewWorksForYouPlaceholder } from "app/Scenes/NewWorksForYou/NewWorksFor
 import { GlobalStore } from "app/store/GlobalStore"
 import { extractNodes } from "app/utils/extractNodes"
 import { withSuspense } from "app/utils/hooks/withSuspense"
-import { NUM_COLUMNS_MASONRY } from "app/utils/masonryHelpers"
+import { useNumColumnsMasonry } from "app/utils/masonryHelpers"
 import { pluralize } from "app/utils/pluralize"
 import { useRefreshControl } from "app/utils/refreshHelpers"
 import { graphql, useLazyLoadQuery, usePaginationFragment } from "react-relay"
@@ -32,7 +32,8 @@ export const WorksForYouArtworks: React.FC<NewWorksForYouProps> = ({ viewer }) =
   const RefreshControl = useRefreshControl(refetch, { pageSize: PAGE_SIZE })
 
   const artworks = extractNodes(data.artworks)
-  const numColumns = defaultViewOption === "grid" ? NUM_COLUMNS_MASONRY : 1
+  const numGridColumns = useNumColumnsMasonry()
+  const numColumns = defaultViewOption === "grid" ? numGridColumns : 1
 
   return (
     <Flex style={{ height: "100%" }}>

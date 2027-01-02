@@ -51,8 +51,8 @@ import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { withSuspense } from "app/utils/hooks/withSuspense"
 import {
   MASONRY_LIST_PAGE_SIZE,
-  NUM_COLUMNS_MASONRY,
   ON_END_REACHED_THRESHOLD_MASONRY,
+  useNumColumnsMasonry,
 } from "app/utils/masonryHelpers"
 import { AnimatedMasonryListFooter } from "app/utils/masonryHelpers/AnimatedMasonryListFooter"
 import { PlaceholderGrid } from "app/utils/placeholderGrid"
@@ -101,6 +101,7 @@ const ArtworksGrid: React.FC<ArtworksGridProps> = ({
   const tracking = useTracking()
   const space = useSpace()
   const { width } = useScreenDimensions()
+  const numColumns = useNumColumnsMasonry()
   const showCreateAlertAtEndOfList = useFeatureFlag("ARShowCreateAlertInArtistArtworksListFooter")
   const artworks = useMemo(() => extractNodes(artist.artworks), [artist.artworks])
 
@@ -183,23 +184,26 @@ const ArtworksGrid: React.FC<ArtworksGridProps> = ({
     }
   }
 
-  const renderItem: ListRenderItem<ArtworkType> = useCallback(({ item, index }) => {
-    const imgAspectRatio = item.image?.aspectRatio ?? 1
-    const imgWidth = width / NUM_COLUMNS_MASONRY - space(2) - space(1)
-    const imgHeight = imgWidth / imgAspectRatio
+  const renderItem: ListRenderItem<ArtworkType> = useCallback(
+    ({ item, index }) => {
+      const imgAspectRatio = item.image?.aspectRatio ?? 1
+      const imgWidth = width / numColumns - space(2) - space(1)
+      const imgHeight = imgWidth / imgAspectRatio
 
-    return (
-      <ArtworkGridItem
-        {...props}
-        itemIndex={index}
-        contextScreenOwnerType={OwnerType.artist}
-        contextScreenOwnerId={artist.internalID}
-        contextScreenOwnerSlug={artist.slug}
-        artwork={item}
-        height={imgHeight}
-      />
-    )
-  }, [])
+      return (
+        <ArtworkGridItem
+          {...props}
+          itemIndex={index}
+          contextScreenOwnerType={OwnerType.artist}
+          contextScreenOwnerId={artist.internalID}
+          contextScreenOwnerSlug={artist.slug}
+          artwork={item}
+          height={imgHeight}
+        />
+      )
+    },
+    [width, numColumns, space, artist.internalID, artist.slug]
+  )
 
   const listFooterComponent = useMemo(
     () => (
@@ -320,7 +324,7 @@ const ArtworksGrid: React.FC<ArtworksGridProps> = ({
     <Flex backgroundColor={color("mono0")} flex={1}>
       <Tabs.Masonry
         data={artworks}
-        numColumns={NUM_COLUMNS_MASONRY}
+        numColumns={numColumns}
         keyboardShouldPersistTaps="handled"
         innerRef={gridRef}
         ListEmptyComponent={listEmptyComponent}

@@ -7,7 +7,7 @@ import ArtworkGridItem, {
 } from "app/Components/ArtworkGrids/ArtworkGridItem"
 import { PartnerOffer } from "app/Scenes/Activity/components/PartnerOfferCreatedNotification"
 import { Sentinel } from "app/utils/Sentinel"
-import { NUM_COLUMNS_MASONRY } from "app/utils/masonryHelpers"
+import { getNumColumnsMasonry } from "app/utils/masonryHelpers"
 import { ViewProps } from "react-native"
 import { FragmentRefs } from "relay-runtime"
 
@@ -60,7 +60,7 @@ export const MasonryArtworkGridItem: React.FC<MasonryArtworkGridItemProps> = ({
   contextScreenOwnerType,
   index,
   item,
-  numColumns = NUM_COLUMNS_MASONRY,
+  numColumns: numColumnsProp,
   onPress,
   partnerOffer,
   priceOfferMessage,
@@ -72,6 +72,7 @@ export const MasonryArtworkGridItem: React.FC<MasonryArtworkGridItemProps> = ({
   const { width: screenWidth } = useScreenDimensions()
   const width = gridWidth ?? screenWidth
 
+  const numColumns = numColumnsProp ?? getNumColumnsMasonry(width)
   const imgAspectRatio = item.image?.aspectRatio ?? 1
   // No paddings are needed for single column grids
   const imgWidth = numColumns === 1 ? width : width / numColumns - space(2) - space(1)

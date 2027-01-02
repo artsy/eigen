@@ -23,7 +23,7 @@ import { SearchContext } from "app/Scenes/Search/SearchContext"
 import { SearchEmptyResultsArtAssistantCTA } from "app/Scenes/Search/components/SearchEmptyResultsArtAssistantCTA"
 import { extractNodes } from "app/utils/extractNodes"
 import { useEnableArtAssistant } from "app/utils/hooks/useEnableArtAssistant"
-import { NUM_COLUMNS_MASONRY, ON_END_REACHED_THRESHOLD_MASONRY } from "app/utils/masonryHelpers"
+import { ON_END_REACHED_THRESHOLD_MASONRY, useNumColumnsMasonry } from "app/utils/masonryHelpers"
 import { AnimatedMasonryListFooter } from "app/utils/masonryHelpers/AnimatedMasonryListFooter"
 
 import { Schema } from "app/utils/track"
@@ -49,6 +49,7 @@ const SearchArtworksGrid: React.FC<SearchArtworksGridProps> = ({ viewer, relay, 
   const artworks = extractNodes(viewer.artworks)
   const artworksCount = viewer.artworks?.counts?.total ?? 0
   const { width } = useScreenDimensions()
+  const numColumns = useNumColumnsMasonry()
   const showArtAssistant = useEnableArtAssistant()
   // Unlike the other results lists, the grid doesn't otherwise need a SearchContext
   const onResultsScroll = useContext(SearchContext)?.onResultsScroll
@@ -115,7 +116,7 @@ const SearchArtworksGrid: React.FC<SearchArtworksGridProps> = ({ viewer, relay, 
           showsVerticalScrollIndicator={false}
           data={artworks}
           keyExtractor={(item) => item.id}
-          numColumns={NUM_COLUMNS_MASONRY}
+          numColumns={numColumns}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           onScroll={onResultsScroll}
@@ -147,7 +148,7 @@ const SearchArtworksGrid: React.FC<SearchArtworksGridProps> = ({ viewer, relay, 
           )}
           renderItem={({ item, index }) => {
             const imgAspectRatio = item.image?.aspectRatio ?? 1
-            const imgWidth = width / NUM_COLUMNS_MASONRY - space(2) - space(1)
+            const imgWidth = width / numColumns - space(2) - space(1)
 
             const imgHeight = imgWidth / imgAspectRatio
 

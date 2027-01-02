@@ -8,8 +8,8 @@ import { RouterLink } from "app/system/navigation/RouterLink"
 import { useLocalImage } from "app/utils/LocalImageStore"
 import { useScreenDimensions } from "app/utils/hooks"
 import { getVortexMedium } from "app/utils/marketPriceInsightHelpers"
+import { useNumColumnsMasonry } from "app/utils/masonryHelpers"
 import { View } from "react-native"
-import { isTablet } from "react-native-device-info"
 import { createFragmentContainer, graphql } from "react-relay"
 import { useTracking } from "react-tracking"
 
@@ -28,7 +28,7 @@ const MyCollectionArtworkGridItem: React.FC<MyCollectionArtworkGridItemProps> = 
 
   // consistent with how sections are derived in InfiniteScrollArtworksGrid
   const screen = useScreenDimensions()
-  const sectionCount = isTablet() ? 3 : 2
+  const sectionCount = useNumColumnsMasonry()
   const imageWidth = (screen.width - DEFAULT_SECTION_MARGIN * (sectionCount + 1)) / sectionCount
 
   const isP1Artist = artwork.artist?.targetSupply?.isP1

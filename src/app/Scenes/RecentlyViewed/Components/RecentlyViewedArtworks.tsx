@@ -8,7 +8,7 @@ import { RecentlyViewedPlaceholder } from "app/Scenes/RecentlyViewed/Components/
 import { GlobalStore } from "app/store/GlobalStore"
 import { extractNodes } from "app/utils/extractNodes"
 import { withSuspense } from "app/utils/hooks/withSuspense"
-import { NUM_COLUMNS_MASONRY } from "app/utils/masonryHelpers"
+import { useNumColumnsMasonry } from "app/utils/masonryHelpers"
 import { useRefreshControl } from "app/utils/refreshHelpers"
 import { graphql, useLazyLoadQuery, usePaginationFragment } from "react-relay"
 
@@ -29,7 +29,8 @@ export const RecentlyViewedArtworks: React.FC = () => {
   const artworks = extractNodes(data?.recentlyViewedArtworksConnection)
   const RefreshControl = useRefreshControl(refetch)
 
-  const numOfColumns = defaultViewOption === "grid" ? NUM_COLUMNS_MASONRY : 1
+  const numGridColumns = useNumColumnsMasonry()
+  const numOfColumns = defaultViewOption === "grid" ? numGridColumns : 1
 
   return (
     <MasonryInfiniteScrollArtworkGrid

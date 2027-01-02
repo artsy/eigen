@@ -4,7 +4,7 @@ import { ArticleSectionArtworkGrid_article$key } from "__generated__/ArticleSect
 import { ArticleSectionArtworkGrid_section$key } from "__generated__/ArticleSectionArtworkGrid_section.graphql"
 import GenericGrid from "app/Components/ArtworkGrids/GenericGrid"
 import { extractNodes } from "app/utils/extractNodes"
-import { isTablet } from "react-native-device-info"
+import { useNumColumnsMasonry } from "app/utils/masonryHelpers"
 import { graphql, useFragment } from "react-relay"
 
 interface ArticleSectionArtworkGridProps {
@@ -18,6 +18,7 @@ export const ArticleSectionArtworkGrid: React.FC<ArticleSectionArtworkGridProps>
 }) => {
   const articleData = useFragment(articleFragment, article)
   const data = useFragment(sectionFragment, section)
+  const maxNumColumns = useNumColumnsMasonry()
 
   const artworks = extractNodes(data.artworksConnection)
 
@@ -25,8 +26,8 @@ export const ArticleSectionArtworkGrid: React.FC<ArticleSectionArtworkGridProps>
     return null
   }
 
-  // Keep artworks legible on phones: at most 2 columns
-  const numColumns = isTablet() ? data.columns : Math.min(data.columns, 2)
+  // Keep artworks legible where there is no room for more: at most 2 columns
+  const numColumns = maxNumColumns > 2 ? data.columns : Math.min(data.columns, 2)
 
   return (
     <Flex px={2} my={2} testID="ArticleSectionArtworkGrid">

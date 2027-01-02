@@ -22,7 +22,7 @@ import { cleanLocalImages } from "app/utils/LocalImageStore"
 import { extractNodes } from "app/utils/extractNodes"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { withSuspense } from "app/utils/hooks/withSuspense"
-import { NUM_COLUMNS_MASONRY, ON_END_REACHED_THRESHOLD_MASONRY } from "app/utils/masonryHelpers"
+import { ON_END_REACHED_THRESHOLD_MASONRY, useNumColumnsMasonry } from "app/utils/masonryHelpers"
 import { AnimatedMasonryListFooter } from "app/utils/masonryHelpers/AnimatedMasonryListFooter"
 import {
   MY_COLLECTION_REFRESH_KEY,
@@ -60,6 +60,7 @@ export const MyCollectionArtworks: React.FC<MyCollectionArtworksProps> = ({ me }
   const filtersCount = useSelectedFiltersCount()
 
   const query = MyCollectionArtworksKeywordStore.useStoreState((state) => state.keyword)
+  const numColumns = useNumColumnsMasonry()
 
   const appliedFiltersState = ArtworksFiltersStore.useStoreState((state) => state.appliedFilters)
   const filterOptions = ArtworksFiltersStore.useStoreState((state) => state.filterOptions)
@@ -167,7 +168,7 @@ export const MyCollectionArtworks: React.FC<MyCollectionArtworksProps> = ({ me }
       />
       <Tabs.Masonry
         data={filteredArtworks}
-        numColumns={NUM_COLUMNS_MASONRY}
+        numColumns={numColumns}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={contentContainerStyle}
         ListEmptyComponent={listEmptyComponent}

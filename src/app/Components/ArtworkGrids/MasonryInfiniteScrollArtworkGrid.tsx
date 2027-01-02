@@ -8,7 +8,7 @@ import { PartnerOffer } from "app/Scenes/Activity/components/PartnerOfferCreated
 import {
   MASONRY_LIST_PAGE_SIZE,
   MasonryArtworkItem,
-  NUM_COLUMNS_MASONRY,
+  useNumColumnsMasonry,
 } from "app/utils/masonryHelpers"
 import { AnimatedMasonryListFooter } from "app/utils/masonryHelpers/AnimatedMasonryListFooter"
 import { isValidElement, useCallback, useMemo } from "react"
@@ -109,9 +109,8 @@ export const MasonryInfiniteScrollArtworkGrid: React.FC<MasonryInfiniteScrollArt
     }
   }, [hasMore, isLoading, loadMore, pageSize])
 
-  const adjustedNumColumns = useMemo(() => {
-    return rest.numColumns ?? NUM_COLUMNS_MASONRY
-  }, [rest.numColumns])
+  const defaultNumColumns = useNumColumnsMasonry(width)
+  const adjustedNumColumns = rest.numColumns ?? defaultNumColumns
 
   const renderItem: ListRenderItem<MasonryArtworkItem> = useCallback(
     ({ item, index }) => (
@@ -123,7 +122,7 @@ export const MasonryInfiniteScrollArtworkGrid: React.FC<MasonryInfiniteScrollArt
         contextScreen={contextScreen}
         contextScreenOwnerId={contextScreenOwnerId}
         contextScreenOwnerSlug={contextScreenOwnerSlug}
-        numColumns={rest.numColumns}
+        numColumns={adjustedNumColumns}
         hidePartner={hidePartner}
         artistNamesTextStyle={artistNamesTextStyle}
         artworkMetaStyle={{
@@ -213,7 +212,7 @@ export const MasonryInfiniteScrollArtworkGrid: React.FC<MasonryInfiniteScrollArt
         data={[]}
         renderItem={() => null}
         {...flashlistComponentProps}
-        numColumns={NUM_COLUMNS_MASONRY}
+        numColumns={defaultNumColumns}
         contentContainerStyle={{
           // No paddings are needed for single column grids
           paddingHorizontal: space(2),

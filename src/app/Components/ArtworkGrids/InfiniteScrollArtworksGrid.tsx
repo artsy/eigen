@@ -15,11 +15,11 @@ import { MyCollectionArtworkGridItemFragmentContainer } from "app/Scenes/MyColle
 import { AnalyticsContextProvider } from "app/system/analytics/AnalyticsContext"
 import { extractNodes } from "app/utils/extractNodes"
 import { isCloseToBottom } from "app/utils/isCloseToBottom"
+import { useNumColumnsMasonry } from "app/utils/masonryHelpers"
 import { ArtworkActionTrackingProps } from "app/utils/track/ArtworkActions"
 import React, { useState } from "react"
 import {
   ActivityIndicator,
-  Dimensions,
   LayoutChangeEvent,
   NativeScrollEvent,
   NativeSyntheticEvent,
@@ -201,7 +201,7 @@ const InfiniteScrollArtworksGrid: React.FC<Props & PrivateProps> = ({
   pageSize = PAGE_SIZE,
   refreshControl,
   scrollEventThrottle,
-  sectionCount = Dimensions.get("window").width > 700 ? 3 : 2,
+  sectionCount: sectionCountProp,
   sectionMargin = DEFAULT_SECTION_MARGIN,
   shouldAddPadding = false,
   showLoadingSpinner = false,
@@ -213,6 +213,8 @@ const InfiniteScrollArtworksGrid: React.FC<Props & PrivateProps> = ({
   width,
 }) => {
   const artworks = extractNodes(connection)
+  const numColumns = useNumColumnsMasonry(width)
+  const sectionCount = sectionCountProp ?? numColumns
 
   const getSectionDimension = (gridWidth: number | null | undefined) => {
     // Setting the dimension to 1 for tests to avoid adjusting the screen width
@@ -231,7 +233,8 @@ const InfiniteScrollArtworksGrid: React.FC<Props & PrivateProps> = ({
   }
 
   const [localIsLoading, setLocalIsLoading] = useState(false)
-  const [sectionDimension, setSectionDimension] = useState(getSectionDimension(width))
+  const [layoutWidth, setLayoutWidth] = useState(width)
+  const sectionDimension = getSectionDimension(layoutWidth)
 
   const fetchNextPage = () => {
     if (!hasMore() || localIsLoading || isLoading?.()) {
@@ -252,7 +255,7 @@ const InfiniteScrollArtworksGrid: React.FC<Props & PrivateProps> = ({
   const handleFetchNextPageOnScroll = isCloseToBottom(fetchNextPage)
 
   const onLayout = (event: LayoutChangeEvent) => {
-    setSectionDimension(getSectionDimension(event.nativeEvent.layout.width))
+    setLayoutWidth(event.nativeEvent.layout.width)
   }
 
   const getSectionedArtworks = () => {

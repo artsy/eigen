@@ -32,7 +32,7 @@ import { extractNodes } from "app/utils/extractNodes"
 import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { NoFallback, withSuspense } from "app/utils/hooks/withSuspense"
 import { isDislikeArtworksEnabledFor } from "app/utils/isDislikeArtworksEnabledFor"
-import { NUM_COLUMNS_MASONRY } from "app/utils/masonryHelpers"
+import { useNumColumnsMasonry } from "app/utils/masonryHelpers"
 import { useMemoizedRandom } from "app/utils/placeholders"
 import { times } from "lodash"
 import { memo, useEffect, useState } from "react"
@@ -319,6 +319,7 @@ export const HomeViewSectionArtworksPlaceholder: React.FC<
 // "View More" button, so grid sections don't flash a rail-shaped skeleton first.
 const HomeViewSectionArtworksGridPlaceholder: React.FC<FlexProps> = (flexProps) => {
   const { width } = useScreenDimensions()
+  const numColumns = useNumColumnsMasonry()
 
   return (
     <Skeleton>
@@ -331,7 +332,7 @@ const HomeViewSectionArtworksGridPlaceholder: React.FC<FlexProps> = (flexProps) 
         <Flex mx={2} flexDirection="row">
           <GenericGridPlaceholder
             width={width - 40}
-            numRows={GRID_MAX_ARTWORKS_COUNT / NUM_COLUMNS_MASONRY}
+            numRows={Math.ceil(GRID_MAX_ARTWORKS_COUNT / numColumns)}
           />
         </Flex>
 
