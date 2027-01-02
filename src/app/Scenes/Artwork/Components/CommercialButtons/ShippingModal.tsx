@@ -1,9 +1,10 @@
 import { Flex, Text, useColor } from "@artsy/palette-mobile"
 import { LocationAutocomplete } from "app/Components/LocationAutocomplete"
+import { WindowModal } from "app/Components/Modals/WindowModal"
 import { NavigationHeader } from "app/Components/NavigationHeader"
 import { LocationWithDetails } from "app/utils/googleMaps"
 import React, { useState } from "react"
-import { Modal, Platform, ScrollView } from "react-native"
+import { Platform, ScrollView } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 interface ShippingModalProps {
@@ -20,7 +21,7 @@ export const ShippingModal: React.FC<ShippingModalProps> = (props) => {
   const [locationDetails, setLocationDetails] = useState<LocationWithDetails | null>(null)
 
   return (
-    <Modal
+    <WindowModal
       visible={modalIsVisible}
       onRequestClose={toggleVisibility}
       presentationStyle="formSheet"
@@ -65,6 +66,6 @@ export const ShippingModal: React.FC<ShippingModalProps> = (props) => {
           </Flex>
         </ScrollView>
       </Flex>
-    </Modal>
+    </WindowModal>
   )
 }

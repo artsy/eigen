@@ -9,10 +9,11 @@ import {
   useColor,
 } from "@artsy/palette-mobile"
 import { INPUT_HEIGHT } from "app/Components/Input"
+import { WindowModal } from "app/Components/Modals/WindowModal"
 import { SearchInput } from "app/Components/SearchInput"
 import { SelectOption } from "app/Components/Select/Select"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { FlatList, Modal, TouchableOpacity, View, ViewInstance } from "react-native"
+import { FlatList, TouchableOpacity, View, ViewInstance } from "react-native"
 
 export const SelectModal: React.FC<{
   options: Array<SelectOption<unknown>>
@@ -125,7 +126,7 @@ export const SelectModal: React.FC<{
   }, [searchTerm, visible])
 
   return (
-    <Modal
+    <WindowModal
       visible={visible}
       onDismiss={onDismiss}
       onRequestClose={onDismiss}
@@ -224,6 +225,6 @@ export const SelectModal: React.FC<{
           />
         </View>
       </Screen>
-    </Modal>
+    </WindowModal>
   )
 }

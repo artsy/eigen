@@ -115,6 +115,24 @@ describe("PopoverMessage", () => {
     expect(style.bottom).not.toBeUndefined()
   })
 
+  it("stays clear of the left and right safe areas", async () => {
+    const hooks = jest.requireMock("app/utils/hooks")
+    const dimensions = hooks.useScreenDimensions()
+    const safeAreaInsets = { ...dimensions.safeAreaInsets, left: 20, right: 84 }
+    const spy = jest
+      .spyOn(hooks, "useScreenDimensions")
+      .mockReturnValue({ ...dimensions, safeAreaInsets })
+
+    await renderWithWrappers(
+      <TestRenderer options={{ title: "Some title", message: "Some message" }} />
+    )
+
+    await pressShowButton()
+
+    expect(screen.getByTestId(POPOVER_TEST_ID)).toHaveStyle({ left: 30, right: 94 })
+    spy.mockRestore()
+  })
+
   it("does not hide after timeout if autoHide is set to false", async () => {
     jest.useFakeTimers({
       legacyFakeTimers: true,

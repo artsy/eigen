@@ -5,10 +5,11 @@ import { ReadMore } from "app/Components/ReadMore"
 import { RouterLink } from "app/system/navigation/RouterLink"
 import { getRelayEnvironment } from "app/system/relay/defaultEnvironment"
 import { extractNodes } from "app/utils/extractNodes"
+import { useScreenDimensions } from "app/utils/hooks"
 import renderWithLoadProgress from "app/utils/renderWithLoadProgress"
 import { ProvideScreenTracking, Schema } from "app/utils/track"
 import React, { useMemo, useState } from "react"
-import { FlatList, useWindowDimensions } from "react-native"
+import { FlatList } from "react-native"
 import { createPaginationContainer, graphql, QueryRenderer, RelayPaginationProp } from "react-relay"
 import { useTracking } from "react-tracking"
 
@@ -29,7 +30,7 @@ export const ViewingRoomArtworks: React.FC<ViewingRoomArtworksProps> = (props) =
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const tracking = useTracking()
   const artworks = extractNodes(viewingRoom.artworksConnection)
-  const { width } = useWindowDimensions()
+  const { width } = useScreenDimensions()
 
   const sections: ArtworkSection[] = useMemo(() => {
     return artworks.map((artwork, index) => {
@@ -84,7 +85,7 @@ export const ViewingRoomArtworks: React.FC<ViewingRoomArtworksProps> = (props) =
         ),
       }
     })
-  }, [artworks])
+  }, [artworks, width])
 
   return (
     <ProvideScreenTracking info={tracks.context(viewingRoom.internalID, viewingRoom.slug)}>

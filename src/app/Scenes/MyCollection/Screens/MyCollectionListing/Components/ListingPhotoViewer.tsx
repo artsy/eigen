@@ -1,7 +1,8 @@
 import { CloseIcon } from "@artsy/icons/native"
-import { Flex, Image, Touchable } from "@artsy/palette-mobile"
+import { Flex, Image, Screen, Touchable } from "@artsy/palette-mobile"
+import { WindowModal } from "app/Components/Modals/WindowModal"
 import { ICON_HIT_SLOP } from "app/Components/constants"
-import { Modal, Pressable, StyleSheet, useWindowDimensions } from "react-native"
+import { Pressable, StyleSheet, useWindowDimensions } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import Zoom from "react-native-zoom-reanimated"
 
@@ -16,7 +17,8 @@ export const ListingPhotoViewer: React.FC<ListingPhotoViewerProps> = ({ url, onC
   const insets = useSafeAreaInsets()
 
   return (
-    <Modal
+    <WindowModal
+      fullBleed
       testID="listing-photo-viewer"
       visible={!!url}
       transparent
@@ -42,7 +44,7 @@ export const ListingPhotoViewer: React.FC<ListingPhotoViewerProps> = ({ url, onC
           </Flex>
         )}
 
-        <Flex position="absolute" top={insets.top + 10} right={20}>
+        <Screen.SafeAreaSides position="absolute" top={insets.top + 10} right={20}>
           <Touchable
             accessibilityRole="button"
             accessibilityLabel="Close"
@@ -51,8 +53,8 @@ export const ListingPhotoViewer: React.FC<ListingPhotoViewerProps> = ({ url, onC
           >
             <CloseIcon fill="mono0" width={28} height={28} />
           </Touchable>
-        </Flex>
+        </Screen.SafeAreaSides>
       </Flex>
-    </Modal>
+    </WindowModal>
   )
 }

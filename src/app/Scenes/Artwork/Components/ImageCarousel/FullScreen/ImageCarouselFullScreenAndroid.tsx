@@ -1,18 +1,18 @@
 import { useColor } from "@artsy/palette-mobile"
+import { WindowModal } from "app/Components/Modals/WindowModal"
 import {
   ImageCarouselContext,
   ImageCarouselMedia,
 } from "app/Scenes/Artwork/Components/ImageCarousel/ImageCarouselContext"
 import { ImageCarouselVimeoVideo } from "app/Scenes/Artwork/Components/ImageCarousel/ImageCarouselVimeoVideo"
 import { GlobalStore } from "app/store/GlobalStore"
-import { useScreenDimensions } from "app/utils/hooks/useScreenDimensions"
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import {
   FlatList,
   LayoutChangeEvent,
-  Modal,
   NativeScrollEvent,
   NativeSyntheticEvent,
+  useWindowDimensions,
 } from "react-native"
 import { GestureHandlerRootView } from "react-native-gesture-handler"
 import { ImageCarouselCloseButton } from "./ImageCarouselCloseButton"
@@ -20,7 +20,7 @@ import { ImageZoomViewAndroid } from "./ImageZoomViewAndroid"
 import { IndexIndicator } from "./IndexIndicator"
 
 export const ImageCarouselFullScreenAndroid = () => {
-  const screenDimensions = useScreenDimensions()
+  const screenDimensions = useWindowDimensions()
   const color = useColor()
   const { media, dispatch, fullScreenState, imageIndex } = useContext(ImageCarouselContext)
   fullScreenState.useUpdates()
@@ -93,7 +93,8 @@ export const ImageCarouselFullScreenAndroid = () => {
   return (
     // On mount we want the modal to be visible instantly and handle transitions elsewhere ourselves
     // on unmount we use it's built-in fade transition
-    <Modal
+    <WindowModal
+      fullBleed
       transparent
       animationType="fade"
       hardwareAccelerated
@@ -129,6 +130,6 @@ export const ImageCarouselFullScreenAndroid = () => {
         />
         <IndexIndicator />
       </GestureHandlerRootView>
-    </Modal>
+    </WindowModal>
   )
 }

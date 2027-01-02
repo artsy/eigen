@@ -1,4 +1,4 @@
-import { Flex } from "@artsy/palette-mobile"
+import { Flex, Screen } from "@artsy/palette-mobile"
 import { useNavigation } from "@react-navigation/native"
 import { NativeStackNavigationProp } from "@react-navigation/native-stack"
 import { WelcomeStepQuery } from "__generated__/WelcomeStepQuery.graphql"
@@ -82,7 +82,7 @@ export const Introduction: React.FC = () => {
           exitTransition={{ type: "timing", duration: 300 }}
           style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
         >
-          {renderStep()}
+          <Screen.SafeAreaSides>{renderStep()}</Screen.SafeAreaSides>
         </MotiView>
       </AnimatePresence>
     </Flex>

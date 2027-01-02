@@ -1,9 +1,10 @@
 import { CloseIcon } from "@artsy/icons/native"
 import { Flex, Separator, Text, Touchable, useSpace } from "@artsy/palette-mobile"
 import { SellInsightsModal_artwork$key } from "__generated__/SellInsightsModal_artwork.graphql"
+import { WindowModal } from "app/Components/Modals/WindowModal"
 import { ICON_HIT_SLOP } from "app/Components/constants"
 import { DEMAND_INDEX_MAX, getDemandIndex } from "app/utils/demandIndex"
-import { Modal, ScrollView } from "react-native"
+import { ScrollView } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { graphql, useFragment } from "react-relay"
 
@@ -26,7 +27,7 @@ export const SellInsightsModal: React.FC<SellInsightsModalProps> = ({
   const artist = artistNames || "this artist"
 
   return (
-    <Modal
+    <WindowModal
       visible={visible}
       animationType="slide"
       presentationStyle="fullScreen"
@@ -96,7 +97,7 @@ export const SellInsightsModal: React.FC<SellInsightsModalProps> = ({
           </Flex>
         </ScrollView>
       </Flex>
-    </Modal>
+    </WindowModal>
   )
 }
 
