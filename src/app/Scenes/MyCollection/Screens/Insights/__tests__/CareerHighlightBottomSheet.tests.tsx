@@ -64,19 +64,22 @@ describe(makeCareerHighlightMap, () => {
   })
 
   it("Prepares the eventDigest and creates a map of each year to the highlight kind", () => {
+    const IN_WINDOW_YEAR = MINIMUM_YEAR + 1
     const result = makeCareerHighlightMap(
-      `2020 Group Show @ MOCA Los Angeles; ${MINIMUM_YEAR} Reviewed Solo Show @ The Guardian; 2018 Reviewed Solo Show @ Art in America`
+      `${IN_WINDOW_YEAR} Group Show @ MOCA Los Angeles; ${MINIMUM_YEAR} Reviewed Solo Show @ The Guardian; ${MINIMUM_YEAR} Reviewed Solo Show @ Art in America`
     )
 
     expect(result).toEqual({
       [MINIMUM_YEAR]: { Review: ["The Guardian", "Art in America"] },
-      2020: { "Group Show": ["MOCA Los Angeles"] },
+      [IN_WINDOW_YEAR]: { "Group Show": ["MOCA Los Angeles"] },
     })
   })
 
   it("Returns an empty object if the year is outside the 8-year window", () => {
     const result = makeCareerHighlightMap(
-      "2013 Group Show @ MOCA Los Angeles; 2012 Reviewed Solo Show @ The Guardian; 2011 Reviewed Solo Show @ Art in America"
+      `${MINIMUM_YEAR - 1} Group Show @ MOCA Los Angeles; ${
+        MINIMUM_YEAR - 2
+      } Reviewed Solo Show @ The Guardian; ${MINIMUM_YEAR - 3} Reviewed Solo Show @ Art in America`
     )
 
     expect(result).toEqual({})
