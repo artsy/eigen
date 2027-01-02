@@ -153,6 +153,7 @@ describe("ArtworkActions", () => {
   describe("View in Room", () => {
     beforeEach(() => {
       LegacyNativeModules.ARCocoaConstantsModule.AREnabled = true
+      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableImprovedVIRViewInRoom: true })
     })
 
     afterEach(() => {
@@ -187,6 +188,25 @@ describe("ArtworkActions", () => {
         Artwork: () => ({
           ...artworkActionsArtwork,
           image: { url: "image.com/medium", largeImageURL: null },
+        }),
+      })
+
+      await fireEvent.press(screen.getByText("View in Room"))
+
+      expect(spy.mock.lastCall?.[0]).toBe("image.com/medium")
+    })
+
+    it("uses the default url, not largeImageURL, when the improved-VIR flag is off", async () => {
+      __globalStoreTestUtils__?.injectFeatureFlags({ AREnableImprovedVIRViewInRoom: false })
+
+      const spy = jest
+        .spyOn(LegacyNativeModules.ARTNativeScreenPresenterModule, "presentAugmentedRealityVIR")
+        .mockImplementation(() => undefined)
+
+      await renderWithRelay({
+        Artwork: () => ({
+          ...artworkActionsArtwork,
+          image: { url: "image.com/medium", largeImageURL: "image.com/normalized" },
         }),
       })
 

@@ -10,6 +10,7 @@ import { RouterLink } from "app/system/navigation/RouterLink"
 import { cm2in } from "app/utils/conversions"
 import { useScreenDimensions } from "app/utils/hooks"
 import { useEchoMessage } from "app/utils/hooks/useEchoMessage"
+import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { PlaceholderBox, PlaceholderText, ProvidePlaceholderContext } from "app/utils/placeholders"
 import { ProvideScreenTracking, Schema } from "app/utils/track"
 import { drop } from "lodash"
@@ -41,6 +42,7 @@ export const ViewingRoomArtwork: React.FC<ViewingRoomArtworkProps> = (props) => 
 
   const { height: screenHeight } = useScreenDimensions()
   const virVideoURL = useEchoMessage("ARVIRVideo") ?? ""
+  const enableImprovedVIR = useFeatureFlag("AREnableImprovedVIRViewInRoom")
 
   const { trackEvent } = useTracking()
 
@@ -56,12 +58,15 @@ export const ViewingRoomArtwork: React.FC<ViewingRoomArtworkProps> = (props) => 
       const [widthIn, heightIn] = [artworkWidth, artworkHeight].map(cm2in)
 
       LegacyNativeModules.ARTNativeScreenPresenterModule.presentAugmentedRealityVIR(
-        selectedArtwork.image.largeImageURL ?? selectedArtwork.image.url,
+        enableImprovedVIR
+          ? selectedArtwork.image.largeImageURL ?? selectedArtwork.image.url
+          : selectedArtwork.image.url,
         widthIn,
         heightIn,
         selectedArtwork.slug,
         selectedArtwork.id,
-        virVideoURL
+        virVideoURL,
+        enableImprovedVIR
       )
     }
   }

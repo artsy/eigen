@@ -24,6 +24,24 @@ class ARAugmentedWallBasedVIRViewController: UIViewController {
 
     var dateOpenedAR : Date?
 
+    // An owned ambient fill light, driven by ARKit light estimation, lifts the PBR artwork
+    // (SceneKit's automatic IBL alone left it too dim indoors) while still tracking the room. Keep
+    // the floor low: a high floor pins dim rooms to a constant level, which both over-lights them
+    // (the work glows brighter than its surroundings) and flattens the response across lighting.
+    private let neutralAmbientIntensity: CGFloat = 1000
+    private let fillLightGain: CGFloat = 0.5
+    private let minFillIntensity: CGFloat = 80
+    private let maxFillIntensity: CGFloat = 500
+    private let lightingSmoothingFactor: CGFloat = 0.05
+    private lazy var smoothedFillIntensity: CGFloat = minFillIntensity
+    private let fillLightNode: SCNNode = {
+        let light = SCNLight()
+        light.type = .ambient
+        let node = SCNNode()
+        node.light = light
+        return node
+    }()
+
     @objc func initWithConfig(_ config: ARAugmentedRealityConfig) {
         self.config = config
         self.sceneView = ARSCNView()
@@ -51,14 +69,19 @@ class ARAugmentedWallBasedVIRViewController: UIViewController {
         }
 
         let config = ARWorldTrackingConfiguration()
-        config
-            .planeDetection = [.vertical, .horizontal]
+        config.planeDetection = [.vertical, .horizontal]
+        if self.config.improvedLighting {
+            config.environmentTexturing = .automatic
+        }
         self.sceneView.delegate = self
         self.sceneView.scene = scene
         self.sceneView.session.delegate = self
         self.sceneView.session.run(config)
 
         self.sceneView.scene.rootNode.addChildNode(cursor)
+        if self.config.improvedLighting {
+            self.sceneView.scene.rootNode.addChildNode(fillLightNode)
+        }
 
         setupCoachingOverlay()
 
@@ -476,5 +499,14 @@ extension ARAugmentedWallBasedVIRViewController: ARSCNViewDelegate, ARSessionDel
         DispatchQueue.main.async { [weak self] in
             self?.updateCursor()
         }
+    }
+
+    func session(_ session: ARSession, didUpdate frame: ARFrame) {
+        guard config.improvedLighting else { return }
+        // Missing estimate falls back to neutral so the level never jumps.
+        let measured = frame.lightEstimate?.ambientIntensity ?? neutralAmbientIntensity
+        let target = min(max(measured * fillLightGain, minFillIntensity), maxFillIntensity)
+        smoothedFillIntensity += (target - smoothedFillIntensity) * lightingSmoothingFactor
+        fillLightNode.light?.intensity = smoothedFillIntensity
     }
 }

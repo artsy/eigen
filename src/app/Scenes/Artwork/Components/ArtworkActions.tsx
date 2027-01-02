@@ -13,6 +13,7 @@ import { RouterLink } from "app/system/navigation/RouterLink"
 import { cm2in } from "app/utils/conversions"
 import { useEchoMessage } from "app/utils/hooks/useEchoMessage"
 import { useEnableArtsyLens } from "app/utils/hooks/useEnableArtsyLens"
+import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { Schema } from "app/utils/track"
 import { createFragmentContainer, graphql } from "react-relay"
 import { useTracking } from "react-tracking"
@@ -29,13 +30,15 @@ export const ArtworkActions: React.FC<ArtworkActionsProps> = ({ artwork, shareOn
   const space = useSpace()
   const virVideoURL = useEchoMessage("ARVIRVideo") ?? ""
   const enableFindSimilarArtworks = useEnableArtsyLens()
+  const enableImprovedVIR = useFeatureFlag("AREnableImprovedVIRViewInRoom")
 
   const openOrUpcomingSale = isOpenOrUpcomingSale(sale)
 
   const openViewInRoom = () => {
-    // Prefer the largest available version for a crisp texture; fall back to the default
-    // url for the occasional image missing those versions.
-    const imageURL = image?.largeImageURL ?? image?.url
+    // With the flag on, prefer the largest available version for a crisp texture (falling back to
+    // the default url); with it off, keep the shipping behavior so the experience is comparable and
+    // revertible, and non-LiDAR devices don't download a heavy uncached image for no benefit.
+    const imageURL = enableImprovedVIR ? image?.largeImageURL ?? image?.url : image?.url
     if (imageURL == null || !((widthCm && heightCm) || diameterCm)) {
       return
     }
@@ -57,7 +60,8 @@ export const ArtworkActions: React.FC<ArtworkActionsProps> = ({ artwork, shareOn
       heightIn,
       slug,
       id,
-      virVideoURL
+      virVideoURL,
+      enableImprovedVIR
     )
   }
 
