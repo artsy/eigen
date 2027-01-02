@@ -17,6 +17,7 @@ import {
   TAB_BAR_ANIMATION_DURATION,
 } from "app/Navigation/AuthenticatedRoutes/tabsConstants"
 import { tabsTracks } from "app/Navigation/AuthenticatedRoutes/tabsTracks"
+import { useBottomTabsInset } from "app/Navigation/AuthenticatedRoutes/useBottomTabsInset"
 import { internal_navigationRef } from "app/Navigation/navigationRef"
 import { moduleDefinitions } from "app/Navigation/utils/moduleDefinitions"
 import { useBottomTabsBadges } from "app/Navigation/utils/useBottomTabsBadges"
@@ -30,7 +31,6 @@ import { runAfterInteractions } from "app/utils/runAfterInteractions"
 import { postEventToProviders } from "app/utils/track/providers"
 import { useCallback, useEffect, useState } from "react"
 import { Easing, Platform } from "react-native"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
 import type { AppModule } from "app/Navigation/routes"
 
 if (Platform.OS === "ios") {
@@ -59,7 +59,7 @@ const AppTabs: React.FC = () => {
   const { tabsBadges } = useBottomTabsBadges()
   const color = useColor()
   const environmentColor = useEnvironmentColor()
-  const insets = useSafeAreaInsets()
+  const bottomTabsInset = useBottomTabsInset()
 
   const selectedTab = GlobalStore.useAppState((state) => state.bottomTabs.sessionState.selectedTab)
 
@@ -112,7 +112,7 @@ const AppTabs: React.FC = () => {
           tabBarStyle: {
             animate: true,
             position: "absolute",
-            height: BOTTOM_TABS_HEIGHT + insets.bottom,
+            height: bottomTabsInset,
 
             ...environmentTabBarStyle,
           },

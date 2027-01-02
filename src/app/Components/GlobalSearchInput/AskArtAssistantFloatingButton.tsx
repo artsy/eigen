@@ -3,6 +3,7 @@ import { ChevronRightIcon, SparklesMessageIcon } from "@artsy/icons/native"
 import { Flex, Text, Touchable, quoteLeft, quoteRight, useColor } from "@artsy/palette-mobile"
 import { BottomTabBarHeightContext } from "@react-navigation/bottom-tabs"
 import { tappedArtAssistant } from "app/Components/GlobalSearchInput/artAssistantTracks"
+import { useBottomTabsInset } from "app/Navigation/AuthenticatedRoutes/useBottomTabsInset"
 import { GlobalStore } from "app/store/GlobalStore"
 // eslint-disable-next-line no-restricted-imports
 import { navigate } from "app/system/navigation/navigate"
@@ -59,8 +60,11 @@ export const AskArtAssistantFloatingButton: React.FC<AskArtAssistantFloatingButt
   const [distanceFromScreenBottom, setDistanceFromScreenBottom] = useState<number | null>(null)
   // The search overlay reaches under the tab bar, so lift the button above it while the keyboard
   // is closed. Outside the tabs there's no tab bar to clear.
-  const tabBarHeight = useContext(BottomTabBarHeightContext) ?? 0
-  const tabBarOverlap = Math.max(0, tabBarHeight - (distanceFromScreenBottom ?? 0))
+  const isInsideTabs = useContext(BottomTabBarHeightContext) !== undefined
+  const bottomTabsInset = useBottomTabsInset()
+  const tabBarOverlap = isInsideTabs
+    ? Math.max(0, bottomTabsInset - (distanceFromScreenBottom ?? 0))
+    : 0
   const height = useSharedValue(0)
   const progress = useSharedValue(1)
   // Keeps taps and screen readers off the button while it's out of view
