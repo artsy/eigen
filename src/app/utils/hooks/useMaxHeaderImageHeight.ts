@@ -6,9 +6,10 @@ import { useContext } from "react"
 import { PixelRatio } from "react-native"
 
 /**
- * How tall the picture at the top of a page can be, so that the text that goes with it is in sight
- * without scrolling. An upright phone has more room than such a picture needs, but a window that is
- * wide and not very tall, like an open foldable or an iPad on its side, has less.
+ * How tall a picture that has the whole width can be, at the top of a page or in a list with one per
+ * row, so that the text that goes with it is in sight too. An upright phone has room for nearly all
+ * of them, but a window that is wide and not very tall, like an open foldable or an iPad on its
+ * side, has less.
  *
  * @param textHeight the height to keep free for the text, at the default text size
  */

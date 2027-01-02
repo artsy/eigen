@@ -90,6 +90,8 @@ export const MasonryArtworkGridItem: React.FC<MasonryArtworkGridItemProps> = ({
       >
         <ArtworkGridItem
           {...rest}
+          // An artwork that has the full width can get taller than the page
+          fitToPage={numColumns === 1}
           artwork={item}
           artworkMetaStyle={artworkMetaStyle}
           contextModule={contextModule}
