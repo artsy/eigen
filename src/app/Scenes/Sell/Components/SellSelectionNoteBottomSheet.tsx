@@ -163,7 +163,7 @@ export const SellSelectionNoteBottomSheet: React.FC<SellSelectionNoteBottomSheet
           )}
 
           <Button block haptic variant="fillDark" disabled={!canProceed} onPress={onProceed}>
-            Proceed to Listing
+            Continue
           </Button>
         </Flex>
       </BottomSheetScrollView>

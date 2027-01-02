@@ -179,7 +179,7 @@ const SelectWorksContent: React.FC<SelectWorksContentProps> = withSuspense({
     return (
       <>
         <SellStepLayout
-          buttonLabel="Verify If Sellable"
+          buttonLabel="Verify if sellable"
           buttonDisabled={!selectedWorkIDs.length}
           buttonLoading={verifying}
           onButtonPress={verifyWorks}

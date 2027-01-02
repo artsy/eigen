@@ -7,11 +7,11 @@ export interface SellChannel {
 }
 
 const CHANNELS: Record<SupportedSellChannel, SellChannel> = {
-  AUCTION: { kind: "AUCTION", name: SELL_CHANNEL_NAMES.AUCTION, actionLabel: "Start Submission" },
+  AUCTION: { kind: "AUCTION", name: SELL_CHANNEL_NAMES.AUCTION, actionLabel: "Start submission" },
   MARKETPLACE: {
     kind: "MARKETPLACE",
     name: SELL_CHANNEL_NAMES.MARKETPLACE,
-    actionLabel: "Start Listing",
+    actionLabel: "Start listing",
   },
 }
 

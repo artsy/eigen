@@ -56,7 +56,7 @@ describe("SellSelectionNoteBottomSheet", () => {
     expect(screen.getByText("Learn more")).toBeOnTheScreen()
     expect(screen.getByText("Select all")).toBeOnTheScreen()
     expect(screen.getByRole("checkbox", { name: "Artist A, Sellable Work" })).toBeChecked()
-    expect(screen.getByText("Proceed to Listing")).toBeOnTheScreen()
+    expect(screen.getByText("Continue")).toBeOnTheScreen()
   })
 
   it("shows what Learn more will do once it exists", async () => {
@@ -135,7 +135,7 @@ describe("SellSelectionNoteBottomSheet", () => {
     await renderSheet({ sellableWorks: [], selectedWorkIDs: ["id-c3"] })
 
     expect(screen.queryByText("Select all")).not.toBeOnTheScreen()
-    expect(screen.getByText("Proceed to Listing")).toBeDisabled()
+    expect(screen.getByText("Continue")).toBeDisabled()
   })
 
   it("reports ticks and proceeds while a sellable work is ticked", async () => {
@@ -146,7 +146,7 @@ describe("SellSelectionNoteBottomSheet", () => {
     await fireEvent.press(screen.getByRole("checkbox", { name: "Artist A, Sellable Work" }))
     expect(onToggleWork).toHaveBeenCalledWith("id-a2")
 
-    await fireEvent.press(screen.getByText("Proceed to Listing"))
+    await fireEvent.press(screen.getByText("Continue"))
     expect(onProceed).toHaveBeenCalledTimes(1)
   })
 
@@ -154,6 +154,6 @@ describe("SellSelectionNoteBottomSheet", () => {
     await renderSheet({ selectedWorkIDs: ["id-c3"] })
 
     expect(screen.getByRole("checkbox", { name: "Artist A, Sellable Work" })).not.toBeChecked()
-    expect(screen.getByText("Proceed to Listing")).toBeDisabled()
+    expect(screen.getByText("Continue")).toBeDisabled()
   })
 })

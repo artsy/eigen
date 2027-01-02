@@ -13,7 +13,7 @@ export const SELL_STEPS: SellStep[] = [
     name: "SelectWorks",
     title: "Decide Which Works to Sell",
     description:
-      "Tap the works you’ve considered selling. We’ll review demand for each and let you know if we can help today.",
+      "Tap the works you’ve considered selling. We’ll review demand and let you know if we can help today.",
   },
   {
     name: "Condition",
@@ -34,6 +34,9 @@ export const SELL_STEPS: SellStep[] = [
     },
   },
 ]
+
+export const AUCTION_WORKS_SUMMARY_DESCRIPTION =
+  "These works could be a fit for auction. Submit each one for a specialist to review."
 
 export const WORKS_SUMMARY_DESCRIPTION =
   "We reviewed demand for these works and selected the most effective sales channels for each piece. Confirm condition, price and shipping to finish listing."
