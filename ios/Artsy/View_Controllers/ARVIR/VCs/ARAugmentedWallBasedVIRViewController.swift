@@ -70,14 +70,18 @@ class ARAugmentedWallBasedVIRViewController: UIViewController {
 
         let config = ARWorldTrackingConfiguration()
         config.planeDetection = [.vertical, .horizontal]
-        config.environmentTexturing = .automatic
+        if self.config.improvedLighting {
+            config.environmentTexturing = .automatic
+        }
         self.sceneView.delegate = self
         self.sceneView.scene = scene
         self.sceneView.session.delegate = self
         self.sceneView.session.run(config)
 
         self.sceneView.scene.rootNode.addChildNode(cursor)
-        self.sceneView.scene.rootNode.addChildNode(fillLightNode)
+        if self.config.improvedLighting {
+            self.sceneView.scene.rootNode.addChildNode(fillLightNode)
+        }
 
         setupCoachingOverlay()
 
@@ -498,6 +502,7 @@ extension ARAugmentedWallBasedVIRViewController: ARSCNViewDelegate, ARSessionDel
     }
 
     func session(_ session: ARSession, didUpdate frame: ARFrame) {
+        guard config.improvedLighting else { return }
         // Missing estimate falls back to neutral so the level never jumps.
         let measured = frame.lightEstimate?.ambientIntensity ?? neutralAmbientIntensity
         let target = min(max(measured * fillLightGain, minFillIntensity), maxFillIntensity)

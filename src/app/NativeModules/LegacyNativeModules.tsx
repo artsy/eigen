@@ -72,7 +72,8 @@ interface LegacyNativeModules {
       heightInches: number,
       artworkSlug: string,
       artworkId: string,
-      videoURL: string
+      videoURL: string,
+      improvedLighting: boolean
     ): void
     presentEmailComposerWithBody(body: string, subject: string, toAddress: string): void
     presentEmailComposerWithSubject(subject: string, toAddress: string): void

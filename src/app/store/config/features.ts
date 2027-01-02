@@ -159,6 +159,12 @@ export const features = {
     showInDevMenu: true,
     echoFlagKey: "AREnableArtsyLens",
   },
+  AREnableImprovedVIRViewInRoom: {
+    description: "Improved View in Room lighting, contact shadow, and canvas edges",
+    readyForRelease: true,
+    showInDevMenu: true,
+    echoFlagKey: "AREnableImprovedVIRViewInRoom",
+  },
   AREnableArtAssistant: {
     description: "Enable Art Assistant entry points",
     readyForRelease: true,

@@ -13,6 +13,7 @@ import { RouterLink } from "app/system/navigation/RouterLink"
 import { cm2in } from "app/utils/conversions"
 import { useEchoMessage } from "app/utils/hooks/useEchoMessage"
 import { useEnableArtsyLens } from "app/utils/hooks/useEnableArtsyLens"
+import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { Schema } from "app/utils/track"
 import { createFragmentContainer, graphql } from "react-relay"
 import { useTracking } from "react-tracking"
@@ -29,6 +30,7 @@ export const ArtworkActions: React.FC<ArtworkActionsProps> = ({ artwork, shareOn
   const space = useSpace()
   const virVideoURL = useEchoMessage("ARVIRVideo") ?? ""
   const enableFindSimilarArtworks = useEnableArtsyLens()
+  const enableImprovedVIR = useFeatureFlag("AREnableImprovedVIRViewInRoom")
 
   const openOrUpcomingSale = isOpenOrUpcomingSale(sale)
 
@@ -57,7 +59,8 @@ export const ArtworkActions: React.FC<ArtworkActionsProps> = ({ artwork, shareOn
       heightIn,
       slug,
       id,
-      virVideoURL
+      virVideoURL,
+      enableImprovedVIR
     )
   }
 

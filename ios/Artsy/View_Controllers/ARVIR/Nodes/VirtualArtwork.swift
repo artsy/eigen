@@ -19,7 +19,9 @@ class VirtualArtwork: SCNNode {
     init(config: ARAugmentedRealityConfig) {
         super.init()
         self.geometry = VirtualArtwork.box(withConfig: config)
-        addShadow(config: config)
+        if config.improvedLighting {
+            addShadow(config: config)
+        }
     }
 
     private func addShadow(config: ARAugmentedRealityConfig) {
@@ -100,8 +102,10 @@ class VirtualArtwork: SCNNode {
         /**
          A bit confusing but SCNBox assumes an orientation similar to a box on the ground and for our placement code we want an orientation similar to an artwork placed on a wall, therefore we switch length and height
          **/
+        // Improved experience uses light canvas edges; the original used plain black sides.
+        let sideMaterial = config.improvedLighting ? edgeMaterial : blackMaterial
         let box = SCNBox(width: widthMeters, height: lengthMeters, length: heightMeters, chamferRadius: 0.0);
-        box.materials =  [edgeMaterial, edgeMaterial, edgeMaterial, edgeMaterial, imageMaterial, blackMaterial]
+        box.materials =  [sideMaterial, sideMaterial, sideMaterial, sideMaterial, imageMaterial, blackMaterial]
         box.name = "Artwork"
         return box
     }

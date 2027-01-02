@@ -27,6 +27,7 @@ import { navigate } from "app/system/navigation/navigate"
 import { cm2in } from "app/utils/conversions"
 import { useEchoMessage } from "app/utils/hooks/useEchoMessage"
 import { useEnableArtsyLens } from "app/utils/hooks/useEnableArtsyLens"
+import { useFeatureFlag } from "app/utils/hooks/useFeatureFlag"
 import { isDislikeArtworksEnabledFor } from "app/utils/isDislikeArtworksEnabledFor"
 import { useDislikeArtwork } from "app/utils/mutations/useDislikeArtwork"
 import { runAfterInteractions } from "app/utils/runAfterInteractions"
@@ -98,6 +99,7 @@ export const ContextMenuArtwork: React.FC<React.PropsWithChildren<ContextMenuArt
   const enableFindSimilarArtworks = useEnableArtsyLens()
 
   const virVideoURL = useEchoMessage("ARVIRVideo") ?? ""
+  const enableImprovedVIR = useFeatureFlag("AREnableImprovedVIRViewInRoom")
 
   const { trackCreateAlertTap } = useCreateAlertTracking({
     contextScreenOwnerType: contextScreenOwnerType ?? ("unknown" as ScreenOwnerType),
@@ -128,7 +130,8 @@ export const ContextMenuArtwork: React.FC<React.PropsWithChildren<ContextMenuArt
       heightIn,
       virVideoURL,
       slug,
-      id
+      id,
+      enableImprovedVIR
     )
   }
 

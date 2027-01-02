@@ -32,5 +32,8 @@ NS_ASSUME_NONNULL_BEGIN
 /** Should we use a floor based wall finder for the Artwork */
 @property (nonatomic, assign) BOOL floorBasedVIR;
 
+/** Should we use the improved lighting, contact shadow and canvas edges */
+@property (nonatomic, assign) BOOL improvedLighting;
+
 NS_ASSUME_NONNULL_END
 @end

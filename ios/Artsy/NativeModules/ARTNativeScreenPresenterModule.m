@@ -24,7 +24,7 @@ RCT_EXPORT_MODULE()
     return dispatch_get_main_queue();
 }
 
-RCT_EXPORT_METHOD(presentAugmentedRealityVIR:(NSString *)imgUrl width:(CGFloat)widthIn height:(CGFloat)heightIn artworkSlug:(NSString *)artworkSlug artworkId:(NSString *)artworkId videoURL:(NSString *)videoURL)
+RCT_EXPORT_METHOD(presentAugmentedRealityVIR:(NSString *)imgUrl width:(CGFloat)widthIn height:(CGFloat)heightIn artworkSlug:(NSString *)artworkSlug artworkId:(NSString *)artworkId videoURL:(NSString *)videoURL improvedLighting:(BOOL)improvedLighting)
 {
     BOOL supportsARVIR = [ARAugmentedVIRSetupViewController canOpenARView];
     BOOL hasLidarEnabledDevice = [ARAugmentedVIRSetupViewController hasLidarEnabledDevice];
@@ -45,6 +45,7 @@ RCT_EXPORT_METHOD(presentAugmentedRealityVIR:(NSString *)imgUrl width:(CGFloat)w
             config.artworkSlug = artworkSlug;
             config.floorBasedVIR = YES;
             config.debugMode = [AROptions boolForOption:AROptionsDebugARVIR];
+            config.improvedLighting = improvedLighting;
 
             if (allowedAccess) {
                 if (hasLidarEnabledDevice) { // Lidar device we can do instant vertical detection
