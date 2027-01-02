@@ -1,7 +1,7 @@
 import { ActionType, ContextModule, OwnerType, type RailViewed } from "@artsy/cohesion"
 import { Flex, Join, Skeleton, SkeletonBox, SkeletonText, Spacer } from "@artsy/palette-mobile"
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs"
 import { ARTWORK_RAIL_CARD_IMAGE_HEIGHT } from "app/Components/ArtworkRail/ArtworkRailCardImage"
+import { useBottomTabsInset } from "app/Navigation/AuthenticatedRoutes/useBottomTabsInset"
 import { RecentSearchesPillsRail } from "app/Scenes/Search/TrendingSearches/components/RecentSearchesPillsRail"
 import { TrendingArtistsAvatarsRail } from "app/Scenes/Search/TrendingSearches/components/TrendingArtistsAvatarsRail"
 import { TrendingArtworksRail } from "app/Scenes/Search/TrendingSearches/components/TrendingArtworksRail"
@@ -14,7 +14,7 @@ import { ScrollView } from "react-native"
 import { useTracking } from "react-tracking"
 
 export const TrendingSearches: React.FC = () => {
-  const tabBarHeight = useBottomTabBarHeight()
+  const bottomTabsInset = useBottomTabsInset()
 
   return (
     <ScrollView
@@ -22,7 +22,7 @@ export const TrendingSearches: React.FC = () => {
       keyboardDismissMode="on-drag"
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{
-        paddingBottom: tabBarHeight + 24,
+        paddingBottom: bottomTabsInset + 24,
       }}
     >
       <Join separator={<Spacer y={2} />}>

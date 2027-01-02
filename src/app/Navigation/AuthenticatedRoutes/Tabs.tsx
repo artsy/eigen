@@ -1,6 +1,10 @@
 import { tappedTabBar } from "@artsy/cohesion"
 import { Flex, Text, useColor } from "@artsy/palette-mobile"
-import { createBottomTabNavigator } from "@react-navigation/bottom-tabs"
+import {
+  BottomTabBar,
+  BottomTabNavigationOptions,
+  createBottomTabNavigator,
+} from "@react-navigation/bottom-tabs"
 import { PlatformPressable } from "@react-navigation/elements"
 import { EventArg } from "@react-navigation/native"
 import { createNativeStackNavigator } from "@react-navigation/native-stack"
@@ -11,12 +15,17 @@ import { HomeTab } from "app/Navigation/AuthenticatedRoutes/HomeTab"
 import { InboxTab } from "app/Navigation/AuthenticatedRoutes/InboxTab"
 import { ProfileTab } from "app/Navigation/AuthenticatedRoutes/ProfileTab"
 import { SearchTab } from "app/Navigation/AuthenticatedRoutes/SearchTab"
+import {
+  useTabBarSide,
+  useTabBarSideInsets,
+} from "app/Navigation/AuthenticatedRoutes/TabBarSideProvider"
 import { modalRoutes } from "app/Navigation/AuthenticatedRoutes/modalRoutes"
 import {
   BOTTOM_TABS_HEIGHT,
   TAB_BAR_ANIMATION_DURATION,
 } from "app/Navigation/AuthenticatedRoutes/tabsConstants"
 import { tabsTracks } from "app/Navigation/AuthenticatedRoutes/tabsTracks"
+import { useBottomTabsInset } from "app/Navigation/AuthenticatedRoutes/useBottomTabsInset"
 import { internal_navigationRef } from "app/Navigation/navigationRef"
 import { moduleDefinitions } from "app/Navigation/utils/moduleDefinitions"
 import { useBottomTabsBadges } from "app/Navigation/utils/useBottomTabsBadges"
@@ -59,7 +68,10 @@ const AppTabs: React.FC = () => {
   const { tabsBadges } = useBottomTabsBadges()
   const color = useColor()
   const environmentColor = useEnvironmentColor()
+  const bottomTabsInset = useBottomTabsInset()
   const insets = useSafeAreaInsets()
+  const side = useTabBarSide()
+  const sideInsets = useTabBarSideInsets()
 
   const selectedTab = GlobalStore.useAppState((state) => state.bottomTabs.sessionState.selectedTab)
 
@@ -103,8 +115,32 @@ const AppTabs: React.FC = () => {
     ? { borderColor: color(environmentColor), borderTopWidth: 1 }
     : {}
 
+  const sideTabBarOptions: BottomTabNavigationOptions | null = side && {
+    tabBarPosition: side,
+    // The only variant that can have the labels below the icons at a side
+    tabBarVariant: "material",
+    tabBarActiveBackgroundColor: "transparent",
+    // Here it would only stop the presses, the tab bar would still be in sight
+    tabBarHideOnKeyboard: false,
+    // It fills the room that the screens leave free for it, see ScreenWrapper
+    tabBarStyle: {
+      position: "absolute",
+      zIndex: 1,
+      width: sideInsets[side],
+      paddingTop: insets.top,
+      paddingBottom: insets.bottom,
+      paddingStart: 0,
+      paddingEnd: 0,
+      display: hidesBottomTabs ? "none" : "flex",
+
+      ...(environmentColor && { borderColor: color(environmentColor) }),
+    },
+  }
+
   return (
     <Tab.Navigator
+      // With a new one for each side, it doesn't keep the native position that it slid to before
+      tabBar={(props) => <BottomTabBar key={side} {...props} />}
       screenOptions={({ route }) => {
         return {
           animation: "none",
@@ -112,7 +148,7 @@ const AppTabs: React.FC = () => {
           tabBarStyle: {
             animate: true,
             position: "absolute",
-            height: BOTTOM_TABS_HEIGHT + insets.bottom,
+            height: bottomTabsInset,
 
             ...environmentTabBarStyle,
           },
@@ -161,6 +197,7 @@ const AppTabs: React.FC = () => {
           tabBarButton: (props) => (
             <PlatformPressable
               {...props}
+              style={side ? [props.style, { flex: 1, paddingVertical: 5 }] : props.style}
               android_ripple={{ color: "transparent" }} // Disables the ripple effect for Android
             />
           ),
@@ -189,6 +226,13 @@ const AppTabs: React.FC = () => {
           },
           tabBarActiveTintColor: color("mono100"),
           tabBarInactiveTintColor: color("mono100"),
+          ...sideTabBarOptions,
+          // At a side the tabs are at the bottom of the strip, clear of the clock
+          tabBarItemStyle: side && {
+            height: BOTTOM_TABS_HEIGHT,
+            marginVertical: 0,
+            marginTop: route.name === "home" ? "auto" : undefined,
+          },
         }
       }}
       screenListeners={{

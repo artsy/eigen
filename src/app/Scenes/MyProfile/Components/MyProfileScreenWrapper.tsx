@@ -1,6 +1,6 @@
 import { Button, Flex, Screen, useSpace } from "@artsy/palette-mobile"
 import { SCROLLVIEW_PADDING_BOTTOM_OFFSET } from "app/Components/constants"
-import { BOTTOM_TABS_HEIGHT } from "app/Navigation/AuthenticatedRoutes/tabsConstants"
+import { useBottomTabsInset } from "app/Navigation/AuthenticatedRoutes/useBottomTabsInset"
 import { goBack } from "app/system/navigation/navigate"
 import { KeyboardAwareForm } from "app/utils/keyboard/KeyboardAwareForm"
 import { useCallback, useState } from "react"
@@ -32,6 +32,7 @@ export const MyProfileScreenWrapper: React.FC<
   const [bottomOffset, setBottomOffset] = useState<number>()
   const space = useSpace()
   const { bottom } = useSafeAreaInsets()
+  const bottomTabsInset = useBottomTabsInset()
 
   const handleOnLayout = useCallback(
     (event: LayoutChangeEvent) => {
@@ -54,10 +55,7 @@ export const MyProfileScreenWrapper: React.FC<
         </KeyboardAwareForm>
 
         {!!onPress && (
-          <KeyboardStickyView
-            onLayout={handleOnLayout}
-            offset={{ opened: bottom + BOTTOM_TABS_HEIGHT }}
-          >
+          <KeyboardStickyView onLayout={handleOnLayout} offset={{ opened: bottomTabsInset }}>
             <Flex p={2} backgroundColor="mono0">
               <Button
                 // Remount to fix a bug on validity change to clear a stale disabled (gray) state that

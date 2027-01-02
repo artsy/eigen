@@ -11,9 +11,10 @@ import {
 } from "@artsy/palette-mobile"
 import { MyCollectionArtworkFormDeleteArtworkModalQuery } from "__generated__/MyCollectionArtworkFormDeleteArtworkModalQuery.graphql"
 import LoadingModal from "app/Components/Modals/LoadingModal"
+import { WindowModal } from "app/Components/Modals/WindowModal"
 import { NoFallback, withSuspense } from "app/utils/hooks/withSuspense"
 import { useState } from "react"
-import { Modal, Platform } from "react-native"
+import { Platform } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { graphql, useLazyLoadQuery } from "react-relay"
 
@@ -59,7 +60,7 @@ export const MyCollectionArtworkFormDeleteArtworkModal: React.FC<MyCollectionArt
       const isLastArtwork = (data.me?.myCollectionConnection?.totalCount || 10) === 1
 
       return (
-        <Modal
+        <WindowModal
           visible={visible}
           onDismiss={hideModal}
           presentationStyle="pageSheet"
@@ -117,7 +118,7 @@ export const MyCollectionArtworkFormDeleteArtworkModal: React.FC<MyCollectionArt
               Cancel
             </Button>
           </Flex>
-        </Modal>
+        </WindowModal>
       )
     },
     LoadingFallback: LoadingModal,

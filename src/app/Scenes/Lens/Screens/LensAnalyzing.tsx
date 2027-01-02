@@ -10,6 +10,7 @@ import { CroppedPhoto, cropToViewfinder } from "app/Scenes/Lens/utils/cropToView
 import { discardTempPhotos } from "app/Scenes/Lens/utils/discardTempPhotos"
 import { PhotoPresentation } from "app/Scenes/Lens/utils/viewfinderGeometry"
 import { goBack } from "app/system/navigation/navigate"
+import { useScreenDimensions } from "app/utils/hooks"
 import { uploadImageToS3 } from "app/utils/uploadImageToS3"
 import { useEffect, useRef, useState } from "react"
 import { Image, useWindowDimensions } from "react-native"
@@ -21,6 +22,7 @@ const CARD_MAX_HEIGHT_FRACTION = 0.62
 
 export const LensAnalyzing: React.FC<Props> = ({ route, navigation }) => {
   const { photo } = route.params
+  const { width: screenWidth } = useScreenDimensions()
   const { width: windowWidth, height: windowHeight } = useWindowDimensions()
   const [cropped, setCropped] = useState<CroppedPhoto | null>(null)
   const [hasError, setHasError] = useState(false)
@@ -29,7 +31,7 @@ export const LensAnalyzing: React.FC<Props> = ({ route, navigation }) => {
   // not be deleted because their URI can point to the user's original file.
   const tempPhotoUris = useRef<string[]>(photo.fromLibrary ? [] : [photo.uri])
 
-  const maxCardWidth = windowWidth - CARD_HORIZONTAL_MARGIN * 2
+  const maxCardWidth = screenWidth - CARD_HORIZONTAL_MARGIN * 2
   const maxCardHeight = windowHeight * CARD_MAX_HEIGHT_FRACTION
 
   const fitCard = (aspectRatio: number) => {

@@ -4,13 +4,14 @@ import { AddressAutocomplete } from "app/Components/AddressAutocomplete/AddressA
 import { PhoneInput } from "app/Components/Input/PhoneInput/PhoneInput"
 import { cleanUserPhoneNumber } from "app/Components/Input/PhoneInput/cleanUserPhoneNumber"
 import { countryIndex } from "app/Components/Input/PhoneInput/countries"
+import { WindowModal } from "app/Components/Modals/WindowModal"
 import { ICON_HIT_SLOP } from "app/Components/constants"
 import { SellFormLayout } from "app/Scenes/Sell/Components/SellFormLayout"
 import { useCreateUserAddress } from "app/Scenes/Sell/hooks/useCreateUserAddress"
 import { LocationWithDetails } from "app/utils/googleMaps"
 import { useFormik } from "formik"
 import { useState } from "react"
-import { AccessibilityInfo, Modal, Platform } from "react-native"
+import { AccessibilityInfo, Platform } from "react-native"
 import { GestureHandlerRootView } from "react-native-gesture-handler"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import * as Yup from "yup"
@@ -87,7 +88,7 @@ export const SellAddAddressModal: React.FC<SellAddAddressModalProps> = ({
   }
 
   return (
-    <Modal
+    <WindowModal
       testID="sell-add-address-modal"
       visible={visible}
       animationType="slide"
@@ -108,7 +109,7 @@ export const SellAddAddressModal: React.FC<SellAddAddressModalProps> = ({
           />
         </BottomSheetModalProvider>
       </GestureHandlerRootView>
-    </Modal>
+    </WindowModal>
   )
 }
 

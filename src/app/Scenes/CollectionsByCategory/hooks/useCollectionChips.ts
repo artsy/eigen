@@ -1,17 +1,15 @@
-import { useSpace } from "@artsy/palette-mobile"
+import { useScreenDimensions, useSpace } from "@artsy/palette-mobile"
 import { CHIP_WIDTH } from "app/Scenes/CollectionsByCategory/Components/CollectionsChips"
-import { Dimensions } from "react-native"
 import { isTablet } from "react-native-device-info"
-
-const { width } = Dimensions.get("window")
 
 export const useCollectionsChips = <T>(elements: ReadonlyArray<T> | null) => {
   const space = useSpace()
+  const { width } = useScreenDimensions()
 
   const numRows = !isTablet() ? 3 : 2
   const numColumns = elements === null ? 0 : Math.ceil(elements.length / numRows)
   const rows = getRows<T>(elements, numRows)
-  const snapToOffsets = getSnapToOffsets(numColumns, space(1), space(1))
+  const snapToOffsets = getSnapToOffsets(numColumns, width, space(1), space(1))
 
   return {
     rows,
@@ -33,6 +31,7 @@ export function getRows<T>(data: ReadonlyArray<T> | null, numRows: number): T[][
 
 export const getSnapToOffsets = (
   numColumns: number,
+  width: number,
   gap: number,
   padding: number,
   chipWidth = CHIP_WIDTH

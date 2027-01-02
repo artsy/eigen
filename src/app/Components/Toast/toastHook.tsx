@@ -1,3 +1,4 @@
+import { useTabBarSideInsets } from "app/Navigation/AuthenticatedRoutes/TabBarSideProvider"
 import { GlobalStore } from "app/store/GlobalStore"
 import { useMemo } from "react"
 import { ToastComponent } from "./ToastComponent"
@@ -29,6 +30,7 @@ const filterToastsAndPosition = (
 
 export const ToastProvider = ({ children }: { children?: React.ReactNode }) => {
   const toasts = GlobalStore.useAppState((store) => store.toast.sessionState.toasts)
+  const tabBarSideInsets = useTabBarSideInsets()
 
   const topToasts = useMemo(() => filterToastsAndPosition(toasts, "top"), [toasts])
   const bottomToasts = useMemo(() => filterToastsAndPosition(toasts, "bottom"), [toasts])
@@ -38,7 +40,11 @@ export const ToastProvider = ({ children }: { children?: React.ReactNode }) => {
     <>
       {children}
       {[...topToasts, ...bottomToasts, ...middleToasts].map((toastProps) => (
-        <ToastComponent key={`${toastProps.id}`} {...toastProps} />
+        <ToastComponent
+          key={`${toastProps.id}`}
+          {...toastProps}
+          tabBarSideInsets={tabBarSideInsets}
+        />
       ))}
     </>
   )

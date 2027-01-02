@@ -21,7 +21,7 @@ import { Image } from "app/Components/Bidding/Elements/Image"
 import { buildLocationDisplay } from "app/Components/LocationAutocomplete"
 import LoadingModal from "app/Components/Modals/LoadingModal"
 import { ACCESSIBLE_DEFAULT_ICON_SIZE } from "app/Components/constants"
-import { BOTTOM_TABS_HEIGHT } from "app/Navigation/AuthenticatedRoutes/tabsConstants"
+import { useBottomTabsInset } from "app/Navigation/AuthenticatedRoutes/useBottomTabsInset"
 import {
   UserProfileFields,
   UserProfileFormikSchema,
@@ -71,6 +71,7 @@ export const MyProfileEditForm: React.FC<MyProfileEditFormProps> = () => {
   const color = useColor()
   const navigation = useNavigation()
   const { bottom } = useSafeAreaInsets()
+  const bottomTabsInset = useBottomTabsInset()
 
   const { showActionSheetWithOptions } = useActionSheet()
 
@@ -256,10 +257,7 @@ export const MyProfileEditForm: React.FC<MyProfileEditFormProps> = () => {
         </Join>
       </KeyboardAwareForm>
 
-      <KeyboardStickyView
-        onLayout={handleOnLayout}
-        offset={{ opened: bottom + BOTTOM_TABS_HEIGHT }}
-      >
+      <KeyboardStickyView onLayout={handleOnLayout} offset={{ opened: bottomTabsInset }}>
         <Flex backgroundColor="mono0" p={2}>
           <Button flex={1} disabled={!touched || !isValid} onPress={() => handleSubmit()}>
             Save

@@ -1,14 +1,11 @@
 import { useSpace } from "@artsy/palette-mobile"
-import { ScreenDimensionsWithSafeAreas, useScreenDimensions } from "app/utils/hooks"
+import { ScreenDimensions, useScreenDimensions } from "app/utils/hooks"
 import { findRelayRecord, findRelayRecordByDataID } from "app/utils/relayHelpers"
 import { isTablet } from "react-native-device-info"
 import { Record } from "relay-runtime/lib/store/RelayStoreTypes"
 import { Size, getMeasurements } from "./Components/ImageCarousel/geometry"
 
-export const getDefaultImageDimensions = (
-  screenDimensions: ScreenDimensionsWithSafeAreas,
-  space: number
-) => {
+export const getDefaultImageDimensions = (screenDimensions: ScreenDimensions, space: number) => {
   // The logic for artworkHeight comes from the zeplin spec https://zpl.io/25JLX0Q
   return {
     width: (screenDimensions.width >= 375 ? 340 : 290) - space,
@@ -17,7 +14,7 @@ export const getDefaultImageDimensions = (
 }
 
 export const getImageDimensionsByImage = (
-  screenDimensions: ScreenDimensionsWithSafeAreas,
+  screenDimensions: ScreenDimensions,
   image: { width?: number; height?: number; aspectRatio?: number },
   room?: Size
 ) => {
