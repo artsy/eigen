@@ -125,7 +125,7 @@ export const ContextMenuArtwork: React.FC<React.PropsWithChildren<ContextMenuArt
     })
 
     LegacyNativeModules.ARTNativeScreenPresenterModule.presentAugmentedRealityVIR(
-      image.largeImageURL ?? image.url,
+      enableImprovedVIR ? image.largeImageURL ?? image.url : image.url,
       widthIn,
       heightIn,
       virVideoURL,

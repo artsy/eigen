@@ -91,14 +91,18 @@ class VirtualArtwork: SCNNode {
         imageMaterial.diffuse.contents = config.image
         // A wall work is usually viewed at an angle; without anisotropic filtering SceneKit
         // blurs oblique surfaces via mipmapping. Trilinear + max anisotropy keeps it crisp.
+        // Applied for everyone, independent of the improvedLighting flag.
         imageMaterial.diffuse.maxAnisotropy = 16
         imageMaterial.diffuse.mipFilter = .linear
         imageMaterial.diffuse.magnificationFilter = .linear
         imageMaterial.diffuse.minificationFilter = .linear
         imageMaterial.locksAmbientWithDiffuse = true
         imageMaterial.lightingModel = .physicallyBased
-        imageMaterial.metalness.contents = 0.0
-        imageMaterial.roughness.contents = 0.9
+        if config.improvedLighting {
+            // Matte, nonmetallic response to the environment/fill light.
+            imageMaterial.metalness.contents = 0.0
+            imageMaterial.roughness.contents = 0.9
+        }
         /**
          A bit confusing but SCNBox assumes an orientation similar to a box on the ground and for our placement code we want an orientation similar to an artwork placed on a wall, therefore we switch length and height
          **/

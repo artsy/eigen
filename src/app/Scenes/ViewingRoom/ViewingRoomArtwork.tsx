@@ -58,7 +58,9 @@ export const ViewingRoomArtwork: React.FC<ViewingRoomArtworkProps> = (props) => 
       const [widthIn, heightIn] = [artworkWidth, artworkHeight].map(cm2in)
 
       LegacyNativeModules.ARTNativeScreenPresenterModule.presentAugmentedRealityVIR(
-        selectedArtwork.image.largeImageURL ?? selectedArtwork.image.url,
+        enableImprovedVIR
+          ? selectedArtwork.image.largeImageURL ?? selectedArtwork.image.url
+          : selectedArtwork.image.url,
         widthIn,
         heightIn,
         selectedArtwork.slug,

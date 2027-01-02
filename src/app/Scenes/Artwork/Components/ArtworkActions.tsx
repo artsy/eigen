@@ -35,9 +35,10 @@ export const ArtworkActions: React.FC<ArtworkActionsProps> = ({ artwork, shareOn
   const openOrUpcomingSale = isOpenOrUpcomingSale(sale)
 
   const openViewInRoom = () => {
-    // Prefer the largest available version for a crisp texture; fall back to the default
-    // url for the occasional image missing those versions.
-    const imageURL = image?.largeImageURL ?? image?.url
+    // With the flag on, prefer the largest available version for a crisp texture (falling back to
+    // the default url); with it off, keep the shipping behavior so the experience is comparable and
+    // revertible, and non-LiDAR devices don't download a heavy uncached image for no benefit.
+    const imageURL = enableImprovedVIR ? image?.largeImageURL ?? image?.url : image?.url
     if (imageURL == null || !((widthCm && heightCm) || diameterCm)) {
       return
     }
